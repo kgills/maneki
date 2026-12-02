@@ -13,6 +13,7 @@ A home-built home automation system.
 | `firmware/boards/` | Board definitions, one per carrier PCB revision |
 | `firmware/lib/` | Shared firmware code (e.g. BTHome encoder) |
 | `hardware/carrier/` | Whisker carrier PCB (KiCad) |
+| `hardware/lib/` | Project KiCad symbol and footprint library |
 | `hardware/probe/` | PCB leak-probe strip (KiCad) |
 | `hardware/enclosure/` | Enclosure CAD source and exported print files |
 | `hub/` | Neko |
