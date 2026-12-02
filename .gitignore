@@ -37,3 +37,6 @@ dist/
 
 # KiCad per-user local state
 *.kicad_prl
+
+# KiCad local history
+.history/

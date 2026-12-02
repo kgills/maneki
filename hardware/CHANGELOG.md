@@ -9,5 +9,7 @@ Newest first. One section per release tag.
 - Library: Pro Micro nRF52840 symbol and footprint (`hardware/lib/`).
 - Carrier: first-draft schematic for the leak node: module, battery
   connector, leak sense input with remote probe connector and screw
-  contacts, buzzer, Qwiic connector and a second wake input. The board
-  layout is not done yet.
+  contacts, buzzer, Qwiic connector and a second wake input.
+- Carrier: first-draft layout on a 56 x 35 mm two-layer board, with a
+  ground pour on the bottom layer and a copper keep-out under the module's
+  antenna end. Not yet checked against a real module, battery or enclosure.
