@@ -1,94 +1,136 @@
 # Release procedure
 
-Firmware, hardware and hub release independently. Each release is a git tag
-on `main` plus a GitHub Release holding the built artifacts.
+Firmware, hardware and hub release independently. A release is made by
+bumping that part's version on `develop` and merging `develop` into `main`.
+
+## Branches
+
+| Branch | Purpose | Rules |
+|---|---|---|
+| `develop` | All work lands here. Default branch. | CI builds and checks every push; nothing is published. |
+| `main` | Released states only. | Changes arrive only as pull requests from `develop`, merged with a merge commit (not squash or rebase). No direct pushes. |
+
+`main` means "everything released so far"; the per-part tags are the
+version markers.
+
+## Versions and tags
 
 | Part | Tag | Version lives in | Artifacts |
 |---|---|---|---|
-| Whisker firmware | `fw-vX.Y.Z` | `firmware/app/VERSION` | GitHub Release only |
-| Hardware (per KiCad project) | `hw-<project>-vX.Y` | PCB silkscreen and KiCad title block | `hardware/fab/<project>-vX.Y/` and GitHub Release |
-| Neko hub | `hub-vX.Y.Z` | hub package metadata | GitHub Release only |
+| Whisker firmware | `fw-vX.Y.Z` | `firmware/app/VERSION` | GitHub Release |
+| Hardware (per KiCad project) | `hw-<project>-vX.Y` | PCB silkscreen and KiCad title block revision | GitHub Release |
+| Neko hub | `hub-vX.Y.Z` | hub package metadata | GitHub Release |
 
-## Version rules
+Tags are created on `main` by the release step, never by hand on `develop`.
+Built artifacts are attached to GitHub Releases and are not committed.
 
-**Firmware** (`X.Y.Z`)
+### Version rules
+
+**Firmware and hub** (`X.Y.Z`, semantic versioning)
 - `X`: the advertisement format in `docs/protocol.md` changes incompatibly.
-- `Y`: new feature or sensor; older hubs still decode what they did before.
+- `Y`: new feature or sensor; older counterparts still work.
 - `Z`: fixes only.
-- The firmware reports its version over the air so Neko knows what each node runs.
+- The firmware reports its version over the air so Neko knows what each
+  node runs.
 
 **Hardware** (`X.Y`)
 - `X`: pinout or connector change. Needs a new board definition in
   `firmware/boards/`.
 - `Y`: same pinout (layout fix, silkscreen, footprint tweak). Existing
   firmware runs unchanged.
-- The version is printed on the silkscreen. A released revision is never
-  regenerated or edited; fixes get a new version.
+- A released revision is never changed; fixes get a new version.
 
-**Compatibility**: every firmware changelog entry lists the hardware
-revisions it supports.
+Every firmware changelog entry lists the hardware revisions it supports.
+
+## What happens on a merge to `main`
+
+For each part, the release step compares its version with the existing tags:
+
+- **Version has no tag yet**: build that part, create the tag, and upload
+  the artifacts to a GitHub Release marked as a pre-release.
+- **Version unchanged and files unchanged**: nothing happens.
+- **Files changed but version unchanged**: the merge is rejected. `main`
+  must always match what the latest tag describes.
+
+Publishing is not deploying. Nothing is installed on a Whisker, and no
+boards are ordered, by this step.
+
+The release step is not automated yet. Until the CI workflows exist, do it
+by hand after the merge:
+
+```
+git checkout main && git pull
+git tag -a fw-vX.Y.Z -m "Whisker firmware X.Y.Z"      # or hw-carrier-vX.Y
+git push origin fw-vX.Y.Z
+gh release create fw-vX.Y.Z --prerelease --title "Whisker firmware X.Y.Z" \
+    --notes-file <notes> dist/fw-vX.Y.Z/*
+```
 
 ## Firmware release
 
+On `develop`:
 1. Set the new version in `firmware/app/VERSION`.
 2. Move the "Unreleased" notes in `firmware/CHANGELOG.md` under a heading
    for the new version, with the supported hardware revisions.
-3. Commit, and confirm the working tree is clean.
-4. Do a pristine build for each supported board revision.
+3. Commit and push; confirm CI is green.
+
+Release:
+4. Open a pull request from `develop` to `main` and merge it. The firmware
+   is built and published as a pre-release.
+
+Promote:
 5. Flash one physical node over USB and check: boots, advertises, reports
    the new version, sleep current matches `docs/power.md`.
 6. Update a second node wirelessly from the previous release and confirm it
-   comes back reporting the new version. A release that cannot be installed
-   over the air from the last one is not shipped.
-7. Tag and publish:
-   ```
-   git tag -a fw-vX.Y.Z -m "Whisker firmware X.Y.Z"
-   git push origin main fw-vX.Y.Z
-   gh release create fw-vX.Y.Z --title "Whisker firmware X.Y.Z" \
-       --notes-file <notes> dist/fw-vX.Y.Z/*
-   ```
+   comes back reporting the new version.
+7. If both pass, clear the pre-release flag on the GitHub Release. Only
+   releases without that flag are installed on nodes in use. If either
+   fails, leave it as a pre-release and fix forward with a new version.
 
-The signing key for update images stays outside the repository. Losing it
-means nodes in the field can no longer be updated wirelessly, so keep a
-backup.
+**Signing**: published images are unsigned. Sign on your own machine when
+installing. The signing key stays outside the repository and outside
+GitHub; losing it means nodes in the field can no longer be updated
+wirelessly, so keep a backup.
 
-The exact build command and artifact list will be added here, with a
+The build command and artifact list will be added here, with a
 `scripts/release-fw.sh`, once the application and bootloader exist.
 
 ## Hardware release
 
-Do this before ordering boards, so every physical board traces to a tag.
+Release before ordering boards, so every physical board traces to a tag.
 
-1. Set the version in the silkscreen and the KiCad title block.
+On `develop`:
+1. Set the version in the silkscreen and the KiCad title block revision.
 2. Update `hardware/CHANGELOG.md` and `docs/pinout.md`.
-3. Commit the KiCad files.
-4. Export the fabrication outputs:
-   ```
-   scripts/release-hw.sh carrier v1.0
-   ```
-   This runs ERC and DRC, then writes gerbers, drill, placement, BOM,
-   schematic PDF and STEP to `hardware/fab/carrier-v1.0/`, with the source
-   commit recorded in `SOURCE_COMMIT`.
-5. Open the gerber zip in a viewer and check it against the layout.
-6. Commit the `hardware/fab/` folder, then tag and publish:
-   ```
-   git tag -a hw-carrier-v1.0 -m "Whisker carrier v1.0"
-   git push origin main hw-carrier-v1.0
-   gh release create hw-carrier-v1.0 --title "Whisker carrier v1.0" \
-       --notes-file <notes> hardware/fab/carrier-v1.0/*
-   ```
-7. Upload that exact zip to the PCB house.
-8. When boards arrive, record anything found during bring-up in
-   `hardware/CHANGELOG.md` under "Unreleased" for the next revision.
+3. Commit and push; confirm the ERC and DRC checks are green.
 
-Enclosure: export STL/3MF and STEP into `hardware/enclosure/`, commit them
-with the CAD source, and attach them to the hardware release they fit.
+Release:
+4. Open a pull request from `develop` to `main` and merge it. The
+   fabrication outputs are exported with `scripts/release-hw.sh` (gerbers,
+   drill, placement, BOM, schematic PDF, STEP, and the source commit) and
+   published as a pre-release.
+
+Order:
+5. Download the gerber zip from the GitHub Release, open it in a viewer and
+   check it against the layout.
+6. Upload that exact zip to the PCB house, then clear the pre-release flag.
+7. When boards arrive, record bring-up findings in `hardware/CHANGELOG.md`
+   under "Unreleased" for the next revision.
+
+Enclosure: export STL/3MF and STEP into `hardware/enclosure/` and commit
+them with the CAD source.
 
 ## Hub release
 
-1. Bump the version and update `hub/CHANGELOG.md`.
-2. Run the tests.
-3. Tag `hub-vX.Y.Z`, push, and create the GitHub Release.
+On `develop`: bump the version, update `hub/CHANGELOG.md`, confirm tests
+pass. Then merge `develop` into `main`; the hub is published as a
+pre-release. Clear the flag once it is running on the main Neko.
 
 A hub release that drops support for an older firmware protocol version
 must say so in its changelog.
+
+## Fixes to a release
+
+Make the fix on `develop`, bump the version, and merge as usual. Branch
+from `main` only if `develop` holds unfinished work that cannot be
+released.

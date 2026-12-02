@@ -5,8 +5,9 @@
 #   scripts/release-hw.sh carrier v1.0
 #
 # Runs ERC and DRC, then writes gerbers, drill files, placement, BOM,
-# schematic PDF and a STEP model to hardware/fab/<project>-<version>/.
-# It does not commit, tag or publish; see docs/releasing.md.
+# schematic PDF and a STEP model to dist/hw-<project>-<version>/.
+# It does not tag or publish; CI does that on merge to main. See
+# docs/releasing.md.
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
@@ -24,7 +25,7 @@ command -v kicad-cli >/dev/null || { echo "error: kicad-cli not found" >&2; exit
 
 root=$(git rev-parse --show-toplevel)
 src=$root/hardware/$project
-out=$root/hardware/fab/$project-$version
+out=$root/dist/hw-$project-$version
 name=whisker-$project-$version
 
 shopt -s nullglob
@@ -42,11 +43,7 @@ if [[ -n $(git -C "$root" status --porcelain -- "$src") ]]; then
     echo "error: uncommitted changes in hardware/$project; commit them first" >&2
     exit 1
 fi
-if [[ -e $out ]]; then
-    echo "error: $out already exists; released revisions are never regenerated" >&2
-    exit 1
-fi
-
+rm -rf "$out"
 mkdir -p "$out/gerbers"
 trap 'echo "export failed; removing $out" >&2; rm -rf "$out"' ERR
 

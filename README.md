@@ -15,7 +15,6 @@ A home-built home automation system.
 | `hardware/carrier/` | Whisker carrier PCB (KiCad) |
 | `hardware/probe/` | PCB leak-probe strip (KiCad) |
 | `hardware/enclosure/` | Enclosure CAD source and exported print files |
-| `hardware/fab/` | Exact files sent to the PCB house, one folder per ordered revision |
 | `hub/` | Neko |
 | `docs/` | Architecture, protocol, pinout, power measurements, release procedure |
 
