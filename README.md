@@ -22,3 +22,4 @@ A home-built home automation system.
 ## Tags
 
 Each part versions independently: `fw-vX.Y.Z`, `hw-carrier-vX.Y`, `hub-vX.Y.Z`.
+See [docs/releasing.md](docs/releasing.md) for the release procedure.

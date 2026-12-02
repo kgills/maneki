@@ -31,3 +31,6 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# Release staging (artifacts are attached to GitHub Releases, not committed)
+dist/
