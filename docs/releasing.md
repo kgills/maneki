@@ -7,7 +7,7 @@ bumping that part's version on `develop` and merging `develop` into `main`.
 
 | Branch | Purpose | Rules |
 |---|---|---|
-| `develop` | All work lands here. Default branch. | CI builds and checks every push; nothing is published. |
+| `develop` | All work lands here. Default branch. | Changes arrive only as pull requests, squash-merged. No direct pushes. CI checks every pull request; nothing is published. |
 | `main` | Released states only. | Changes arrive only as pull requests from `develop`, merged with a merge commit (not squash or rebase). No direct pushes. |
 
 `main` means "everything released so far"; the per-part tags are the
@@ -15,9 +15,16 @@ version markers.
 
 ### Working on `develop`
 
-- Changes that CI can check (firmware, workflows, KiCad files) go on a
-  short-lived branch and reach `develop` through a pull request.
-- Small documentation edits may be committed to `develop` directly.
+- Every change goes on a short-lived branch and reaches `develop` through
+  a pull request.
+- Pull requests into `develop` are squash-merged, so each one becomes a
+  single commit on `develop` whose subject is the pull request title.
+- Do not stack one branch on another that is still open: after the first
+  is squash-merged, the second no longer shares its history and conflicts.
+- `develop` is merged into `main` with a merge commit, never squashed, so
+  the two branches keep a shared history.
+
+Both rules are enforced by repository rulesets on GitHub.
 
 ### Commit messages and pull request titles
 
