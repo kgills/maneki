@@ -147,7 +147,8 @@ On `develop`:
 
 Release:
 4. Open a pull request from `develop` to `main` and merge it. The
-   fabrication outputs are exported with `scripts/release-hw.sh` (gerbers,
+   fabrication outputs are exported with `scripts/release-hw.sh`, which
+   also checks that the schematic and board revisions agree (gerbers,
    drill, placement, BOM, schematic PDF, STEP, and the source commit) and
    published as a pre-release.
 

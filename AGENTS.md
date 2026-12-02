@@ -27,7 +27,7 @@ not built yet; check what exists before assuming a feature is there.
 | `hub/` | Neko |
 | `docs/` | `architecture.md`, `protocol.md`, `pinout.md`, `power.md`, `releasing.md` |
 | `scripts/` | Release and check scripts |
-| `.github/workflows/` | CI: firmware build, style, CodeQL |
+| `.github/workflows/` | CI: firmware build, hardware checks, style, CodeQL |
 
 ## Workspace
 
@@ -65,6 +65,13 @@ git ls-files 'firmware/*.c' 'firmware/*.h' | xargs clang-format --dry-run --Werr
 scripts/check-commit-format.sh origin/develop..HEAD
 ```
 
+After any change under `hardware/`, also run the KiCad checks (commit the
+KiCad files first; the script refuses a dirty tree):
+
+```
+scripts/release-hw.sh carrier
+```
+
 - C code follows Zephyr style (`.clang-format`). Run `clang-format -i` on
   files you touch instead of formatting by hand.
 - Build the firmware after any change under `firmware/`.
@@ -96,6 +103,19 @@ characters.
 
 Full rules, versioning and the release procedure are in
 `docs/releasing.md`.
+
+## Hardware design files
+
+- KiCad projects are edited with the KiCad version pinned in
+  `.github/workflows/hardware.yml`. Newer versions rewrite the file format;
+  do not upgrade files as a side effect of another change.
+- The revision lives in the title block of both the schematic and the
+  board, and they must match. The silkscreen uses `${REVISION}`, so it
+  follows the title block.
+- Do not hand-edit `.kicad_sch` or `.kicad_pcb` beyond trivial text
+  changes; anything structural must be opened and saved in KiCad and must
+  pass `scripts/release-hw.sh`.
+- `*.kicad_prl` is per-user state and is ignored.
 
 ## Keeping things consistent
 
