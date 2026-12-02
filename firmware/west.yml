@@ -1,0 +1,22 @@
+# West manifest for the Maneki workspace.
+#
+# From the workspace folder (the parent of this repository):
+#   west init -l --mf firmware/west.yml maneki
+#   west update
+#
+# Pins the nRF Connect SDK; `import: true` pulls in the matching Zephyr and
+# modules. To upgrade, change the revision and run `west update`.
+manifest:
+  remotes:
+    - name: ncs
+      url-base: https://github.com/nrfconnect
+
+  projects:
+    - name: nrf
+      remote: ncs
+      repo-path: sdk-nrf
+      revision: v3.4.2
+      import: true
+
+  self:
+    path: maneki
