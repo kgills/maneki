@@ -17,6 +17,7 @@ A home-built home automation system.
 | `hardware/enclosure/` | Enclosure CAD source and exported print files |
 | `hub/` | Neko |
 | `docs/` | Architecture, protocol, pinout, power measurements, release procedure |
+| `AGENTS.md` | Instructions for AI coding agents (`CLAUDE.md` imports it) |
 
 ## Tags
 
