@@ -1,0 +1,18 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "b7d95b25-ce62-4111-a18c-506c6b3a1791")
+	(paper "A4")
+	(title_block
+		(title "Whisker carrier")
+		(rev "v0.1")
+		(company "Maneki")
+	)
+	(lib_symbols)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

@@ -1,0 +1,65 @@
+name: Hardware
+
+# Checks every KiCad project under hardware/ (ERC, DRC, schematic/board
+# parity, revision consistency) and exports its fabrication outputs for
+# review. Publishes nothing; see docs/releasing.md.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "hardware/**"
+      - "scripts/release-hw.sh"
+      - ".github/workflows/hardware.yml"
+  pull_request:
+    paths:
+      - "hardware/**"
+      - "scripts/release-hw.sh"
+      - ".github/workflows/hardware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hardware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check and export
+    runs-on: ubuntu-24.04
+    container:
+      # Keep in step with the KiCad version used to edit the design files.
+      image: kicad/kicad:10.0.8
+      # The image's default user cannot write to the runner's workspace.
+      options: --user root
+    steps:
+      - name: Install tools
+        run: |
+          command -v git >/dev/null && command -v zip >/dev/null && exit 0
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git zip
+
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Check and export each project
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          kicad-cli version
+          found=0
+          for pcb in hardware/*/*.kicad_pcb; do
+            [ -e "$pcb" ] || continue
+            found=1
+            scripts/release-hw.sh "$(basename "$(dirname "$pcb")")"
+          done
+          [ "$found" -eq 1 ] || { echo "no KiCad projects found under hardware/"; exit 1; }
+
+      - name: Upload fabrication outputs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hardware-outputs
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
