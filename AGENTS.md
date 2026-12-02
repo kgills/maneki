@@ -1,0 +1,119 @@
+# Agent instructions for Maneki
+
+Guidance for AI coding agents working in this repository. Humans should
+start with `README.md`.
+
+## What this is
+
+Maneki is a home-built home automation system.
+
+- **Whisker**: battery-powered wireless sensor node. Custom carrier PCB
+  around an nRF52840 Pro Micro board, running Zephyr firmware.
+- **Neko**: the hub. Software on Raspberry Pi hardware that receives
+  Whisker BLE advertisements.
+
+`docs/architecture.md` is the plan and lists open questions. Most of it is
+not built yet; check what exists before assuming a feature is there.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `firmware/app/` | Whisker Zephyr application (`VERSION` holds the firmware version) |
+| `firmware/boards/` | Board definitions, one per carrier PCB revision |
+| `firmware/lib/` | Shared firmware code |
+| `firmware/west.yml` | West manifest pinning the nRF Connect SDK |
+| `hardware/` | KiCad projects (`carrier/`, `probe/`) and `enclosure/` CAD |
+| `hub/` | Neko |
+| `docs/` | `architecture.md`, `protocol.md`, `pinout.md`, `power.md`, `releasing.md` |
+| `scripts/` | Release and check scripts |
+| `.github/workflows/` | CI: firmware build, style, CodeQL |
+
+## Workspace
+
+This repository sits inside a west workspace. The parent folder holds the
+nRF Connect SDK (`zephyr/`, `nrf/`, `modules/`, ...) fetched by
+`west update`.
+
+- Never edit, commit or format anything outside this repository. The SDK
+  folders are third-party code.
+- Run `west` commands from the workspace folder (the parent), not from
+  inside the repository.
+
+## Build
+
+From the workspace folder, inside the nRF Connect SDK toolchain
+environment:
+
+```
+west build -p -b promicro_nrf52840/nrf52840/uf2 maneki/firmware/app -d maneki/build/promicro_uf2
+```
+
+With `nrfutil`, prefix it with
+`nrfutil sdk-manager toolchain launch --ncs-version <installed version> --`.
+The flashable output is `app/zephyr/zephyr.uf2` in the build folder.
+Build output goes under `build/`, which is ignored by git.
+
+If you change the SDK version in `firmware/west.yml`, change the toolchain
+container tag in `.github/workflows/firmware.yml` to match; CI fails if
+they differ.
+
+## Checks to run before committing
+
+```
+git ls-files 'firmware/*.c' 'firmware/*.h' | xargs clang-format --dry-run --Werror
+scripts/check-commit-format.sh origin/develop..HEAD
+```
+
+- C code follows Zephyr style (`.clang-format`). Run `clang-format -i` on
+  files you touch instead of formatting by hand.
+- Build the firmware after any change under `firmware/`.
+- Report what you actually ran. If you could not build or test something,
+  say so.
+
+## Git workflow
+
+- **Never push.** The repository owner does every push. Commit locally and
+  say which branch is ready.
+- **Never commit to `develop` or `main`.** Both are protected. Create a
+  branch from the latest `origin/develop`.
+- **Do not stack branches.** Pull requests into `develop` are
+  squash-merged, so a branch built on another open branch will conflict.
+- **`main` is for releases only**, reached by a merge commit from
+  `develop`. Do not tag or create GitHub Releases unless asked.
+- One logical change per pull request.
+
+### Commit messages and pull request titles
+
+Conventional Commits, checked by CI: `type(scope): summary`, at most 72
+characters.
+
+- Types: `feat`, `fix`, `docs`, `ci`, `build`, `refactor`, `test`, `chore`.
+- Scopes (optional): `fw`, `hw`, `hub`.
+- Breaking change: `!` after the scope, e.g. `feat(fw)!: ...`.
+- The pull request title becomes the commit subject on `develop`, so it
+  must follow the same format.
+
+Full rules, versioning and the release procedure are in
+`docs/releasing.md`.
+
+## Keeping things consistent
+
+- **Protocol**: `docs/protocol.md` is the contract between Whisker and
+  Neko. Change it in the same pull request as the code on either side.
+- **Pinout**: update `docs/pinout.md` with any carrier pin change. A pinout
+  change is a new hardware major version and needs a new board definition
+  in `firmware/boards/`.
+- **Versions**: do not bump `firmware/app/VERSION` or a hardware revision
+  unless the task is a release.
+- **Changelogs**: add user-visible changes under "Unreleased" in the
+  matching `firmware/`, `hardware/` or `hub/` `CHANGELOG.md`.
+- **Power**: Whisker runs for years on a battery. Treat anything that
+  keeps the chip awake, a peripheral powered, or the radio on as a design
+  decision to call out, and record measurements in `docs/power.md`.
+
+## Secrets
+
+- Never commit tokens, firmware signing keys (`*.pem`, `*.key`) or
+  `.claude/settings.local.json`.
+- Do not print secret values into logs, commit messages or pull requests.
