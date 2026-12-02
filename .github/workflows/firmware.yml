@@ -37,7 +37,7 @@ jobs:
           - promicro_nrf52840/nrf52840/uf2
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: maneki
 
@@ -49,7 +49,7 @@ jobs:
           test -n "$sdk" && test "$sdk" = "$image"
 
       - name: Cache SDK sources
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             bootloader
@@ -74,7 +74,7 @@ jobs:
           west build -p -b "${{ matrix.board }}" maneki/firmware/app -d "build/$name"
 
       - name: Upload build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: whisker-${{ env.BUILD_NAME }}
           path: |

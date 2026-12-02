@@ -1,0 +1,47 @@
+name: Style
+
+# Coding style, and commit message / pull request title format.
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: style-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clang-format:
+    name: C formatting
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Check formatting
+        run: |
+          clang-format --version
+          git ls-files 'firmware/*.c' 'firmware/*.h' \
+            | xargs -r clang-format --dry-run --Werror
+
+  commit-format:
+    name: Commit and title format
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Check commit subjects and pull request title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/check-commit-format.sh "$BASE_SHA..$HEAD_SHA"
