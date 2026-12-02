@@ -1,0 +1,85 @@
+name: Firmware
+
+# Builds the Whisker firmware. Publishes nothing; see docs/releasing.md.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+  pull_request:
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.board }}
+    runs-on: ubuntu-24.04
+    # Keep this tag in step with the nRF Connect SDK revision in firmware/west.yml.
+    container: ghcr.io/nrfconnect/sdk-nrf-toolchain:v3.4.2
+    defaults:
+      run:
+        # bash is required for the container's toolchain environment to load.
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        board:
+          - promicro_nrf52840/nrf52840/uf2
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          path: maneki
+
+      - name: Check toolchain matches west.yml
+        run: |
+          sdk=$(sed -n 's/^ *revision: *//p' maneki/firmware/west.yml)
+          image=$(sed -n 's/^ *container: .*sdk-nrf-toolchain://p' maneki/.github/workflows/firmware.yml)
+          echo "west.yml: $sdk, container: $image"
+          test -n "$sdk" && test "$sdk" = "$image"
+
+      - name: Cache SDK sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            bootloader
+            modules
+            nrf
+            nrfxlib
+            test
+            tools
+            zephyr
+          key: ncs-${{ hashFiles('maneki/firmware/west.yml') }}
+
+      - name: Fetch SDK
+        run: |
+          git config --global --add safe.directory '*'
+          west init -l --mf firmware/west.yml maneki
+          west update --narrow -o=--depth=1
+
+      - name: Build
+        run: |
+          name=$(echo "${{ matrix.board }}" | tr '/' '_')
+          echo "BUILD_NAME=$name" >> "$GITHUB_ENV"
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d "build/$name"
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: whisker-${{ env.BUILD_NAME }}
+          path: |
+            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.uf2
+            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.hex
+            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.elf
+          if-no-files-found: error
+          retention-days: 14

@@ -13,6 +13,40 @@ bumping that part's version on `develop` and merging `develop` into `main`.
 `main` means "everything released so far"; the per-part tags are the
 version markers.
 
+### Working on `develop`
+
+- Changes that CI can check (firmware, workflows, KiCad files) go on a
+  short-lived branch and reach `develop` through a pull request.
+- Small documentation edits may be committed to `develop` directly.
+
+### Commit messages and pull request titles
+
+Both use the Conventional Commits format: `type(scope): summary`.
+
+| Type | Use for |
+|---|---|
+| `feat` | New capability |
+| `fix` | Bug fix |
+| `docs` | Documentation only |
+| `ci` | Workflows and CI configuration |
+| `build` | Build system, SDK version, dependencies |
+| `refactor` | Restructuring with no behaviour change |
+| `test` | Tests only |
+| `chore` | Anything else that does not affect a released part |
+
+Scopes name the part: `fw`, `hw`, `hub`. Omit the scope for changes that
+are not specific to one part, such as `docs:` or `ci:`.
+
+A breaking change adds `!` after the scope, for example
+`feat(fw)!: change advertisement format`, and for firmware or hub means a
+major version bump.
+
+Examples: `feat(fw): add leak wake input`, `fix(hw): widen battery
+connector pads`, `build(fw): update nRF Connect SDK to v3.5.0`.
+
+Release pull requests from `develop` to `main` are titled
+`release: fw vX.Y.Z` (listing each part being released).
+
 ## Versions and tags
 
 | Part | Tag | Version lives in | Artifacts |
