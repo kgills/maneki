@@ -40,3 +40,18 @@ Run the build inside the nRF Connect SDK toolchain environment, for example
 The output for drag-and-drop flashing is `app/zephyr/zephyr.uf2` in the
 build folder. CI builds the same target on every push to `develop`
 (`.github/workflows/firmware.yml`).
+
+## Continuous integration
+
+| Workflow | Runs on | Checks |
+|---|---|---|
+| Firmware | Firmware changes | Builds the Whisker firmware in Nordic's toolchain container |
+| Style | Every pull request and push to `develop` | C formatting against `.clang-format` (Zephyr style); commit subjects and pull request title against the convention in `docs/releasing.md` |
+| CodeQL | Every pull request, pushes to `develop` and `main`, weekly | Security analysis of the C sources and the workflow files |
+
+To check locally before pushing:
+
+```
+git ls-files 'firmware/*.c' 'firmware/*.h' | xargs clang-format --dry-run --Werror
+scripts/check-commit-format.sh origin/develop..HEAD
+```
