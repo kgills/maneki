@@ -1,0 +1,111 @@
+# Maneki architecture
+
+Status: plan. Nothing here is built or measured yet; items under "Open
+questions" are unresolved.
+
+## Overview
+
+```
+ Whisker nodes            Neko listeners              Main Neko               Phones
+ (battery, BLE)           (Pi Zero 2 W, Wi-Fi)        (Pi + touchscreen)
+                                                    +--------------------+
+  leak    --BLE adv--+--> listener --MQTT/Wi-Fi-->  | MQTT broker        |
+  door    --BLE adv--+                              | dedupe, database   | --web UI--> iPhone
+  climate --BLE adv------------------------------>  | rules, alerts      | --push----> iPhone
+                         (main also listens)        | web UI on screen   |
+                                                    +--------------------+
+```
+
+- **Whisker**: battery-powered sensor node. Custom hardware and firmware.
+- **Neko**: the hub. Software on Raspberry Pi hardware; no custom board.
+
+## Whisker
+
+### Hardware
+- **Module**: nRF52840 Pro Micro style board (USB-C, onboard LiPo charger),
+  soldered to a custom carrier PCB.
+- **Carrier PCB**: one design for all node types; populate only what each
+  unit needs.
+  - Leak input: two contacts, one to ground, one to a wake-capable GPIO
+    with a 1-10 Mohm external pull-up, ~100 kohm series resistor and a
+    small filter capacitor.
+  - 2-pin connector in parallel with the leak contacts for a remote probe
+    (sensing rope or PCB strip).
+  - Second wake-capable input on a 2-pin header (door reed switch).
+  - I2C connector (Qwiic / STEMMA QT pinout) plus an interrupt pad, on a
+    GPIO-switched supply rail.
+  - Footprints: SHT40 temperature/humidity (thermally isolated, at the
+    board edge), accelerometer, light sensor, piezo buzzer.
+  - Keyed JST-PH battery connector.
+- **Battery**: protected single-cell 3.7 V LiPo, 500-1000 mAh.
+- **Enclosure**: 3D printed; USB-C access, vent at the humidity sensor,
+  stainless screws through the floor as leak contacts.
+
+### Firmware
+- Zephyr / nRF Connect SDK, one application with per-variant configuration.
+- Sleeps in the lowest-power state; wakes on a sensor input or a timer.
+- Sends BLE advertisements in BTHome v2 format (see `protocol.md`).
+- **Alarm**: on a leak, advertise rapidly for several minutes, then repeat
+  at a slower rate while wet; sound the buzzer.
+- **Heartbeat**: battery voltage, status and firmware version about hourly.
+- **Battery**: stop transmitting at about 3.3 V to protect the cell.
+- **Updates**: wireless, signed images.
+
+### First node types
+1. Leak (bathroom cabinet), with sensing rope.
+2. Leak plus temperature and humidity.
+3. Door / window.
+
+## Neko
+
+### Roles
+| | Main Neko | Satellite listener |
+|---|---|---|
+| Hardware | Raspberry Pi 4 or 5 with touchscreen | Raspberry Pi Zero 2 W |
+| Runs | Broker, database, rules, alerts, web UI, and a listener | Listener only |
+| Network | Ethernet preferred | Wi-Fi |
+
+There is one main Neko. Satellites are added only where Whiskers are out of
+its Bluetooth range.
+
+### Data flow
+- Each listener scans for Whisker advertisements and publishes them raw,
+  with received signal strength, to the MQTT broker on the main Neko.
+- The main Neko drops duplicates heard by more than one listener (BTHome
+  packet counter), decodes, stores, and evaluates rules.
+- Per-listener signal strength is kept to show coverage.
+
+### Health monitoring
+- A Whisker that misses heartbeats is flagged.
+- A satellite that drops off the network is flagged (MQTT last-will).
+- An external uptime check should notice if the main Neko itself stops.
+
+### User interface
+- One web application served by the main Neko.
+- Shown full-screen on the Pi touchscreen and opened from phones; on
+  iPhone it can be added to the home screen.
+- The web UI talks to Neko through an API, so a native iOS app can use the
+  same API later.
+
+### Alerts and remote access
+- **Notifications**: Pushover or ntfy (both have iOS apps).
+- **Away from home**: Tailscale on the main Neko and the phones; nothing is
+  exposed to the internet. Satellites do not need it.
+
+### Reliability
+- Boot the main Neko from an SSD, or back up regularly; SD cards wear out
+  under database writes.
+- If the main Neko is down no alerts are sent; the buzzer on each leak
+  Whisker still sounds.
+
+## Open questions
+- Whisker board-level sleep current: measure before PCB layout
+  (`power.md`).
+- Bootloader and wireless update method on the Pro Micro board.
+- Whether one hop of standard BLE covers the house, or BLE long range
+  (needs an nRF radio on Neko) or more satellites are required.
+- Pull-up value for reliable detection through the sensing rope.
+- Pushover versus ntfy.
+- Tailscale free-plan limits: not yet confirmed against their site.
+- Language and framework for Neko.
+- Native iOS app: deferred.
