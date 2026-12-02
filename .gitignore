@@ -1,0 +1,33 @@
+# Firmware build output
+build/
+build_*/
+.west/
+
+# Firmware signing keys -- never commit
+*.pem
+*.key
+
+# KiCad
+*-backups/
+*.kicad_sch-bak
+*.kicad_pcb-bak
+*-bak
+*.bak
+_autosave-*
+fp-info-cache
+*.lck
+~*.lck
+
+# Slicer output
+*.gcode
+*.bgcode
+
+# Python (hub)
+__pycache__/
+*.pyc
+.venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
