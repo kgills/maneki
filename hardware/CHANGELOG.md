@@ -15,3 +15,5 @@ Newest first. One section per release tag.
   antenna end. Not yet checked against a real module, battery or enclosure.
 - Carrier: 10-pin SWD debug header with reset wired to the module, and two
   pads for wiring SWDIO and SWCLK from the module's underside.
+- Carrier: onboard SHT40 temperature / humidity sensor with decoupling,
+  on the I2C bus shared with the Qwiic connector.

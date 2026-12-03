@@ -20,15 +20,15 @@ counted from the USB end, viewed from above.
 | 7 | P0.20 | - | Unused |
 | 8 | P0.22 | - | Unused |
 | 9 | P0.24 | - | Unused |
-| 10 | P1.00 | SDA | I2C0 data, Qwiic connector J3 |
-| 11 | P0.11 | SCL | I2C0 clock, Qwiic connector J3 |
+| 10 | P1.00 | SDA | I2C0 data: SHT40 (U2) and Qwiic connector J3 |
+| 11 | P0.11 | SCL | I2C0 clock: SHT40 (U2) and Qwiic connector J3 |
 | 12 | P1.04 | - | Unused |
 | 13 | P1.06 | - | Unused |
 | 14 | B+ | +BATT | Battery positive, from J1 |
 | 15 | RAW | - | Unused |
 | 16 | GND | GND | |
 | 17 | RST | RESET | Reset, to SWD header J5 pin 10 |
-| 18 | VCC | +3V3 | Module 3.3 V output: Qwiic supply and I2C pull-ups |
+| 18 | VCC | +3V3 | Module 3.3 V output: SHT40, Qwiic supply, I2C pull-ups, SWD reference |
 | 19 | P0.31 (AIN7) | WAKE2 | Second wake input, J4 (reed switch to GND) |
 | 20 | P0.29 (AIN5) | LEAK_BIAS | Drives the leak pull-up R1 |
 | 21 | P0.02 (AIN0) | LEAK_SENSE | Leak input, wake source |
@@ -59,6 +59,16 @@ definition.
 | J4 | Second wake input, 2.54 mm header | WAKE2 | GND | |
 | H1 | M3 screw contact | LEAK_PROBE | | |
 | H2 | M3 screw contact | GND | | |
+
+### I2C devices
+
+| Device | Address | Notes |
+|---|---|---|
+| U2, SHT40-AD1B temperature / humidity | 0x44 | Onboard, with 100 nF decoupling (C2) |
+| J3, Qwiic connector | - | External sensors; avoid a second device at 0x44 |
+
+Both run from +3V3, the module's VCC pin, which the module switches with
+P0.13. The bus has 10 k pull-ups (R4, R5) on the carrier.
 
 ### SWD debug header (J5)
 
@@ -93,6 +103,11 @@ cannot be plugged into the probe input.
   the pad rows. RESET also runs on the bottom layer, to J5.
 - J5 (SWD) and its two wire pads are at the top edge, between the battery
   connector and H2.
+- U2 (SHT40) is at the bottom edge between J2 and H1, as far as the board
+  allows from the module's regulator and charger. The ground pour is kept
+  out from around it on both layers. There are no isolation slots.
+- The probe run to H1 is on the bottom layer, between the SDA and SCL
+  tracks.
 - The bottom layer is a ground pour. Copper is kept out of both layers
   under the last 6 mm of the module, where its antenna is.
 - J1 (battery) opens at the top edge and J3 (Qwiic) at the right edge.
