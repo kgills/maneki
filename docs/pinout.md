@@ -27,7 +27,7 @@ counted from the USB end, viewed from above.
 | 14 | B+ | +BATT | Battery positive, from J1 |
 | 15 | RAW | - | Unused |
 | 16 | GND | GND | |
-| 17 | RST | - | Unused |
+| 17 | RST | RESET | Reset, to SWD header J5 pin 10 |
 | 18 | VCC | +3V3 | Module 3.3 V output: Qwiic supply and I2C pull-ups |
 | 19 | P0.31 (AIN7) | WAKE2 | Second wake input, J4 (reed switch to GND) |
 | 20 | P0.29 (AIN5) | LEAK_BIAS | Drives the leak pull-up R1 |
@@ -60,6 +60,28 @@ definition.
 | H1 | M3 screw contact | LEAK_PROBE | | |
 | H2 | M3 screw contact | GND | | |
 
+### SWD debug header (J5)
+
+Standard 10-pin Cortex debug header, 1.27 mm pitch.
+
+| Pin | Signal | Connected to |
+|---|---|---|
+| 1 | VTref | +3V3 |
+| 2 | SWDIO | TP1 (silkscreen "IO") |
+| 3, 5, 9 | GND | GND |
+| 4 | SWCLK | TP2 (silkscreen "CLK") |
+| 6 | SWO | Not connected |
+| 7 | KEY | Not connected |
+| 8 | TDI | Not connected |
+| 10 | nRESET | Module RST (pad 17) |
+
+SWDIO and SWCLK are pads on the underside of the module, not on its pin
+rows. Solder two wires from those pads to TP1 and TP2. The module must sit
+on pin headers, with a gap underneath, for the wires to pass.
+
+Some debug cables have a blocked hole at pin 7. If yours does, pull pin 7
+out of the header before soldering it.
+
 J1 and J2 are deliberately different connector families so a battery
 cannot be plugged into the probe input.
 
@@ -68,7 +90,9 @@ cannot be plugged into the probe input.
 - Board: 56 x 35 mm, two layers. The module sits at the left edge with its
   USB connector at the top edge and its antenna end at the bottom edge.
 - BUZZER, SDA and SCL cross under the module on the bottom layer, between
-  the pad rows.
+  the pad rows. RESET also runs on the bottom layer, to J5.
+- J5 (SWD) and its two wire pads are at the top edge, between the battery
+  connector and H2.
 - The bottom layer is a ground pour. Copper is kept out of both layers
   under the last 6 mm of the module, where its antenna is.
 - J1 (battery) opens at the top edge and J3 (Qwiic) at the right edge.

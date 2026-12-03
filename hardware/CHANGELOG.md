@@ -13,3 +13,5 @@ Newest first. One section per release tag.
 - Carrier: first-draft layout on a 56 x 35 mm two-layer board, with a
   ground pour on the bottom layer and a copper keep-out under the module's
   antenna end. Not yet checked against a real module, battery or enclosure.
+- Carrier: 10-pin SWD debug header with reset wired to the module, and two
+  pads for wiring SWDIO and SWCLK from the module's underside.
