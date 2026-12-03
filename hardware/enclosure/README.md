@@ -50,8 +50,12 @@ the PCB.
 
 ## Assembly
 
-1. Put the battery in the pocket with its lead towards the plug bay.
-2. Lower the board onto the shelves and pillars and plug the battery into J1.
+1. Plug the battery into J1 while the board is still outside the base.
+   J1 opens sideways at the board edge, and once the board is in place
+   there is only 8.5 mm between its mouth and the wall, which is not
+   enough to insert the plug.
+2. Put the battery in the pocket with its lead in the plug bay, and lower
+   the board onto the shelves and pillars above it.
 3. Fit an M3 screw up through each hole in the base and through the board,
    with a nut on top of the board. The nut makes the electrical contact
    with the pad; the screw head is the leak contact.
