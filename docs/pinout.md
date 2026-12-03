@@ -110,7 +110,11 @@ cannot be plugged into the probe input.
   tracks.
 - The bottom layer is a ground pour. Copper is kept out of both layers
   under the last 6 mm of the module, where its antenna is.
-- J1 (battery) opens at the top edge and J3 (Qwiic) at the right edge.
+- J1 (battery) is on the underside of the board at the right-hand end,
+  between H1 and H2, opening towards H2. Its two pins are soldered from the
+  top, where the silkscreen marks "+" and "BATT under". The battery track
+  to the module's B+ pin runs on the bottom layer.
+- J3 (Qwiic) opens at the right edge.
 - H1 and H2 are at the right-hand corners, 27 mm apart.
 
 ### To verify when the board arrives

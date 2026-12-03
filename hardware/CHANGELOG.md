@@ -19,3 +19,7 @@ Newest first. One section per release tag.
   on the I2C bus shared with the Qwiic connector.
 - Enclosure: first-draft floor-puck enclosure (base and lid) for carrier
   v0.1 with a 603040 cell under the board. Not yet printed.
+- Carrier: battery connector J1 moved to the underside of the board, next
+  to the cell, so the lead no longer wraps around the board edge.
+- Enclosure: the 8 mm plug bay at the USB edge is gone, shortening the
+  enclosure to 39.8 mm and bringing the USB port up to the wall.
