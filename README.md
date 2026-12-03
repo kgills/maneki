@@ -15,7 +15,7 @@ A home-built home automation system.
 | `hardware/carrier/` | Whisker carrier PCB (KiCad) |
 | `hardware/lib/` | Project KiCad symbol and footprint library |
 | `hardware/probe/` | PCB leak-probe strip (KiCad) |
-| `hardware/enclosure/` | Enclosure CAD source and exported print files |
+| `hardware/enclosure/` | Printed enclosure, as a parametric build123d (Python) model |
 | `hub/` | Neko |
 | `docs/` | Architecture, protocol, pinout, power measurements, release procedure |
 | `AGENTS.md` | Instructions for AI coding agents (`CLAUDE.md` imports it) |
@@ -48,7 +48,7 @@ build folder. CI builds the same target on every push to `develop`
 | Workflow | Runs on | Checks |
 |---|---|---|
 | Firmware | Firmware changes | Builds the Whisker firmware in Nordic's toolchain container |
-| Hardware | Hardware changes | ERC, DRC, schematic/board parity and revision consistency for each KiCad project in KiCad's container; exports fabrication outputs as a build artifact |
+| Hardware | Hardware changes | ERC, DRC, schematic/board parity and revision consistency for each KiCad project in KiCad's container; exports fabrication outputs as a build artifact. Then builds the enclosure and checks it for collisions with the board's 3D model |
 | Style | Every pull request and push to `develop` | C formatting against `.clang-format` (Zephyr style); commit subjects and pull request title against the convention in `docs/releasing.md` |
 | CodeQL | Every pull request, pushes to `develop` and `main`, weekly | Security analysis of the C sources and the workflow files |
 
@@ -58,4 +58,5 @@ To check locally before pushing:
 git ls-files 'firmware/*.c' 'firmware/*.h' | xargs clang-format --dry-run --Werror
 scripts/check-commit-format.sh origin/develop..HEAD
 scripts/release-hw.sh carrier        # KiCad checks and export, to dist/
+scripts/build-enclosure.sh           # enclosure build and fit check, to dist/enclosure/
 ```

@@ -17,3 +17,5 @@ Newest first. One section per release tag.
   pads for wiring SWDIO and SWCLK from the module's underside.
 - Carrier: onboard SHT40 temperature / humidity sensor with decoupling,
   on the I2C bus shared with the Qwiic connector.
+- Enclosure: first-draft floor-puck enclosure (base and lid) for carrier
+  v0.1 with a 603040 cell under the board. Not yet printed.
