@@ -6,3 +6,14 @@ Newest first. One section per release tag.
 
 - Carrier: KiCad project skeleton with a placeholder 32 x 45 mm outline and
   revision silkscreen. No circuit yet.
+- Library: Pro Micro nRF52840 symbol and footprint (`hardware/lib/`).
+- Carrier: first-draft schematic for the leak node: module, battery
+  connector, leak sense input with remote probe connector and screw
+  contacts, buzzer, Qwiic connector and a second wake input.
+- Carrier: first-draft layout on a 56 x 35 mm two-layer board, with a
+  ground pour on the bottom layer and a copper keep-out under the module's
+  antenna end. Not yet checked against a real module, battery or enclosure.
+- Carrier: 10-pin SWD debug header with reset wired to the module, and two
+  pads for wiring SWDIO and SWCLK from the module's underside.
+- Carrier: onboard SHT40 temperature / humidity sensor with decoupling,
+  on the I2C bus shared with the Qwiic connector.
