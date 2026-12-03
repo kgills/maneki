@@ -27,7 +27,7 @@ counted from the USB end, viewed from above.
 | 14 | B+ | +BATT | Battery positive, from J1 |
 | 15 | RAW | - | Unused |
 | 16 | GND | GND | |
-| 17 | RST | RESET | Reset, to SWD header J5 pin 10 |
+| 17 | RST | RESET | Reset, to debug connector J5 pad 3 |
 | 18 | VCC | +3V3 | Module 3.3 V output: SHT40, Qwiic supply, I2C pull-ups, SWD reference |
 | 19 | P0.31 (AIN7) | WAKE2 | Second wake input, J4 (reed switch to GND) |
 | 20 | P0.29 (AIN5) | LEAK_BIAS | Drives the leak pull-up R1 |
@@ -83,30 +83,24 @@ Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
 Both run from +3V3, the module's VCC pin, which the module switches with
 P0.13. The bus has 10 k pull-ups (R4, R5) on the carrier.
 
-### SWD debug header (J5)
+### SWD debug connector (J5)
 
-Standard 10-pin Cortex debug header, 1.27 mm pitch.
+A Tag-Connect TC2030-NL footprint: six pads and three alignment holes, with
+no part fitted. It takes a TC2030-NL cable (the version without legs).
 
-| Pin | Signal | Connected to |
+| Pad | Signal | Connected to |
 |---|---|---|
 | 1 | VTref | +3V3 |
 | 2 | SWDIO | TP1 (silkscreen "IO") |
-| 3, 5, 9 | GND | GND |
+| 3 | nRESET | Module RST (pad 17) |
 | 4 | SWCLK | TP2 (silkscreen "CLK") |
+| 5 | GND | GND |
 | 6 | SWO | Not connected |
-| 7 | KEY | Not connected |
-| 8 | TDI | Not connected |
-| 10 | nRESET | Module RST (pad 17) |
 
 SWDIO and SWCLK are pads on the underside of the module, labelled DIO and
-CLK, not on its pin rows. Solder two wires from those pads to TP1 and TP2. The module must sit
-on pin headers, with a gap underneath, for the wires to pass.
-
-Some debug cables have a blocked hole at pin 7. If yours does, pull pin 7
-out of the header before soldering it.
-
-J1 and J2 are deliberately different connector families so a battery
-cannot be plugged into the probe input.
+CLK, not on its pin rows. Solder two wires from those pads to TP1 and TP2.
+The module must sit on pin headers, with a gap underneath, for the wires
+to pass.
 
 ### Board layout notes
 
@@ -114,8 +108,8 @@ cannot be plugged into the probe input.
   USB connector at the top edge and its antenna end at the bottom edge.
 - BUZZER, SDA and SCL cross under the module on the bottom layer, between
   the pad rows. RESET also runs on the bottom layer, to J5.
-- J5 (SWD) and its two wire pads are at the top edge, between the battery
-  connector and H2.
+- J5 (Tag-Connect) and its two wire pads are at the top edge, to the left
+  of H2.
 - U2 (SHT40) is at the bottom edge between J2 and H1, as far as the board
   allows from the module's regulator and charger. The ground pour is kept
   out from around it on both layers. There are no isolation slots.

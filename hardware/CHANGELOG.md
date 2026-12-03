@@ -23,3 +23,5 @@ Newest first. One section per release tag.
   to the cell, so the lead no longer wraps around the board edge.
 - Enclosure: the 8 mm plug bay at the USB edge is gone, shortening the
   enclosure to 39.8 mm and bringing the USB port up to the wall.
+- Carrier: the 10-pin SWD header is replaced by a Tag-Connect TC2030-NL
+  footprint, which needs no part.

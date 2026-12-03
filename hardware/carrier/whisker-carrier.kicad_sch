@@ -10,50 +10,34 @@
 		(company "Maneki")
 	)
 	(lib_symbols
-		(symbol "Connector:Conn_ARM_JTAG_SWD_10"
-			(pin_names
-				(offset 1.016)
-			)
+		(symbol "Connector:Conn_ARM_SWD_TagConnect_TC2030-NL"
 			(exclude_from_sim no)
-			(in_bom yes)
+			(in_bom no)
 			(on_board yes)
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "J"
-				(at -2.54 16.51 0)
+				(at 2.54 11.43 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
-					(justify right)
 				)
 			)
-			(property "Value" "Conn_ARM_JTAG_SWD_10"
-				(at -2.54 13.97 0)
+			(property "Value" "Conn_ARM_SWD_TagConnect_TC2030-NL"
+				(at 2.54 8.89 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
-					(justify right bottom)
 				)
 			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" "http://infocenter.arm.com/help/topic/com.arm.doc.ddi0314h/DDI0314H_coresight_components_trm.pdf"
-				(at -8.89 -31.75 90)
+			(property "Footprint" "Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical"
+				(at 0 -17.78 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
@@ -63,7 +47,18 @@
 					)
 				)
 			)
-			(property "Description" "Cortex Debug Connector, standard ARM Cortex-M SWD and JTAG interface"
+			(property "Datasheet" "https://www.tag-connect.com/wp-content/uploads/bsk-pdf-manager/TC2030-CTX_1.pdf"
+				(at 0 -15.24 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Tag-Connect ARM Cortex SWD JTAG connector, 6 pin, no legs"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -85,7 +80,7 @@
 					)
 				)
 			)
-			(property "ki_fp_filters" "PinHeader?2x05?P1.27mm*"
+			(property "ki_fp_filters" "*TC2030*"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -96,112 +91,11 @@
 					)
 				)
 			)
-			(symbol "Conn_ARM_JTAG_SWD_10_0_1"
-				(rectangle
-					(start -10.16 12.7)
-					(end 10.16 -12.7)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-				(rectangle
-					(start -2.794 -12.7)
-					(end -2.286 -11.684)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -0.254 12.7)
-					(end 0.254 11.684)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -0.254 -12.7)
-					(end 0.254 -11.684)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start 9.144 2.286)
-					(end 10.16 2.794)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start 10.16 7.874)
-					(end 9.144 7.366)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start 10.16 -0.254)
-					(end 9.144 0.254)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start 10.16 -2.794)
-					(end 9.144 -2.286)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "Conn_ARM_JTAG_SWD_10_1_1"
-				(rectangle
-					(start 9.144 -5.334)
-					(end 10.16 -4.826)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
+			(symbol "Conn_ARM_SWD_TagConnect_TC2030-NL_0_0"
 				(pin power_in line
-					(at 0 15.24 270)
+					(at -2.54 10.16 270)
 					(length 2.54)
-					(name "VTref"
+					(name "VCC"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -217,9 +111,9 @@
 					)
 				)
 				(pin bidirectional line
-					(at 12.7 0 180)
+					(at 7.62 -2.54 180)
 					(length 2.54)
-					(name "SWDIO/TMS"
+					(name "SWDIO"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -233,11 +127,12 @@
 							)
 						)
 					)
+					(alternate "TMS" bidirectional line)
 				)
-				(pin power_in line
-					(at 0 -15.24 90)
+				(pin open_collector line
+					(at 7.62 5.08 180)
 					(length 2.54)
-					(name "GND"
+					(name "~{RESET}"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -253,9 +148,9 @@
 					)
 				)
 				(pin output line
-					(at 12.7 2.54 180)
+					(at 7.62 0 180)
 					(length 2.54)
-					(name "SWCLK/TCK"
+					(name "SWCLK"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -269,11 +164,11 @@
 							)
 						)
 					)
+					(alternate "TCK" output line)
 				)
-				(pin passive line
-					(at 0 -15.24 90)
+				(pin power_in line
+					(at -2.54 -10.16 90)
 					(length 2.54)
-					(hide yes)
 					(name "GND"
 						(effects
 							(font
@@ -290,9 +185,9 @@
 					)
 				)
 				(pin input line
-					(at 12.7 -2.54 180)
+					(at 7.62 -5.08 180)
 					(length 2.54)
-					(name "SWO/TDO"
+					(name "SWO"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -306,78 +201,19 @@
 							)
 						)
 					)
+					(alternate "TDO" input line)
 				)
-				(pin no_connect line
-					(at -10.16 0 0)
-					(length 2.54)
-					(hide yes)
-					(name "KEY"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
+			)
+			(symbol "Conn_ARM_SWD_TagConnect_TC2030-NL_0_1"
+				(rectangle
+					(start -5.08 7.62)
+					(end 5.08 -7.62)
+					(stroke
+						(width 0)
+						(type default)
 					)
-					(number "7"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin output line
-					(at 12.7 -5.08 180)
-					(length 2.54)
-					(name "NC/TDI"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -2.54 -15.24 90)
-					(length 2.54)
-					(name "GNDDetect"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "9"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin open_collector line
-					(at 12.7 7.62 180)
-					(length 2.54)
-					(name "~{RESET}"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "10"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
+					(fill
+						(type background)
 					)
 				)
 			)
@@ -2742,6 +2578,17 @@
 			(embedded_fonts no)
 		)
 	)
+	(text "SWD debug connector (Tag-Connect TC2030-NL, 6 pads, no part fitted)."
+		(exclude_from_sim no)
+		(at 40.64 116.84 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "13fec310-86c8-463b-8bc8-86fcfee68117")
+	)
 	(text "Battery (protected 1S LiPo). Check cell polarity against J1 before connecting."
 		(exclude_from_sim no)
 		(at 127 38.1 0)
@@ -2808,17 +2655,6 @@
 		)
 		(uuid "b1c9660d-1459-4e38-8db1-434c03828da8")
 	)
-	(text "SWD debug header (10-pin Cortex debug, 1.27 mm)."
-		(exclude_from_sim no)
-		(at 40.64 116.84 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "b39fcb27-c004-497a-abcd-f11b3cd1b9e4")
-	)
 	(text "Drive LEAK_BIAS low between checks while wet to limit probe corrosion."
 		(exclude_from_sim no)
 		(at 127 68.58 0)
@@ -2875,8 +2711,8 @@
 		(uuid "fcf7dcab-6fe7-44eb-ad92-23f2d9212c1c")
 	)
 	(no_connect
-		(at 88.9 154.94)
-		(uuid "068624a0-6ad1-46d5-8555-2f2a6c08bd30")
+		(at 83.82 157.48)
+		(uuid "03148692-5da6-4bd8-ba60-bb17697e3cc9")
 	)
 	(no_connect
 		(at 53.34 104.14)
@@ -2927,10 +2763,6 @@
 		(uuid "cc54b0ce-4488-415f-a07d-97a3c85a3d7b")
 	)
 	(no_connect
-		(at 88.9 157.48)
-		(uuid "cce1c3ac-4b79-4075-a210-54210846525c")
-	)
-	(no_connect
 		(at 88.9 99.06)
 		(uuid "d19a4a73-e1bf-4c9a-b992-30be771af207")
 	)
@@ -2956,23 +2788,13 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 144.78) (xy 93.98 144.78)
+			(xy 83.82 147.32) (xy 88.9 147.32)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "04517b0f-3455-4193-90f5-1cd36e3fcb66")
-	)
-	(wire
-		(pts
-			(xy 88.9 152.4) (xy 93.98 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "06342442-161f-44a6-9f61-4a4de7198cf0")
+		(uuid "06a9dc83-bca2-4e97-9563-89a958a98dd2")
 	)
 	(wire
 		(pts
@@ -2983,6 +2805,16 @@
 			(type default)
 		)
 		(uuid "0c5ba8d0-017a-480b-ad19-b5fb0036f209")
+	)
+	(wire
+		(pts
+			(xy 83.82 154.94) (xy 88.9 154.94)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "18be893d-9d7e-412d-a0c5-3f3f9897f4a2")
 	)
 	(wire
 		(pts
@@ -3063,6 +2895,16 @@
 			(type default)
 		)
 		(uuid "3abcfab1-0189-4cac-b9a7-c9df98d44da6")
+	)
+	(wire
+		(pts
+			(xy 73.66 142.24) (xy 73.66 139.7)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3ad786d2-d697-434e-9d01-4dfd8d7d1a02")
 	)
 	(wire
 		(pts
@@ -3286,6 +3128,16 @@
 	)
 	(wire
 		(pts
+			(xy 83.82 152.4) (xy 88.9 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8e4e7312-6df1-4900-be28-ced0fce96d07")
+	)
+	(wire
+		(pts
 			(xy 162.56 152.4) (xy 157.48 152.4)
 		)
 		(stroke
@@ -3316,13 +3168,13 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 149.86) (xy 93.98 149.86)
+			(xy 73.66 162.56) (xy 73.66 165.1)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a5bdbf41-e9f2-4d9f-960b-e91f890f88e9")
+		(uuid "a7a53433-d198-4a14-90e1-72f7b1b4a904")
 	)
 	(wire
 		(pts
@@ -3333,16 +3185,6 @@
 			(type default)
 		)
 		(uuid "a95a2dbb-82ea-4a01-a66e-47950b108c8d")
-	)
-	(wire
-		(pts
-			(xy 76.2 167.64) (xy 76.2 170.18)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "aaf6f182-d6c0-4595-b0f7-34b6d3b8a668")
 	)
 	(wire
 		(pts
@@ -3363,26 +3205,6 @@
 			(type default)
 		)
 		(uuid "b4ea019c-16f3-4af4-9983-0b9291c3e232")
-	)
-	(wire
-		(pts
-			(xy 76.2 137.16) (xy 76.2 134.62)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b60f6204-42c9-4dd1-9537-c122025e4a65")
-	)
-	(wire
-		(pts
-			(xy 73.66 170.18) (xy 76.2 170.18)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b67099a0-05c1-46bb-9dbb-89eb0aff8c81")
 	)
 	(wire
 		(pts
@@ -3416,16 +3238,6 @@
 	)
 	(wire
 		(pts
-			(xy 73.66 167.64) (xy 73.66 170.18)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e360fbc1-dcb9-4b78-ab3a-d8ed4740409a")
-	)
-	(wire
-		(pts
 			(xy 236.22 50.8) (xy 231.14 50.8)
 		)
 		(stroke
@@ -3453,6 +3265,16 @@
 			(type default)
 		)
 		(uuid "fa6c341c-04bf-4989-93ce-00be7c12c53d")
+	)
+	(label "RESET"
+		(at 88.9 147.32 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "05c7ed55-0755-4afa-8551-3296b547da65")
 	)
 	(label "BUZZER"
 		(at 133.35 121.92 180)
@@ -3484,15 +3306,15 @@
 		)
 		(uuid "0ba40a60-dddd-4f2d-93c9-3d446f094bfa")
 	)
-	(label "SWDIO"
-		(at 93.98 152.4 0)
+	(label "SWCLK"
+		(at 88.9 152.4 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left bottom)
 		)
-		(uuid "0c57b0fa-0fd3-42cf-bc49-7a42b9c4a343")
+		(uuid "1ebe9dee-5e31-4e0e-86a9-99c7e7164259")
 	)
 	(label "SWCLK"
 		(at 137.16 152.4 270)
@@ -3584,6 +3406,16 @@
 		)
 		(uuid "73323b7c-4e0b-40c6-aad1-27132e6be871")
 	)
+	(label "SWDIO"
+		(at 88.9 154.94 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "7ba67e6b-e2c1-4dd2-a1f6-2908b0ba6058")
+	)
 	(label "WAKE2"
 		(at 93.98 86.36 0)
 		(effects
@@ -3664,16 +3496,6 @@
 		)
 		(uuid "d3ba973b-01d6-4865-838f-7f1abbb323a2")
 	)
-	(label "SWCLK"
-		(at 93.98 149.86 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "d76e59ad-41c2-4899-8f6f-50c8b09f59fd")
-	)
 	(label "LEAK_PROBE"
 		(at 137.16 96.52 180)
 		(effects
@@ -3704,16 +3526,6 @@
 		)
 		(uuid "e73784f9-0c4f-4d79-b9a8-d8e17e3eaeb3")
 	)
-	(label "RESET"
-		(at 93.98 144.78 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "ee992d48-0d7e-40f3-a5f9-07b9b57e6704")
-	)
 	(label "SDA"
 		(at 48.26 96.52 180)
 		(effects
@@ -3723,6 +3535,82 @@
 			(justify right bottom)
 		)
 		(uuid "f8de3a7b-5cdf-42b4-abf2-6b29075d06a5")
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 73.66 139.7 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "04dd9639-78a4-4e7c-8a01-4ecd43f2542c")
+		(property "Reference" "#PWR40"
+			(at 73.66 143.51 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 73.66 136.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 73.66 139.7 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 73.66 139.7 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 73.66 139.7 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "49148fe3-9dc1-495e-a98c-dd3d8630138a")
+		)
+		(instances
+			(project "whisker-carrier"
+				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
+					(reference "#PWR40")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -4432,82 +4320,6 @@
 			(project "whisker-carrier"
 				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
 					(reference "J3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+3V3")
-		(at 76.2 134.62 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "3cfe131a-dee2-4111-840d-b203bee21259")
-		(property "Reference" "#PWR40"
-			(at 76.2 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+3V3"
-			(at 76.2 131.06 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 76.2 134.62 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 76.2 134.62 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 76.2 134.62 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "51a3ca4c-cd48-431d-bf71-fe52902162b1")
-		)
-		(instances
-			(project "whisker-carrier"
-				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
-					(reference "#PWR40")
 					(unit 1)
 				)
 			)
@@ -5597,6 +5409,83 @@
 		)
 	)
 	(symbol
+		(lib_id "power:GND")
+		(at 73.66 165.1 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "852781fa-eeb2-4735-86b7-806eae23877c")
+		(property "Reference" "#PWR41"
+			(at 73.66 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 73.66 170.18 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 73.66 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 73.66 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 73.66 165.1 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "172d2462-03cf-495e-b8d3-97a9708cec53")
+		)
+		(instances
+			(project "whisker-carrier"
+				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
+					(reference "#PWR41")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+3V3")
 		(at 91.44 83.82 270)
 		(unit 1)
@@ -5669,83 +5558,6 @@
 			(project "whisker-carrier"
 				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
 					(reference "#PWR06")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 76.2 170.18 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "8af8394e-e4c0-42f7-9e4e-795e48bfb4f4")
-		(property "Reference" "#PWR41"
-			(at 76.2 176.53 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 76.2 175.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 76.2 170.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 76.2 170.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 76.2 170.18 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "ecf5b9f6-080d-4c01-a8c1-0b00c7a3b808")
-		)
-		(instances
-			(project "whisker-carrier"
-				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
-					(reference "#PWR41")
 					(unit 1)
 				)
 			)
@@ -6464,110 +6276,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector:Conn_ARM_JTAG_SWD_10")
-		(at 76.2 152.4 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "cbb5f9e2-1f04-40d2-8eab-eb2ba59e6afd")
-		(property "Reference" "J5"
-			(at 63.5 138.43 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "SWD"
-			(at 63.5 166.37 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_1.27mm:PinHeader_2x05_P1.27mm_Vertical"
-			(at 76.2 152.4 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 76.2 152.4 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 76.2 152.4 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "9dedbb87-8c12-4d51-9dce-3fc7719200cc")
-		)
-		(pin "2"
-			(uuid "bb8cb361-ceda-4ce6-a8a9-3257f942d907")
-		)
-		(pin "3"
-			(uuid "1b8bbd1e-563d-424c-b53b-33c08170e874")
-		)
-		(pin "4"
-			(uuid "0265e7a9-51e1-4102-9839-17581400861e")
-		)
-		(pin "5"
-			(uuid "62ef6196-de44-4ada-9039-e8616d7b1544")
-		)
-		(pin "6"
-			(uuid "be5877f2-f189-4793-adb4-da17d06828e7")
-		)
-		(pin "7"
-			(uuid "c5339eaa-b372-4e25-bc2e-d4dabda2ffb3")
-		)
-		(pin "8"
-			(uuid "3557cac3-6729-4697-a9e5-3f89b664f0c5")
-		)
-		(pin "9"
-			(uuid "8adbb09c-9146-4962-9a86-a3491c010f56")
-		)
-		(pin "10"
-			(uuid "ba1fc3b7-920c-45d8-8c32-74dc9c477946")
-		)
-		(instances
-			(project "whisker-carrier"
-				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
-					(reference "J5")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:R")
 		(at 139.7 76.2 90)
 		(unit 1)
@@ -7186,6 +6894,98 @@
 			(project "whisker-carrier"
 				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
 					(reference "J4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:Conn_ARM_SWD_TagConnect_TC2030-NL")
+		(at 76.2 152.4 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "e4577779-6e9b-4cc6-a2ce-5aecac428728")
+		(property "Reference" "J5"
+			(at 60.96 143.51 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TC2030-NL"
+			(at 60.96 161.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical"
+			(at 76.2 152.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 76.2 152.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 76.2 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4a58cd76-253f-4c7e-ad26-c43ee634892f")
+		)
+		(pin "2"
+			(uuid "df2c2029-a175-4e74-8851-624f980ec490")
+		)
+		(pin "3"
+			(uuid "96c38062-f5b2-4e2a-9713-3f5a18053d47")
+		)
+		(pin "4"
+			(uuid "749ffe69-c981-4468-bfb0-cb4d8481c1bd")
+		)
+		(pin "5"
+			(uuid "1e175364-0045-4049-b187-df209e1a7825")
+		)
+		(pin "6"
+			(uuid "58571a3b-385b-4bba-af0c-6041442634f0")
+		)
+		(instances
+			(project "whisker-carrier"
+				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
+					(reference "J5")
 					(unit 1)
 				)
 			)
