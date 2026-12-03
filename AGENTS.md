@@ -23,7 +23,7 @@ not built yet; check what exists before assuming a feature is there.
 | `firmware/boards/` | Board definitions, one per carrier PCB revision |
 | `firmware/lib/` | Shared firmware code |
 | `firmware/west.yml` | West manifest pinning the nRF Connect SDK |
-| `hardware/` | KiCad projects (`carrier/`, `probe/`) and `enclosure/` CAD |
+| `hardware/` | KiCad projects (`carrier/`, `probe/`), `lib/` KiCad library, and `enclosure/` (build123d Python model) |
 | `hub/` | Neko |
 | `docs/` | `architecture.md`, `protocol.md`, `pinout.md`, `power.md`, `releasing.md` |
 | `scripts/` | Release and check scripts |
@@ -70,6 +70,14 @@ KiCad files first; the script refuses a dirty tree):
 
 ```
 scripts/release-hw.sh carrier
+```
+
+After any change to the enclosure, or to the board's outline, connectors
+or component heights, rebuild the enclosure and its fit check (needs the
+packages in `hardware/enclosure/requirements.txt`):
+
+```
+scripts/build-enclosure.sh
 ```
 
 - C code follows Zephyr style (`.clang-format`). Run `clang-format -i` on

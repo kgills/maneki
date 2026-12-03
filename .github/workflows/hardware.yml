@@ -71,3 +71,44 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+
+  enclosure:
+    name: Enclosure build and fit check
+    needs: check
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Download the board's 3D model
+        uses: actions/download-artifact@v8
+        with:
+          name: hardware-outputs
+          path: board-outputs
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: hardware/enclosure/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          # The CAD kernel links against OpenGL and X11 even when headless.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libgl1 libx11-6
+          pip install -q -r hardware/enclosure/requirements.txt
+
+      - name: Build and check the enclosure
+        run: |
+          board=$(ls board-outputs/hw-carrier-*/whisker-carrier-*.step)
+          scripts/build-enclosure.sh "$board"
+
+      - name: Upload enclosure outputs
+        uses: actions/upload-artifact@v7
+        with:
+          name: enclosure-outputs
+          path: dist/enclosure/
+          if-no-files-found: error
+          retention-days: 14

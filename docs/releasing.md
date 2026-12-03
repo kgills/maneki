@@ -159,8 +159,9 @@ Order:
 7. When boards arrive, record bring-up findings in `hardware/CHANGELOG.md`
    under "Unreleased" for the next revision.
 
-Enclosure: export STL/3MF and STEP into `hardware/enclosure/` and commit
-them with the CAD source.
+Enclosure: `scripts/build-enclosure.sh` builds the STL and STEP files from
+`hardware/enclosure/whisker_enclosure.py` and checks them against the
+board. The files are attached to the hardware release, not committed.
 
 ## Hub release
 
