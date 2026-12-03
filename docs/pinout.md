@@ -32,9 +32,9 @@ counted from the USB end, viewed from above.
 | 19 | P0.31 (AIN7) | WAKE2 | Second wake input, J4 (reed switch to GND) |
 | 20 | P0.29 (AIN5) | LEAK_BIAS | Drives the leak pull-up R1 |
 | 21 | P0.02 (AIN0) | LEAK_SENSE | Leak input, wake source |
-| 22 | P1.15 | - | Unused |
+| 22 | P1.15 | ACCEL_PWR | Supply for the optional accelerometer (U3): drive high to power it |
 | 23 | P1.13 | - | Unused |
-| 24 | P1.11 | - | Unused |
+| 24 | P1.11 | ACCEL_INT | Accelerometer INT1, wake source |
 | 25 | P0.10 | - | Unused |
 | 26 | P0.09 | - | Unused |
 
@@ -78,10 +78,25 @@ Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
 | Device | Address | Notes |
 |---|---|---|
 | U2, SHT40-AD1B temperature / humidity | 0x44 | Onboard, with 100 nF decoupling (C2) |
+| U3, ADXL367 accelerometer (optional) | Set by ASEL, which is tied to GND; confirm the value in the datasheet | Not fitted by default, with C3 (100 nF) and C4 (220 nF) |
 | J3, Qwiic connector | - | External sensors; avoid a second device at 0x44 |
 
-Both run from +3V3, the module's VCC pin, which the module switches with
-P0.13. The bus has 10 k pull-ups (R4, R5) on the carrier.
+U2 and J3 run from +3V3, the module's VCC pin, which the module switches
+with P0.13. The bus has 10 k pull-ups (R4, R5) to +3V3 on the carrier.
+
+U3 is powered from a GPIO, ACCEL_PWR (P1.15), not from +3V3, so that it
+can stay on and wake the node on motion while +3V3 is switched off. Its
+pins, from datasheet Rev. B: SCLK and ASEL tied to GND for I2C, ADC_IN
+tied to GND, INT2 unconnected, VS and VDDIO joined, 220 nF on VREG_OUT.
+
+Firmware rules for U3:
+
+- Drive ACCEL_PWR high before turning +3V3 on, and keep it high while
+  +3V3 is on. Otherwise the bus pull-ups feed the unpowered part through
+  its SDA and SCL pins.
+- The GPIO level must match +3V3. The nRF52840's I/O voltage is set by its
+  REGOUT0 setting; it must be 3.3 V, or the pull-ups to +3V3 exceed the
+  pin ratings of both the MCU and U3.
 
 ### SWD debug connector (J5)
 
@@ -115,6 +130,10 @@ to pass.
   out from around it on both layers. There are no isolation slots.
 - The probe run to H1 is on the bottom layer, between the SDA and SCL
   tracks.
+- U3 (ADXL367) is between J2 and C2, with its capacitors below it. It
+  taps the I2C tracks that pass on the bottom layer just above it. Its
+  pads are 0.17 mm apart, so the footprint uses a 0.15 mm clearance, and
+  one ground pad uses a 0.6 mm via.
 - The bottom layer is a ground pour. Copper is kept out of both layers
   under the last 6 mm of the module, where its antenna is.
 - J1 (battery) is on the underside of the board at the right-hand end,

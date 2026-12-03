@@ -25,3 +25,7 @@ Newest first. One section per release tag.
   enclosure to 39.8 mm and bringing the USB port up to the wall.
 - Carrier: the 10-pin SWD header is replaced by a Tag-Connect TC2030-NL
   footprint, which needs no part.
+- Carrier: footprint for an optional ADXL367 accelerometer, powered from
+  a GPIO so it can stay on while the switched 3.3 V rail is off, with its
+  interrupt on a wake-capable pin. Not fitted by default.
+- Library: ADXL367 symbol and footprint.
