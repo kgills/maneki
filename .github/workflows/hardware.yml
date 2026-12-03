@@ -43,6 +43,14 @@ jobs:
       - name: Check out
         uses: actions/checkout@v7
 
+      - name: Set up KiCad library tables
+        # Running as root, KiCad has no global library tables, and every
+        # symbol and footprint is reported as coming from an unknown library.
+        run: |
+          cfg="$HOME/.config/kicad/$(kicad-cli version | cut -d. -f1,2)"
+          mkdir -p "$cfg"
+          cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table "$cfg/"
+
       - name: Check and export each project
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
