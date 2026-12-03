@@ -45,9 +45,22 @@ definition.
 
 | Pin | Function | Source |
 |---|---|---|
-| P0.15 | LED | Zephyr board definition |
-| P0.04 (AIN2) | Battery voltage sense | nice!nano documentation |
-| P0.13 | Switches the VCC (3.3 V) pin | nice!nano documentation |
+| P0.15 | LED | Zephyr board definition; module schematic |
+| P0.04 (AIN2) | Battery voltage sense, not fitted | The module schematic marks the divider parts "NC". Measure the supply with the nRF52840's internal VDDH/5 ADC input instead |
+| P0.13 | Enables the VCC (3.3 V) pin: high = on, low = off | Module schematic and vendor pinout diagram |
+
+Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
+
+- The VCC pin is the output of a separate 3.3 V regulator (ME6217), fed
+  from the battery/USB rail and enabled by P0.13 through a 10 M pull-up,
+  so it is on by default. It is not the nRF52840's own supply.
+- Anything powered from VCC loses power when P0.13 is driven low. A part
+  that must stay on while the node sleeps, such as an accelerometer
+  waiting for motion, needs a different supply or VCC left on. The
+  regulator's own quiescent current has not been measured.
+- The charger is a TP4054 set to about 100 mA; the BOOST jumper raises it.
+- The debug pads on the underside are labelled VDD, DIO, CLK and GND.
+- P1.01, P1.02 and P1.07 are on three extra holes inside the pin rows.
 
 ### Connectors
 
@@ -85,8 +98,8 @@ Standard 10-pin Cortex debug header, 1.27 mm pitch.
 | 8 | TDI | Not connected |
 | 10 | nRESET | Module RST (pad 17) |
 
-SWDIO and SWCLK are pads on the underside of the module, not on its pin
-rows. Solder two wires from those pads to TP1 and TP2. The module must sit
+SWDIO and SWCLK are pads on the underside of the module, labelled DIO and
+CLK, not on its pin rows. Solder two wires from those pads to TP1 and TP2. The module must sit
 on pin headers, with a gap underneath, for the wires to pass.
 
 Some debug cables have a blocked hole at pin 7. If yours does, pull pin 7
@@ -119,11 +132,12 @@ cannot be plugged into the probe input.
 
 ### To verify when the board arrives
 
-- The module pinout was taken from the nice!nano v2 pinout diagram. Clone
-  boards are reported to match it, but check the silkscreen on the actual
-  board before ordering a carrier.
-- P0.13 polarity: the nice!nano diagram says driving it low turns VCC off;
-  the text on the same page says the opposite.
-- RAW differs between boards (battery or USB voltage); the carrier leaves
-  it unconnected.
+- The module pinout matches the vendor's schematic and pinout diagram for
+  this board, pin for pin. It has still not been checked against the
+  physical board: confirm the silkscreen and the 15.24 mm row spacing
+  before ordering a carrier.
+- RAW is the battery rail on this board; the carrier leaves it
+  unconnected.
+- The VCC regulator's quiescent current, which decides whether VCC can
+  stay on during sleep.
 - Battery lead polarity is not standardised. Check the cell against J1.
