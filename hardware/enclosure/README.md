@@ -1,7 +1,8 @@
 # Whisker enclosure
 
 A two-part printed enclosure for the Whisker carrier: a base that holds a
-603040 LiPo cell under the PCB, and a push-fit lid. It is a floor puck: the
+603040 LiPo cell under the PCB, and a lid held by a hook and two screws.
+It is a floor puck: the
 two M3 leak-contact screws pass through the base and stand on the floor.
 
 Status: first draft, modelled against carrier v0.1. Nothing has been
@@ -41,24 +42,36 @@ the PCB.
 | USB opening | Wall at the USB edge | 13 mm wide and open to the rim. It is sized for the body of a USB-C plug, not just its metal tip, because the plug has to pass through the 2 mm wall to seat fully |
 | Battery pocket | Floor, under the PCB | Ribs locate the cell; 1 mm spare height for swelling |
 | Battery plug space | Under the right-hand end of the board, between the screw pillars | J1 is on the underside of the board there, opening towards H2. The fit check keeps 9 mm clear in front of it for the plug and its wires |
-| Board supports | Shelves under the left and front edges, pillars under H1 and H2 | The two M3 screws clamp the board to the pillars |
+| Board supports | Shelves under the left and front edges, pillars under H1 and H2 | The two M3 screws clamp the board to the pillars. Two ridges on the left wall sit just above the board and hold its left edge down |
 | Feet | Under the left side | Same height as the screw heads, so the puck sits level |
 | Qwiic opening | Right wall at J3 | Set `qwiic = False` to close it |
 | Probe cable notch | Front wall at the rim | For the remote probe lead from J2 |
 | Vents | Front wall by the SHT40 | Three slots |
 | Sound holes | Lid above the buzzer | |
+| Lid hook | Left edge of the lid | A tongue on the lid's lip reaches 1 mm into a pocket in the left wall |
+| Lid screws | Right side of the lid | The two leak-contact screws pass through the lid; a nut sits in a recess on top of each |
+
+## Hardware
+
+- 2 x M3 x 25 mm pan-head screws (the model needs 24.7 mm under the head)
+- 4 x M3 nuts
 
 ## Assembly
 
 1. With the board outside the base, plug the battery into J1 on the
    underside of the board.
-2. Put the battery in the pocket with its lead at the right-hand end, and
-   lower the board onto the shelves and pillars above it, folding the
-   spare lead into the space between the pillars.
-3. Fit an M3 screw up through each hole in the base and through the board,
-   with a nut on top of the board. The nut makes the electrical contact
-   with the pad; the screw head is the leak contact.
-4. Press the lid on.
+2. Put the battery in the pocket with its lead at the right-hand end.
+3. Tilt the board, slide its left edge under the two ridges on the left
+   wall, and lower the right-hand end onto the pillars, folding the spare
+   battery lead into the space between them.
+4. Fit an M3 screw up through each hole in the base and through the board,
+   and tighten a nut down onto the board. The nut makes the electrical
+   contact with the pad; the screw head is the leak contact.
+5. Hold the lid tilted with its right side raised, push the hook on its
+   left edge into the pocket in the left wall, and swing the right side
+   down over the two screw ends.
+6. Fit a nut in each recess on top of the lid and tighten gently. The lid
+   is thin; the nuts only need to stop it lifting.
 
 ## Known limitations
 
@@ -67,13 +80,16 @@ the PCB.
   on 2.54 mm pin headers.
 - The screw holes in the floor are not sealed. Water deeper than the floor
   thickness can enter around the screws and through the vents and openings.
-- The lid is held by friction only, and nothing presses the left side of
-  the board down.
+- The hook, its pocket and the swing-down fit of the lid over the screws
+  are untested. The clearances (0.3 mm around the hook, 4 mm lid holes for
+  3 mm screws) are estimates to tune after a first print.
+- The board has to go in tilted, left edge first, to get under the ridges.
 - To unplug the battery, the two screws come out and the board lifts out.
 - The space kept clear for the battery plug is an estimate; the plug's
   size has not been checked against a real part.
 - There is 2.5 mm between the board's underside and the battery pocket,
   and the board's pins reach 1.8 mm. Cover the top of the cell with
   insulating tape.
-- Screw length: about 16 mm (floor underside to above the board, plus a
-  nut). Check against the printed part.
+- The screw heads must stand 2.5 mm proud of the floor to match the
+  printed feet. Pan heads are close to that; check the screws you buy and
+  change `foot_h` to match.
