@@ -29,3 +29,6 @@ Newest first. One section per release tag.
   a GPIO so it can stay on while the switched 3.3 V rail is off, with its
   interrupt on a wake-capable pin. Not fitted by default.
 - Library: ADXL367 symbol and footprint.
+- Enclosure: the lid is now held by a hook on its left edge and by the two
+  leak-contact screws on the right, which pass through the lid and take a
+  second nut. Ridges on the left wall hold the board's left edge down.

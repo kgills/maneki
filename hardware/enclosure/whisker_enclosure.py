@@ -82,6 +82,25 @@ class Params:
     foot_d: float = 6.0
     foot_h: float = 2.5  # match the screw head height so the puck sits level
 
+    # ---- lid retention
+    # Right side: the two leak-contact screws carry on up through the lid and
+    # take a second nut in a recess on top.
+    nut_h: float = 2.4  # M3 nut thickness
+    nut_d: float = 6.4  # M3 nut across corners
+    lid_hole_d: float = 4.0  # loose, so the lid can swing down over the screw ends
+    nut_recess_d: float = 7.0
+    lid_boss_d: float = 8.4
+    # Left side: a tongue on the lid lip hooks into a pocket in the wall.
+    hook_y: tuple = (-23.5, -11.5)
+    hook_reach: float = 1.0  # how far the tongue enters the wall
+    hook_h: float = 1.4
+    hook_clear: float = 0.3
+    # Ridges on the left wall that the board's left edge slides under: y ranges
+    hold_y: tuple = ((-31.0, -25.5), (-9.5, -4.0))
+    hold_gap: float = 0.3  # ridge to board top
+    hold_reach: float = 0.6  # how far the ridge overhangs the board edge
+    hold_h: float = 1.2
+
     # ---- openings
     usb_x: float = 10.5  # module centre line
     usb_w: float = 13.0  # wide enough for a USB-C plug overmould
@@ -194,6 +213,15 @@ def make_base(p: Params) -> Part:
     shell += box(bx0 - t, mid - gap / 2, by1, by1 + t, zf, zf + h)
     shell += box(mid + gap / 2, bx1 + t, by1, by1 + t, zf, zf + h)
 
+    # ridges on the left wall, just above the board, that hold its left edge down
+    for y0, y1 in p.hold_y:
+        shell += box(cx0 - 0.01, p.hold_reach, y0, y1, p.board_t + p.hold_gap, p.board_t + p.hold_gap + p.hold_h)
+
+    # pocket in the left wall for the lid's hook
+    hk = p.hook_clear
+    shell -= box(cx0 - p.hook_reach - 0.15, cx0 + 0.01, p.hook_y[0] - hk - 0.2, p.hook_y[1] + hk + 0.2,
+                 zr - p.lip_h - hk, zr - p.lip_h + p.hook_h + hk)
+
     # screw holes through pillar and floor
     for x, y in p.screw_xy:
         shell -= cyl(x, y, zb - 1, 1.0, p.screw_d)
@@ -216,6 +244,16 @@ def make_lid(p: Params) -> Part:
         lip -= cut
     lid += lip
 
+    # hook: a tongue at the bottom of the left lip, reaching into the wall
+    lid += box(cx0 + c - p.hook_reach, cx0 + c + 0.01, p.hook_y[0], p.hook_y[1], zr - p.lip_h, zr - p.lip_h + p.hook_h)
+    # bosses, holes and nut recesses for the two screws
+    recess_floor = zr + p.lid_t - (p.nut_h + 0.2)
+    for x, y in p.screw_xy:
+        lid += cyl(x, y, recess_floor - p.lid_t, zr + 0.01, p.lid_boss_d)
+    for x, y in p.screw_xy:
+        lid -= cyl(x, y, recess_floor - p.lid_t - 1, zr + p.lid_t + 1, p.lid_hole_d)
+        lid -= cyl(x, y, recess_floor, zr + p.lid_t + 1, p.nut_recess_d)
+
     # sound holes above the buzzer
     bx, by = p.buzzer_xy
     holes = [(bx, by)] + [
@@ -236,7 +274,24 @@ def contents(p: Params) -> dict:
         "module": box(1.5, 19.5, -34.0, -1.0, zt, zt + 2.54 + 1.6 + 3.2),
         "battery": box(bx0, bx0 + p.batt_l, by0, by0 + p.batt_w, p.z_floor, p.z_floor + p.batt_t),
         "battery plug": box(*p.batt_plug),
+        **hardware(p),
     }
+
+
+def hardware(p: Params) -> dict:
+    """The two M3 screws and their nuts."""
+    out = {}
+    recess_floor = p.z_rim + p.lid_t - (p.nut_h + 0.2)
+    for i, (x, y) in enumerate(p.screw_xy, 1):
+        out[f"screw {i}"] = cyl(x, y, p.z_bottom - p.foot_h, recess_floor + p.nut_h, 3.0)
+        out[f"board nut {i}"] = cyl(x, y, p.board_t, p.board_t + p.nut_h, p.nut_d) - cyl(x, y, p.board_t - 1, p.board_t + p.nut_h + 1, 3.0)
+        out[f"lid nut {i}"] = cyl(x, y, recess_floor, recess_floor + p.nut_h, p.nut_d) - cyl(x, y, recess_floor - 1, recess_floor + p.nut_h + 1, 3.0)
+    return out
+
+
+def screw_length(p: Params) -> float:
+    """Length needed under the head: floor underside to the top of the lid nut."""
+    return (p.z_rim + p.lid_t - 0.2) - p.z_bottom
 
 
 def load_board(path: Path, p: Params):
@@ -383,6 +438,7 @@ def main() -> int:
     ox0, ox1, oy0, oy1 = p.outer
     print(f"outer size: {ox1 - ox0:.1f} x {oy1 - oy0:.1f} x {p.z_rim + p.lid_t - p.z_bottom:.1f} mm "
           f"(plus {p.foot_h:.1f} mm feet)")
+    print(f"screws: M3, at least {screw_length(p):.1f} mm under the head")
     print(f"base volume: {base.volume / 1000:.1f} cm3, lid volume: {lid.volume / 1000:.1f} cm3")
 
     if args.png:
@@ -390,11 +446,17 @@ def main() -> int:
         blue, green, orange = (0.35, 0.55, 0.9), (0.2, 0.6, 0.3), (0.95, 0.62, 0.2)
         inside = {"base": (base, grey)}
         for name, item in contents(p).items():
-            inside[name] = (item, orange if name.startswith("battery") else blue)
+            steel = (0.55, 0.55, 0.6)
+            colour = orange if name.startswith("battery") else steel if ("screw" in name or "nut" in name) else blue
+            inside[name] = (item, colour)
         if board is not None:
             inside["board"] = (board, green)
         render_png(inside, args.out / "whisker-enclosure-open.png", views=((38, -62), (38, 118)))
-        render_png({"base": (base, grey), "lid": (lid, lid_grey)}, args.out / "whisker-enclosure-closed.png")
+        closed = {"base": (base, grey), "lid": (lid, lid_grey)}
+        for name, item in hardware(p).items():
+            closed[name] = (item, (0.55, 0.55, 0.6))
+        render_png(closed, args.out / "whisker-enclosure-closed.png")
+        render_png({"lid": (lid, lid_grey)}, args.out / "whisker-enclosure-lid.png", views=((-35, -62), (-35, 118)))
         render_png({"base": (base, grey)}, args.out / "whisker-enclosure-base.png", views=((62, -62), (-38, -62)))
 
     problems = check(p, base, lid, board)
