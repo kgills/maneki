@@ -55,6 +55,10 @@ questions" are unresolved.
 1. Leak (bathroom cabinet), with sensing rope.
 2. Leak plus temperature and humidity.
 3. Door / window.
+4. Freezer or fridge temperature: the node sits outside the appliance with
+   a thermistor on a thin cable through the door seal, so the battery,
+   charger and radio stay at room temperature. Built as the thermistor
+   variant in `pinout.md`; alarms on a rise above a threshold.
 
 ## Neko
 

@@ -32,3 +32,5 @@ Newest first. One section per release tag.
 - Enclosure: the lid is now held by a hook on its left edge and by the two
   leak-contact screws on the right, which pass through the lid and take a
   second nut. Ridges on the left wall hold the board's left edge down.
+- Carrier: documented a thermistor build variant that reuses the leak
+  input for a remote temperature probe (R1 = 100 k). No board change.
