@@ -73,6 +73,53 @@ Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
 | H1 | M3 screw contact | LEAK_PROBE | | |
 | H2 | M3 screw contact | GND | | |
 
+### Thermistor variant (freezer or fridge probe)
+
+The leak input doubles as a ratiometric thermistor input, with no change
+to the board. A node built this way measures temperature on a remote probe
+instead of sensing leaks.
+
+| Change | Leak node | Thermistor node |
+|---|---|---|
+| R1 | 1 M | 100 k, 1 % |
+| J2 | Leak probe or rope | 10 k NTC thermistor (B value around 3950) on two wires |
+| H1, H2 | M3 screws as leak contacts | Screws still fitted to hold the board, but they must not bridge to anything |
+
+How it works: LEAK_BIAS (P0.29) drives R1, the thermistor on J2 pulls the
+LEAK_PROBE node towards GND, and LEAK_SENSE (P0.02, AIN0) reads the node
+through R2 and C1. Because the divider is driven from a GPIO and the ADC
+is referenced to the same supply, the reading does not depend on the
+supply voltage.
+
+With R1 = 100 k and a 10 k / B3950 thermistor the divider is centred on
+freezer temperatures:
+
+| Temperature | Thermistor | Reading (fraction of full scale) | Sensitivity |
+|---|---|---|---|
+| -30 C | 200 k | 0.67 | 1.5 % per C |
+| -20 C | 105 k | 0.51 | 1.5 % per C |
+| -10 C | 58 k | 0.37 | 1.3 % per C |
+| 0 C | 34 k | 0.25 | 1.0 % per C |
+| 25 C | 10 k | 0.09 | 0.4 % per C |
+
+These figures are calculated from the B-parameter equation, not measured.
+For a fridge or room-temperature probe, 47 k or 10 k for R1 is the better
+choice.
+
+Firmware rules for this variant:
+
+- Drive LEAK_BIAS high only while taking a reading, then low again. Left
+  high, the divider draws about 16 uA at -20 C.
+- Wait for C1 to settle through R2 before sampling (time constant about
+  10 ms), and use a long ADC acquisition time.
+- Do not use LEAK_SENSE as a wake source.
+- J4 is still free for a reed switch, for example on the freezer door.
+
+A node cannot be a leak sensor and a thermistor probe at the same time.
+All three analogue-capable pins on the module's rows (P0.02, P0.29,
+P0.31) are already used, so a separate thermistor input would need one of
+them moved.
+
 ### I2C devices
 
 | Device | Address | Notes |
