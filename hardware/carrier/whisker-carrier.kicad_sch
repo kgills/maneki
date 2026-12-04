@@ -219,129 +219,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Connector:TestPoint"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0.762)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "TP"
-				(at 0 6.858 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "TestPoint"
-				(at 0 5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 5.08 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 5.08 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "test point"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "test point tp"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "Pin* Test*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "TestPoint_0_1"
-				(circle
-					(center 0 3.302)
-					(radius 0.762)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "TestPoint_1_1"
-				(pin passive line
-					(at 0 0 90)
-					(length 2.54)
-					(name "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "Connector_Generic:Conn_01x02"
 			(pin_names
 				(offset 1.016)
@@ -2917,17 +2794,6 @@
 		)
 		(uuid "21f277f9-808b-4a90-952e-3fa331f3bf90")
 	)
-	(text "SWDIO and SWCLK are pads on the underside of the module:"
-		(exclude_from_sim no)
-		(at 40.64 119.38 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "2d1f743e-e3e8-4853-b0bd-b88350c9276e")
-	)
 	(text "Second wake input (door reed switch to GND; internal pull-up)"
 		(exclude_from_sim no)
 		(at 213.36 104.14 0)
@@ -2961,6 +2827,17 @@
 		)
 		(uuid "7c66229a-e1fd-4907-a542-aba5e41ae2e6")
 	)
+	(text "Firmware must leave P0.06 and P0.08 unconfigured."
+		(exclude_from_sim no)
+		(at 40.64 124.46 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "add5cd3c-89de-463a-8bc1-59842c1aba20")
+	)
 	(text "I2C sensor connector (Qwiic / STEMMA QT pinout)"
 		(exclude_from_sim no)
 		(at 213.36 38.1 0)
@@ -2971,6 +2848,17 @@
 			(justify left bottom)
 		)
 		(uuid "b1c9660d-1459-4e38-8db1-434c03828da8")
+	)
+	(text "SWDIO and SWCLK reach the carrier on P0.06 and P0.08. On the module, solder a wire"
+		(exclude_from_sim no)
+		(at 40.64 119.38 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c2d74e76-8817-46ae-995a-577a1b4825ff")
 	)
 	(text "Drive LEAK_BIAS low between checks while wet to limit probe corrosion."
 		(exclude_from_sim no)
@@ -3005,7 +2893,7 @@
 		)
 		(uuid "d58125ca-7708-4a04-b86e-5dae6dddf069")
 	)
-	(text "solder wires from those pads to TP1 and TP2."
+	(text "from its underside DIO pad to the P0.06 hole and from its CLK pad to the P0.08 hole."
 		(exclude_from_sim no)
 		(at 40.64 121.92 0)
 		(effects
@@ -3014,7 +2902,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "e5894d0c-4397-4ec7-ac8f-82ea0de1624f")
+		(uuid "e1aae071-8216-40f5-8d18-1f31c8c923e4")
 	)
 	(text "Leak sense. LEAK_BIAS high: dry reads high, water pulls LEAK_SENSE low and wakes the MCU."
 		(exclude_from_sim no)
@@ -3084,14 +2972,6 @@
 	(no_connect
 		(at 142.24 175.26)
 		(uuid "b03498e3-39f4-4dd7-8af6-bdfe79636369")
-	)
-	(no_connect
-		(at 53.34 76.2)
-		(uuid "b9725324-4876-4470-9e27-81e107119232")
-	)
-	(no_connect
-		(at 53.34 78.74)
-		(uuid "bed6d9d2-9a9f-4ae7-8f89-6d93b8a7f438")
 	)
 	(no_connect
 		(at 88.9 76.2)
@@ -3366,16 +3246,6 @@
 			(type default)
 		)
 		(uuid "48ffedc9-0e8b-4b1a-a0ed-bc78010a3a5c")
-	)
-	(wire
-		(pts
-			(xy 137.16 149.86) (xy 137.16 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4ab23b39-896e-4a08-9791-5aec32f6c8bb")
 	)
 	(wire
 		(pts
@@ -3729,6 +3599,16 @@
 	)
 	(wire
 		(pts
+			(xy 53.34 78.74) (xy 48.26 78.74)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d7ed7da3-f811-4bd6-9ea6-bbaee57c7e81")
+	)
+	(wire
+		(pts
 			(xy 241.3 58.42) (xy 241.3 60.96)
 		)
 		(stroke
@@ -3749,16 +3629,6 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 149.86) (xy 121.92 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e151d1a8-3799-4086-b1a0-a0521908c99f")
-	)
-	(wire
-		(pts
 			(xy 132.08 165.1) (xy 132.08 162.56)
 		)
 		(stroke
@@ -3776,6 +3646,16 @@
 			(type default)
 		)
 		(uuid "eaf59b37-3e18-4943-9362-2914a39e9b09")
+	)
+	(wire
+		(pts
+			(xy 53.34 76.2) (xy 48.26 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "eed81536-0560-4f60-b43a-f955d4c95d70")
 	)
 	(wire
 		(pts
@@ -3868,6 +3748,16 @@
 		(uuid "0ba40a60-dddd-4f2d-93c9-3d446f094bfa")
 	)
 	(label "SWCLK"
+		(at 48.26 78.74 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "1064be2b-8d36-4af4-8fc1-7b064050a343")
+	)
+	(label "SWCLK"
 		(at 88.9 152.4 0)
 		(effects
 			(font
@@ -3876,16 +3766,6 @@
 			(justify left bottom)
 		)
 		(uuid "1ebe9dee-5e31-4e0e-86a9-99c7e7164259")
-	)
-	(label "SWCLK"
-		(at 137.16 152.4 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "289cfb3c-319f-4899-a972-d6caa41cb674")
 	)
 	(label "BUZZER"
 		(at 48.26 86.36 180)
@@ -3916,16 +3796,6 @@
 			(justify left bottom)
 		)
 		(uuid "3ab28405-e767-4a80-8c56-42c8d9966e6b")
-	)
-	(label "SWDIO"
-		(at 121.92 152.4 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "4a1ac8a0-10f8-49d5-aa2c-89d79316954c")
 	)
 	(label "SCL"
 		(at 240.03 88.9 0)
@@ -3976,6 +3846,16 @@
 			(justify left bottom)
 		)
 		(uuid "6d227999-e8a8-4747-8de1-1c490317120b")
+	)
+	(label "SWDIO"
+		(at 48.26 76.2 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "70cd6a40-9362-4564-9660-57e44853ee1d")
 	)
 	(label "SCL"
 		(at 157.48 152.4 180)
@@ -5829,83 +5709,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 121.92 149.86 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "57499174-d0bd-4cc4-b9ea-4c78ec1e5c09")
-		(property "Reference" "TP1"
-			(at 124.46 146.05 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "SWDIO"
-			(at 124.46 148.59 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm"
-			(at 121.92 149.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 121.92 149.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 121.92 149.86 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "c2bcafb7-23b5-4dbc-97e5-eea839e69723")
-		)
-		(instances
-			(project "whisker-carrier"
-				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
-					(reference "TP1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
 		(at 91.44 78.74 90)
 		(unit 1)
@@ -6211,83 +6014,6 @@
 			(project "whisker-carrier"
 				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
 					(reference "#PWR42")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 137.16 149.86 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "7ae121f0-7ed8-48fd-97d0-9369f921af96")
-		(property "Reference" "TP2"
-			(at 139.7 146.05 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "SWCLK"
-			(at 139.7 148.59 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm"
-			(at 137.16 149.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 137.16 149.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 137.16 149.86 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "c2eba1de-443a-480f-828a-42bf38425053")
-		)
-		(instances
-			(project "whisker-carrier"
-				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
-					(reference "TP2")
 					(unit 1)
 				)
 			)

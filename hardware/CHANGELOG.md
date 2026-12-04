@@ -34,3 +34,6 @@ Newest first. One section per release tag.
   second nut. Ridges on the left wall hold the board's left edge down.
 - Carrier: documented a thermistor build variant that reuses the leak
   input for a remote temperature probe (R1 = 100 k). No board change.
+- Carrier: SWDIO and SWCLK now reach the Tag-Connect footprint through
+  module pins P0.06 and P0.08, so the two debug wires are soldered on the
+  module only. The separate wire pads (TP1, TP2) are removed.
