@@ -1,11 +1,110 @@
+/*
+ * Whisker firmware.
+ *
+ * Every report interval the node takes its readings and broadcasts them in
+ * a short burst of BTHome v2 advertisements. See docs/protocol.md.
+ */
+
+#include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/kernel.h>
-#include <zephyr/sys/printk.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/sys/util.h>
 
 #include <app_version.h>
 
+#include "bthome.h"
+#include "readings.h"
+
+LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
+
+/* How often a report is sent, and how long each burst of advertising lasts. */
+#define REPORT_INTERVAL K_SECONDS(60)
+#define BURST_DURATION  K_MSEC(1500)
+
+/* 100 to 150 ms between advertisements within a burst, in 0.625 ms units. */
+#define BURST_ADV_PARAM BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY, 160, 240, NULL)
+
+static uint8_t service_data[BTHOME_MAX_SERVICE_DATA_LEN];
+
+/* Build one report. Objects must be added in ascending object id order. */
+static size_t build_report(uint8_t packet_id)
+{
+	struct bthome_buf buf;
+	int16_t temperature;
+	uint16_t supply;
+	int err;
+
+	bthome_init(&buf, service_data, sizeof(service_data), false);
+	err = bthome_add_packet_id(&buf, packet_id);
+
+	if (readings_die_temperature(&temperature) == 0) {
+		err = err ?: bthome_add_temperature(&buf, temperature);
+	} else {
+		LOG_WRN("no temperature reading");
+	}
+
+	if (readings_supply_voltage(&supply) == 0) {
+		err = err ?: bthome_add_voltage(&buf, supply);
+	} else {
+		LOG_WRN("no supply voltage reading");
+	}
+
+	err = err
+		      ?: bthome_add_firmware_version(&buf, APP_VERSION_MAJOR, APP_VERSION_MINOR,
+						     APP_PATCHLEVEL);
+	if (err) {
+		LOG_ERR("report did not fit (err %d)", err);
+	}
+
+	return bthome_len(&buf);
+}
+
+static int send_report(uint8_t packet_id)
+{
+	const size_t len = build_report(packet_id);
+	const struct bt_data ad[] = {
+		BT_DATA_BYTES(BT_DATA_FLAGS, BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR),
+		BT_DATA(BT_DATA_SVC_DATA16, service_data, len),
+	};
+	int err;
+
+	err = bt_le_adv_start(BURST_ADV_PARAM, ad, ARRAY_SIZE(ad), NULL, 0);
+	if (err) {
+		return err;
+	}
+	k_sleep(BURST_DURATION);
+
+	return bt_le_adv_stop();
+}
+
 int main(void)
 {
-	printk("Whisker %s\n", APP_VERSION_STRING);
+	uint8_t packet_id = 0;
+	int err;
+
+	LOG_INF("Whisker %s", APP_VERSION_STRING);
+
+	err = readings_init();
+	if (err) {
+		LOG_ERR("readings unavailable (err %d)", err);
+	}
+
+	err = bt_enable(NULL);
+	if (err) {
+		LOG_ERR("Bluetooth failed to start (err %d)", err);
+		return 0;
+	}
+
+	for (;;) {
+		err = send_report(packet_id);
+		if (err) {
+			LOG_ERR("report %u not sent (err %d)", packet_id, err);
+		} else {
+			LOG_INF("report %u sent", packet_id);
+		}
+		packet_id++;
+		k_sleep(REPORT_INTERVAL);
+	}
 
 	return 0;
 }

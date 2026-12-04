@@ -47,7 +47,7 @@ build folder. CI builds the same target on every push to `develop`
 
 | Workflow | Runs on | Checks |
 |---|---|---|
-| Firmware | Firmware changes | Builds the Whisker firmware in Nordic's toolchain container |
+| Firmware | Firmware changes | Builds the Whisker firmware in Nordic's toolchain container, and runs the firmware library's unit tests |
 | Hardware | Hardware changes | ERC, DRC, schematic/board parity and revision consistency for each KiCad project in KiCad's container; exports fabrication outputs as a build artifact. Then builds the enclosure and checks it for collisions with the board's 3D model |
 | Style | Every pull request and push to `develop` | C formatting against `.clang-format` (Zephyr style); commit subjects and pull request title against the convention in `docs/releasing.md` |
 | CodeQL | Every pull request, pushes to `develop` and `main`, weekly | Security analysis of the C sources and the workflow files |
@@ -56,6 +56,7 @@ To check locally before pushing:
 
 ```
 git ls-files 'firmware/*.c' 'firmware/*.h' | xargs clang-format --dry-run --Werror
+firmware/lib/bthome/tests/run.sh    # firmware library unit tests
 scripts/check-commit-format.sh origin/develop..HEAD
 scripts/release-hw.sh carrier        # KiCad checks and export, to dist/
 scripts/build-enclosure.sh           # enclosure build and fit check, to dist/enclosure/

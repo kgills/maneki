@@ -83,3 +83,13 @@ jobs:
             build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.elf
           if-no-files-found: error
           retention-days: 14
+
+  unit-tests:
+    name: Library unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Run the BTHome encoder tests
+        run: firmware/lib/bthome/tests/run.sh
