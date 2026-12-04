@@ -12,8 +12,8 @@ counted from the USB end, viewed from above.
 | Pad | Module pin | Net | Use |
 |---|---|---|---|
 | 1 | B- | GND | Battery negative |
-| 2 | P0.06 | - | Unused |
-| 3 | P0.08 | - | Unused |
+| 2 | P0.06 | SWDIO | Debug data, to J5 pad 2. Reserved: needs a wire on the module (see J5) |
+| 3 | P0.08 | SWCLK | Debug clock, to J5 pad 4. Reserved: needs a wire on the module (see J5) |
 | 4 | GND | GND | |
 | 5 | GND | GND | |
 | 6 | P0.17 | BUZZER | Piezo buzzer drive (PWM), through R3 |
@@ -153,16 +153,36 @@ no part fitted. It takes a TC2030-NL cable (the version without legs).
 | Pad | Signal | Connected to |
 |---|---|---|
 | 1 | VTref | +3V3 |
-| 2 | SWDIO | TP1 (silkscreen "IO") |
+| 2 | SWDIO | Module P0.06 (pad 2) |
 | 3 | nRESET | Module RST (pad 17) |
-| 4 | SWCLK | TP2 (silkscreen "CLK") |
+| 4 | SWCLK | Module P0.08 (pad 3) |
 | 5 | GND | GND |
 | 6 | SWO | Not connected |
 
-SWDIO and SWCLK are pads on the underside of the module, labelled DIO and
-CLK, not on its pin rows. Solder two wires from those pads to TP1 and TP2.
-The module must sit on pin headers, with a gap underneath, for the wires
-to pass.
+The nRF52840's SWDIO and SWCLK are not on the module's pin rows; they are
+pads on its underside, labelled DIO and CLK. To use J5, solder two wires on
+the module itself before mounting it:
+
+| From (underside pad) | To (module pin hole) |
+|---|---|
+| DIO | P0.06 |
+| CLK | P0.08 |
+
+The debug signals then reach the carrier through the module's ordinary
+pins, and the carrier routes them to J5. No wires run between the boards.
+
+Consequences:
+
+- P0.06 and P0.08 are tied to the debug lines on a wired module. Firmware
+  must leave both pins unconfigured (disconnected inputs), or it will
+  fight the debug probe.
+- These are the pins the module's schematic labels TXD and RXD, so there
+  is no wired UART console. Use the USB serial port, or RTT through the
+  debug probe.
+- Not verified: that the module's USB bootloader leaves P0.06 and P0.08
+  undriven.
+- A module without the two wires works normally; J5 then only carries
+  reset, 3.3 V and ground.
 
 ### Board layout notes
 
@@ -170,8 +190,10 @@ to pass.
   USB connector at the top edge and its antenna end at the bottom edge.
 - BUZZER, SDA and SCL cross under the module on the bottom layer, between
   the pad rows. RESET also runs on the bottom layer, to J5.
-- J5 (Tag-Connect) and its two wire pads are at the top edge, to the left
-  of H2.
+- J5 (Tag-Connect) is at the top edge, to the left of H2. SWDIO and SWCLK
+  cross under the module from P0.06 and P0.08 on the bottom layer, between
+  the pad rows, and come up through two vias beside J5. A short ground
+  track ties module pad 16 into the pour between them.
 - U2 (SHT40) is at the bottom edge between J2 and H1, as far as the board
   allows from the module's regulator and charger. The ground pour is kept
   out from around it on both layers. There are no isolation slots.
