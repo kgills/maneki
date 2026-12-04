@@ -46,7 +46,7 @@ class Params:
     board_clear: float = 0.4  # gap between board edge and wall
 
     # ---- space around the board
-    bay: float = 8.0  # cavity beyond the USB edge, for the USB and battery plugs
+    bay: float = 0.0  # extra cavity beyond the USB edge; none needed now J1 is under the board
     top_room: float = 10.6  # board top to lid underside (buzzer is 9.5 tall)
     pin_room: float = 2.5  # board underside to battery pocket (pins reach 1.8)
 
@@ -60,6 +60,9 @@ class Params:
     batt_y0: float = -33.6
     rib_t: float = 1.2
     rib_h: float = 3.0
+    # room for the battery plug and the bend in its wires, in front of J1 on
+    # the underside of the board: x0, x1, y0, y1, z0, z1
+    batt_plug: tuple = (49.3, 55.3, -17.2, -8.2, -5.0, -0.2)
 
     # ---- shell
     wall: float = 2.0
@@ -117,7 +120,7 @@ class Params:
     @property
     def cavity(self) -> tuple:  # x0, x1, y0, y1
         c = self.board_clear
-        return (-c, self.board_w + c, -self.board_d - c, self.bay)
+        return (-c, self.board_w + c, -self.board_d - c, self.bay + c)
 
     @property
     def outer(self) -> tuple:
@@ -232,6 +235,7 @@ def contents(p: Params) -> dict:
         # Pro Micro module on 2.54 mm headers: spacer, board, tallest parts
         "module": box(1.5, 19.5, -34.0, -1.0, zt, zt + 2.54 + 1.6 + 3.2),
         "battery": box(bx0, bx0 + p.batt_l, by0, by0 + p.batt_w, p.z_floor, p.z_floor + p.batt_t),
+        "battery plug": box(*p.batt_plug),
     }
 
 
@@ -386,7 +390,7 @@ def main() -> int:
         blue, green, orange = (0.35, 0.55, 0.9), (0.2, 0.6, 0.3), (0.95, 0.62, 0.2)
         inside = {"base": (base, grey)}
         for name, item in contents(p).items():
-            inside[name] = (item, orange if name == "battery" else blue)
+            inside[name] = (item, orange if name.startswith("battery") else blue)
         if board is not None:
             inside["board"] = (board, green)
         render_png(inside, args.out / "whisker-enclosure-open.png", views=((38, -62), (38, 118)))
