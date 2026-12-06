@@ -72,6 +72,11 @@ questions" are unresolved.
 There is one main Neko. Satellites are added only where Whiskers are out of
 its Bluetooth range.
 
+Range is extended by adding satellites, not by BLE long range (coded PHY).
+The Raspberry Pi radios do not support it, and it would cost the Whiskers
+longer, more power-hungry transmissions. Whiskers stay on ordinary legacy
+advertising, which every Bluetooth LE radio can receive.
+
 ### Data flow
 - Each listener scans for Whisker advertisements and publishes them raw,
   with received signal strength, to the MQTT broker on the main Neko.
@@ -111,8 +116,8 @@ its Bluetooth range.
 - Whisker board-level sleep current: measure before PCB layout
   (`power.md`).
 - Bootloader and wireless update method on the Pro Micro board.
-- Whether one hop of standard BLE covers the house, or BLE long range
-  (needs an nRF radio on Neko) or more satellites are required.
+- How many satellite listeners the house needs; to be found by walking a
+  running Whisker around it.
 - Pull-up value for reliable detection through the sensing rope.
 - Pushover versus ntfy.
 - Tailscale free-plan limits: not yet confirmed against their site.
