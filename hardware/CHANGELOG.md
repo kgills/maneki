@@ -37,3 +37,6 @@ Newest first. One section per release tag.
 - Carrier: SWDIO and SWCLK now reach the Tag-Connect footprint through
   module pins P0.06 and P0.08, so the two debug wires are soldered on the
   module only. The separate wire pads (TP1, TP2) are removed.
+- Carrier: J4 is now a second analogue input as well as a wake input.
+  An optional bias resistor, R6, runs from the bias pin to J4 for a second
+  thermistor probe. Not fitted by default.

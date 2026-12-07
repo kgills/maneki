@@ -3988,6 +3988,153 @@
 			)
 		)
 	)
+	(footprint "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+		(layer "F.Cu")
+		(uuid "f53cfd2b-4612-45b7-9848-7887f27892aa")
+		(at 129.5 116.23 90)
+		(descr "Resistor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal with elongated pad for handsoldering. (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
+		(tags "resistor handsolder")
+		(property "Reference" "R6"
+			(at 1.33 2.1 0)
+			(layer "F.SilkS")
+			(uuid "a6a7fbce-cade-4119-a629-343a7a6caca3")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "probe bias"
+			(at 0 1.83 90)
+			(layer "F.Fab")
+			(uuid "605db01d-bcc8-469d-a14c-28f49636b2e8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "45e9cdf4-6990-4785-a07b-398c622e4f0c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2ae7d4df-1aba-402f-aed4-b53b2e89765b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
+			(at 0 0 90)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "9f4d1910-a771-4d88-b444-8d1c0fc16d7e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/b321db91-4504-47ed-a4e9-860fe31b6bd3")
+		(attr smd dnp)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -0.727064 -0.91)
+			(end 0.727064 -0.91)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "d25e2aae-f09f-4eaf-a3b7-0026077af5c5")
+		)
+		(fp_line
+			(start -0.727064 0.91)
+			(end 0.727064 0.91)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "dc9d1335-f85e-4e26-9858-5dc323cfa8b1")
+		)
+		(fp_rect
+			(start -2.45 -1.13)
+			(end 2.45 1.13)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "988015f3-04d1-40c6-9ebd-222769df77ea")
+		)
+		(fp_rect
+			(start -1.6 -0.8)
+			(end 1.6 0.8)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "414758f5-3383-4348-84f7-29a621fa4373")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 90)
+			(layer "F.Fab")
+			(uuid "a6145ea8-572f-4fc5-b4d1-c7b88850a428")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -1.55 0 90)
+			(size 1.3 1.75)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.192308)
+			(net "/LEAK_BIAS")
+			(uuid "3921b033-a10a-48d2-a606-4c9ef2224367")
+		)
+		(pad "2" smd roundrect
+			(at 1.55 0 90)
+			(size 1.3 1.75)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.192308)
+			(net "/WAKE2")
+			(uuid "72ee0d35-79cc-4258-911c-36068521a4a8")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_1206_3216Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
 	(footprint "Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "76b44a70-2b22-4e68-a15c-ddc31b1cdc64")
@@ -4977,6 +5124,14 @@
 		(uuid "0d3c89b5-0c87-40e7-95e0-51ed9ad05da6")
 	)
 	(segment
+		(start 124 113)
+		(end 124 111.6)
+		(width 0.25)
+		(layer "F.Cu")
+		(net "/WAKE2")
+		(uuid "0eac3cde-543d-4d98-ad4b-1a9b4c9db681")
+	)
+	(segment
 		(start 121.2 114.96)
 		(end 123.16 113)
 		(width 0.25)
@@ -4991,6 +5146,22 @@
 		(layer "F.Cu")
 		(net "/WAKE2")
 		(uuid "56780684-6337-472b-a091-871d408f4d99")
+	)
+	(segment
+		(start 124 111.6)
+		(end 129.5 111.6)
+		(width 0.25)
+		(layer "F.Cu")
+		(net "/WAKE2")
+		(uuid "87db8d4a-46da-4c71-92ec-15b753be7c73")
+	)
+	(segment
+		(start 129.5 111.6)
+		(end 129.5 114.68)
+		(width 0.25)
+		(layer "F.Cu")
+		(net "/WAKE2")
+		(uuid "f07ed6cc-7911-4a0a-a206-53a4b046edc7")
 	)
 	(segment
 		(start 133 116.23)

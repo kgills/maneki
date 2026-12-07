@@ -59,6 +59,9 @@ questions" are unresolved.
    a thermistor on a thin cable through the door seal, so the battery,
    charger and radio stay at room temperature. Built as the thermistor
    variant in `pinout.md`; alarms on a rise above a threshold.
+5. BBQ monitor: two high-temperature thermistor probes on the analogue
+   inputs, reporting every few seconds while in use. The node sits away
+   from the grill at the end of the probe cables.
 
 ## Neko
 

@@ -29,9 +29,9 @@ counted from the USB end, viewed from above.
 | 16 | GND | GND | |
 | 17 | RST | RESET | Reset, to debug connector J5 pad 3 |
 | 18 | VCC | +3V3 | Module 3.3 V output: SHT40, Qwiic supply, I2C pull-ups, SWD reference |
-| 19 | P0.31 (AIN7) | WAKE2 | Second wake input, J4 (reed switch to GND) |
-| 20 | P0.29 (AIN5) | LEAK_BIAS | Drives the leak pull-up R1 |
-| 21 | P0.02 (AIN0) | LEAK_SENSE | Leak input, wake source |
+| 19 | P0.31 (AIN7) | WAKE2 | J4: second wake input (reed switch to GND), or analogue input 2 when R6 is fitted |
+| 20 | P0.29 (AIN5) | LEAK_BIAS | Sensor bias: drives R1, and R6 when fitted. Analogue-capable, so firmware can measure the bias voltage itself |
+| 21 | P0.02 (AIN0) | LEAK_SENSE | J2: leak input and wake source, or analogue input 1 |
 | 22 | P1.15 | ACCEL_PWR | Supply for the optional accelerometer (U3): drive high to power it |
 | 23 | P1.13 | - | Unused |
 | 24 | P1.11 | ACCEL_INT | Accelerometer INT1, wake source |
@@ -69,56 +69,92 @@ Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
 | J1 | Battery, JST-PH 2-pin | +BATT | GND | |
 | J2 | Remote leak probe, JST-XH 2-pin | LEAK_PROBE | GND | |
 | J3 | Qwiic / STEMMA QT, JST-SH 4-pin | GND | +3V3 | SDA, SCL |
-| J4 | Second wake input, 2.54 mm header | WAKE2 | GND | |
+| J4 | Second input (wake or analogue), 2.54 mm header | WAKE2 | GND | |
 | H1 | M3 screw contact | LEAK_PROBE | | |
 | H2 | M3 screw contact | GND | | |
 
-### Thermistor variant (freezer or fridge probe)
+### Analogue inputs (thermistor probes and other resistive sensors)
 
-The leak input doubles as a ratiometric thermistor input, with no change
-to the board. A node built this way measures temperature on a remote probe
-instead of sensing leaks.
+The carrier has two analogue inputs. Both are ratiometric dividers driven
+from one bias pin, so a node built this way measures up to two probes
+instead of sensing leaks. No connector or pin changes are needed, only
+resistor values.
 
-| Change | Leak node | Thermistor node |
+| Input | Connector | ADC pin | Bias resistor | Other parts |
+|---|---|---|---|---|
+| 1 | J2 (also H1 / H2) | P0.02, AIN0 | R1 | 100 k (R2) in series with the ADC pin and 100 nF (C1) to ground |
+| 2 | J4 | P0.31, AIN7 | R6, not fitted by default | None |
+
+The probe connects between the connector's pin 1 and GND. LEAK_BIAS
+(P0.29) drives the top of each bias resistor.
+
+| Build | R1 | R6 | J2 | J4 |
+|---|---|---|---|---|
+| Leak node | 1 M | Not fitted | Leak probe or rope | Door switch, or unused |
+| One probe (freezer) | To suit the probe | Not fitted | Thermistor | Door switch, or unused |
+| Two probes (BBQ) | To suit the probe | To suit the probe | Thermistor | Thermistor |
+
+J4 with R6 left out is also a plain analogue input for a sensor that
+produces its own voltage between 0 V and the supply.
+
+#### Choosing the bias resistor
+
+Pick a value near the probe's resistance in the middle of the range you
+care about; the reading is most sensitive there. The tables are calculated
+from the B-parameter equation, not measured. Real probes follow it less
+well at high temperatures, so calibrate against the probe maker's table.
+
+Freezer probe, 10 k at 25 C, B = 3950, with a 100 k bias resistor:
+
+| Temperature | Thermistor | Reading (fraction of bias) |
 |---|---|---|
-| R1 | 1 M | 100 k, 1 % |
-| J2 | Leak probe or rope | 10 k NTC thermistor (B value around 3950) on two wires |
-| H1, H2 | M3 screws as leak contacts | Screws still fitted to hold the board, but they must not bridge to anything |
+| -30 C | 200 k | 0.67 |
+| -20 C | 105 k | 0.51 |
+| -10 C | 58 k | 0.37 |
+| 0 C | 34 k | 0.25 |
+| 25 C | 10 k | 0.09 |
 
-How it works: LEAK_BIAS (P0.29) drives R1, the thermistor on J2 pulls the
-LEAK_PROBE node towards GND, and LEAK_SENSE (P0.02, AIN0) reads the node
-through R2 and C1. Because the divider is driven from a GPIO and the ADC
-is referenced to the same supply, the reading does not depend on the
-supply voltage.
+High-temperature (BBQ) probe, assuming 100 k at 25 C and B = 3950. Check
+your probe: brands differ.
 
-With R1 = 100 k and a 10 k / B3950 thermistor the divider is centred on
-freezer temperatures:
-
-| Temperature | Thermistor | Reading (fraction of full scale) | Sensitivity |
+| Temperature | Thermistor | Reading with 10 k | Reading with 2.2 k |
 |---|---|---|---|
-| -30 C | 200 k | 0.67 | 1.5 % per C |
-| -20 C | 105 k | 0.51 | 1.5 % per C |
-| -10 C | 58 k | 0.37 | 1.3 % per C |
-| 0 C | 34 k | 0.25 | 1.0 % per C |
-| 25 C | 10 k | 0.09 | 0.4 % per C |
+| 25 C | 100 k | 0.91 | 0.98 |
+| 60 C | 25 k | 0.71 | 0.92 |
+| 100 C | 7.0 k | 0.41 | 0.76 |
+| 150 C | 2.0 k | 0.17 | 0.48 |
+| 200 C | 750 R | 0.07 | 0.25 |
+| 250 C | 340 R | 0.03 | 0.13 |
+| 300 C | 170 R | 0.02 | 0.07 |
 
-These figures are calculated from the B-parameter equation, not measured.
-For a fridge or room-temperature probe, 47 k or 10 k for R1 is the better
-choice.
+So 10 k suits a meat probe (40 to 100 C) and about 2.2 k suits a pit probe
+(100 to 300 C).
 
-Firmware rules for this variant:
+#### Firmware rules
 
-- Drive LEAK_BIAS high only while taking a reading, then low again. Left
-  high, the divider draws about 16 uA at -20 C.
-- Wait for C1 to settle through R2 before sampling (time constant about
-  10 ms), and use a long ADC acquisition time.
-- Do not use LEAK_SENSE as a wake source.
-- J4 is still free for a reed switch, for example on the freezer door.
+- Drive LEAK_BIAS high only while taking a reading, then low again.
+- Measure the bias voltage on AIN5 in the same pass and divide by it. A
+  low-value bias resistor draws a milliamp or more through the GPIO, whose
+  output then sags below the supply; dividing by the measured bias removes
+  that error. Use the pin's high-drive setting.
+- Input 1: wait for C1 to settle through R2 before sampling (time constant
+  about 10 ms) and use a long ADC acquisition time.
+- Do not use an input as a wake source while a thermistor is on it.
 
-A node cannot be a leak sensor and a thermistor probe at the same time.
-All three analogue-capable pins on the module's rows (P0.02, P0.29,
-P0.31) are already used, so a separate thermistor input would need one of
-them moved.
+#### Limits
+
+- A node cannot sense leaks and read a thermistor on input 1 at the same
+  time.
+- Both inputs share one bias pin. A leak node holds the bias high all the
+  time, so a thermistor on J4 of a leak node would draw current
+  continuously.
+- Two inputs is the most this carrier offers. The module brings out three
+  analogue-capable pins and the third is the bias pin. More channels need
+  an I2C ADC on the Qwiic connector.
+- Input 2 has no filter or series resistor. Keep its wiring short, or
+  average several samples.
+- Keep the node itself away from heat. The probe is rated for a grill; the
+  battery and a PLA enclosure are not.
 
 ### I2C devices
 
