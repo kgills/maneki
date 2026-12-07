@@ -45,3 +45,10 @@ Newest first. One section per release tag.
 - Enclosure: 2.4 mm taller (27.3 mm) to give the upright input plugs room
   for their wires, which the earlier model did not allow for. The cable
   notch is widened for two leads and the screws become M3 x 30 mm.
+- Carrier: J2 and J4 become side-entry connectors on the front edge,
+  overhanging it so that leads plug in from outside the enclosure. The
+  board is re-routed with an autorouter, with no top-layer copper under the
+  module. The accelerometer footprint moves beside the module.
+- Enclosure: a slot in the front wall for the two input connectors, with a
+  lid tab above them. The lid comes back down (24.9 mm overall) and the
+  screws return to M3 x 25 mm.

@@ -67,9 +67,9 @@ Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
 | Ref | Part | Pin 1 | Pin 2 | Pins 3-4 |
 |---|---|---|---|---|
 | J1 | Battery, JST-PH 2-pin | +BATT | GND | |
-| J2 | First input (leak probe or analogue), JST-XH 2-pin, silkscreen "IN1" | LEAK_PROBE | GND | |
+| J2 | First input (leak probe or analogue), JST-XH 2-pin side entry, silkscreen "IN1" | LEAK_PROBE | GND | |
 | J3 | Qwiic / STEMMA QT, JST-SH 4-pin | GND | +3V3 | SDA, SCL |
-| J4 | Second input (wake or analogue), JST-XH 2-pin, silkscreen "IN2" | WAKE2 | GND | |
+| J4 | Second input (wake or analogue), JST-XH 2-pin side entry, silkscreen "IN2" | WAKE2 | GND | |
 | H1 | M3 screw contact | LEAK_PROBE | | |
 | H2 | M3 screw contact | GND | | |
 
@@ -78,6 +78,10 @@ leak probes, thermistors and door switches. Swapping the two plugs cannot
 damage anything; the reading just appears on the other input. The battery
 connector J1 is a different family (JST-PH), so a battery cannot be
 plugged into an input.
+
+J2 and J4 lie flat on the front edge of the board and overhang it by
+2.7 mm, so their mouths pass through the enclosure wall and leads plug in
+from outside.
 
 ### Analogue inputs (thermistor probes and other resistive sensors)
 
@@ -230,29 +234,34 @@ Consequences:
 
 - Board: 56 x 35 mm, two layers. The module sits at the left edge with its
   USB connector at the top edge and its antenna end at the bottom edge.
-- BUZZER, SDA and SCL cross under the module on the bottom layer, between
-  the pad rows. RESET also runs on the bottom layer, to J5.
-- J5 (Tag-Connect) is at the top edge, to the left of H2. SWDIO and SWCLK
-  cross under the module from P0.06 and P0.08 on the bottom layer, between
-  the pad rows, and come up through two vias beside J5. A short ground
-  track ties module pad 16 into the pour between them.
-- U2 (SHT40) is at the bottom edge between J2 and H1, as far as the board
-  allows from the module's regulator and charger. The ground pour is kept
-  out from around it on both layers. There are no isolation slots.
-- The probe run to H1 is on the bottom layer, between the SDA and SCL
-  tracks.
-- U3 (ADXL367) is between J2 and C2, with its capacitors below it. It
-  taps the I2C tracks that pass on the bottom layer just above it. Its
-  pads are 0.17 mm apart, so the footprint uses a 0.15 mm clearance, and
-  one ground pad uses a 0.6 mm via.
-- The bottom layer is a ground pour. Copper is kept out of both layers
-  under the last 6 mm of the module, where its antenna is.
+- Copper is kept out of both layers under the last 6 mm of the module,
+  where its antenna is. The top layer carries no tracks or vias anywhere
+  under the module, because its underside has bare pads; signals from the
+  module's left-hand pins cross on the bottom layer.
+- The bottom layer is a ground pour. It is kept away from the SHT40.
+- J2 and J4 (inputs) are side by side on the front edge, overhanging it.
+  J3 (Qwiic) opens at the right edge. J5 (Tag-Connect) is near the top
+  edge, to the left of H2.
 - J1 (battery) is on the underside of the board at the right-hand end,
   between H1 and H2, opening towards H2. Its two pins are soldered from the
-  top, where the silkscreen marks "+" and "BATT under". The battery track
-  to the module's B+ pin runs on the bottom layer.
-- J3 (Qwiic) opens at the right edge.
+  top, where the silkscreen marks "+" and "BATT under".
+- U2 (SHT40) is at the front edge next to H1. U3 (ADXL367, optional) and
+  its capacitors are beside the module near the top. Its pads are 0.17 mm
+  apart, so that footprint uses a 0.15 mm clearance.
 - H1 and H2 are at the right-hand corners, 27 mm apart.
+- One top-layer track (SWDIO) runs along the top edge of the board, just
+  outside the module's outline and under the overhang of its USB
+  connector.
+
+How the board was routed: the parts were placed by script and the tracks
+by Freerouting 2.6.0, an autorouter, from KiCad's Specctra export. Five
+connections at the SHT40 were then routed by hand, because that footprint
+has a built-in no-copper area the autorouter cannot pass. To re-route
+after a placement change: remove the tracks and the ground pour, export a
+Specctra DSN file, run Freerouting on it, import the session file it
+writes, restore the pour and run `scripts/release-hw.sh carrier`. The
+project file sets the "silkscreen clipped by board edge" check to ignore,
+because the overhanging connectors' outlines cross the edge on purpose.
 
 ### To verify when the board arrives
 
