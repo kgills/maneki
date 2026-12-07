@@ -67,11 +67,17 @@ Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
 | Ref | Part | Pin 1 | Pin 2 | Pins 3-4 |
 |---|---|---|---|---|
 | J1 | Battery, JST-PH 2-pin | +BATT | GND | |
-| J2 | Remote leak probe, JST-XH 2-pin | LEAK_PROBE | GND | |
+| J2 | First input (leak probe or analogue), JST-XH 2-pin, silkscreen "IN1" | LEAK_PROBE | GND | |
 | J3 | Qwiic / STEMMA QT, JST-SH 4-pin | GND | +3V3 | SDA, SCL |
-| J4 | Second input (wake or analogue), 2.54 mm header | WAKE2 | GND | |
+| J4 | Second input (wake or analogue), JST-XH 2-pin, silkscreen "IN2" | WAKE2 | GND | |
 | H1 | M3 screw contact | LEAK_PROBE | | |
 | H2 | M3 screw contact | GND | | |
+
+J2 and J4 are the same connector, so one kind of 2-pin JST-XH lead serves
+leak probes, thermistors and door switches. Swapping the two plugs cannot
+damage anything; the reading just appears on the other input. The battery
+connector J1 is a different family (JST-PH), so a battery cannot be
+plugged into an input.
 
 ### Analogue inputs (thermistor probes and other resistive sensors)
 

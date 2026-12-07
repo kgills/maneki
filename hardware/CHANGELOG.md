@@ -40,3 +40,8 @@ Newest first. One section per release tag.
 - Carrier: J4 is now a second analogue input as well as a wake input.
   An optional bias resistor, R6, runs from the bias pin to J4 for a second
   thermistor probe. Not fitted by default.
+- Carrier: J4 changes from a pin header to a JST-XH connector, matching J2.
+  The two inputs are marked IN1 and IN2.
+- Enclosure: 2.4 mm taller (27.3 mm) to give the upright input plugs room
+  for their wires, which the earlier model did not allow for. The cable
+  notch is widened for two leads and the screws become M3 x 30 mm.

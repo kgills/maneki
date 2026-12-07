@@ -45,7 +45,7 @@ the PCB.
 | Board supports | Shelves under the left and front edges, pillars under H1 and H2 | The two M3 screws clamp the board to the pillars. Two ridges on the left wall sit just above the board and hold its left edge down |
 | Feet | Under the left side | Same height as the screw heads, so the puck sits level |
 | Qwiic opening | Right wall at J3 | Set `qwiic = False` to close it |
-| Probe cable notch | Front wall at the rim | For the remote probe lead from J2 |
+| Probe cable notch | Front wall at the rim | 8 mm wide, for the leads from J2 and J4 |
 | Vents | Front wall by the SHT40 | Three slots |
 | Sound holes | Lid above the buzzer | |
 | Lid hook | Left edge of the lid | A tongue on the lid's lip reaches 1 mm into a pocket in the left wall |
@@ -53,7 +53,8 @@ the PCB.
 
 ## Hardware
 
-- 2 x M3 x 25 mm pan-head screws (the model needs 24.7 mm under the head)
+- 2 x M3 x 30 mm pan-head screws (the model needs 27.1 mm under the head;
+  the spare length stands above the lid nuts)
 - 4 x M3 nuts
 
 ## Assembly
@@ -87,6 +88,12 @@ the PCB.
 - To unplug the battery, the two screws come out and the board lifts out.
 - The space kept clear for the battery plug is an estimate; the plug's
   size has not been checked against a real part.
+- The lid sits 13 mm above the board so that plugs on J2 and J4, which
+  stand upright, have room for their wires to bend over. That figure
+  (9.8 mm mated height plus 3 mm) is from memory of the connector's
+  datasheet, not measured.
+- The lead from J4 has to cross the board to reach the notch in the front
+  wall.
 - There is 2.5 mm between the board's underside and the battery pocket,
   and the board's pins reach 1.8 mm. Cover the top of the cell with
   insulating tape.

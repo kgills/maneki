@@ -47,7 +47,9 @@ class Params:
 
     # ---- space around the board
     bay: float = 0.0  # extra cavity beyond the USB edge; none needed now J1 is under the board
-    top_room: float = 10.6  # board top to lid underside (buzzer is 9.5 tall)
+    # board top to lid underside: a mated JST-XH plug on J2 or J4 stands 9.8 mm
+    # tall and its wires need about 3 mm more to bend over
+    top_room: float = 13.0
     pin_room: float = 2.5  # board underside to battery pocket (pins reach 1.8)
 
     # ---- battery (603040)
@@ -63,6 +65,11 @@ class Params:
     # room for the battery plug and the bend in its wires, in front of J1 on
     # the underside of the board: x0, x1, y0, y1, z0, z1
     batt_plug: tuple = (49.3, 55.3, -17.2, -8.2, -5.0, -0.2)
+    # the plugs on the two input connectors, J2 and J4, with the bend in their
+    # wires above them: x0, x1, y0, y1 of each header
+    input_plugs: tuple = ((24.6, 31.9, -33.9, -28.2), (20.6, 27.9, -15.0, -8.4))
+    input_header_h: float = 7.0  # JST-XH header height above the board
+    input_plug_h: float = 9.8 + 3.0  # mated plug plus wire bend, above the board
 
     # ---- shell
     wall: float = 2.0
@@ -110,7 +117,7 @@ class Params:
     qwiic_w: float = 7.0
     qwiic_z: tuple = (1.2, 5.6)
     probe_x: float = 28.0  # cable notch for the remote leak probe
-    probe_w: float = 4.0
+    probe_w: float = 8.0  # wide enough for two probe leads
     probe_depth: float = 4.5
     vent_x: tuple = (40.0, 43.0, 46.0)  # by the SHT40
     vent_w: float = 1.5
@@ -274,6 +281,10 @@ def contents(p: Params) -> dict:
         "module": box(1.5, 19.5, -34.0, -1.0, zt, zt + 2.54 + 1.6 + 3.2),
         "battery": box(bx0, bx0 + p.batt_l, by0, by0 + p.batt_w, p.z_floor, p.z_floor + p.batt_t),
         "battery plug": box(*p.batt_plug),
+        **{
+            f"input plug {i}": box(x0, x1, y0, y1, zt + p.input_header_h + 0.05, zt + p.input_plug_h)
+            for i, (x0, x1, y0, y1) in enumerate(p.input_plugs, 1)
+        },
         **hardware(p),
     }
 
