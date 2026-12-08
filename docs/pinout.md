@@ -47,17 +47,26 @@ definition.
 |---|---|---|
 | P0.15 | LED | Zephyr board definition; module schematic |
 | P0.04 (AIN2) | Battery voltage sense, not fitted | The module schematic marks the divider parts "NC". Measure the supply with the nRF52840's internal VDDH/5 ADC input instead |
-| P0.13 | Enables the VCC (3.3 V) pin: high = on, low = off | Module schematic and vendor pinout diagram |
+| P0.13 | Enables the VCC (3.3 V) pin: high = on, low = off. Needs the module's pull-up removed (see below) | Module schematic and vendor pinout diagram |
 
 Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
 
 - The VCC pin is the output of a separate 3.3 V regulator (ME6217), fed
-  from the battery/USB rail and enabled by P0.13 through a 10 M pull-up,
-  so it is on by default. It is not the nRF52840's own supply.
+  from the battery/USB rail and enabled by P0.13. The schematic shows a
+  10 M pull-up, so it is on by default. It is not the nRF52840's own supply.
 - Anything powered from VCC loses power when P0.13 is driven low. A part
   that must stay on while the node sleeps, such as an accelerometer
-  waiting for motion, needs a different supply or VCC left on. The
-  regulator's own quiescent current has not been measured.
+  waiting for motion, needs a different supply or VCC left on.
+- **Required module modification: remove the P0.13 pull-up** (NPR1 on the
+  module schematic, an 0201 resistor next to the regulator's enable pin).
+  As supplied, holding P0.13 low costs 600 uA on both modules measured,
+  which fits a pull-up of a few kilohms rather than 10 M. With it removed,
+  switching VCC off saves the regulator's 50 uA (`docs/power.md`).
+- The firmware drives P0.13 at all times. Without the pull-up the
+  regulator's enable pin floats during reset and in the bootloader, so VCC
+  is undefined then.
+- On an unmodified module the firmware still works, but idles at about
+  700 uA instead of about 50 uA.
 - The charger is a TP4054 set to about 100 mA; the BOOST jumper raises it.
 - The debug pads on the underside are labelled VDD, DIO, CLK and GND.
 - P1.01, P1.02 and P1.07 are on three extra holes inside the pin rows.
@@ -223,8 +232,8 @@ Consequences:
   must leave both pins unconfigured (disconnected inputs), or it will
   fight the debug probe.
 - These are the pins the module's schematic labels TXD and RXD, so there
-  is no wired UART console. Use the USB serial port, or RTT through the
-  debug probe.
+  is no wired UART console. Use the USB serial port of a debug build
+  (`debug.conf`), or RTT through the debug probe.
 - Not verified: that the module's USB bootloader leaves P0.06 and P0.08
   undriven.
 - A module without the two wires works normally; J5 then only carries
