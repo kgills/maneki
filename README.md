@@ -43,6 +43,10 @@ The output for drag-and-drop flashing is `app/zephyr/zephyr.uf2` in the
 build folder. CI builds the same target on every push to `develop`
 (`.github/workflows/firmware.yml`).
 
+The normal build has no serial port, to keep the idle current low. For log
+output over the USB serial port, add `-- -DEXTRA_CONF_FILE=debug.conf` to
+the `west build` command. Do not run a debug build from a battery.
+
 ## Continuous integration
 
 | Workflow | Runs on | Checks |

@@ -6,6 +6,8 @@
  */
 
 #include <zephyr/bluetooth/bluetooth.h>
+#include <zephyr/devicetree.h>
+#include <zephyr/drivers/gpio.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/util.h>
@@ -23,6 +25,15 @@ LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
 
 /* 100 to 150 ms between advertisements within a burst, in 0.625 ms units. */
 #define BURST_ADV_PARAM BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY, 160, 240, NULL)
+
+/*
+ * The module's VCC pin has its own 3.3 V regulator, which draws about 50 uA
+ * while on. Nothing uses VCC yet, so it is held off. This needs the module's
+ * pull-up on P0.13 removed (docs/pinout.md); with the pull-up fitted,
+ * holding the pin low costs 600 uA.
+ */
+static const struct gpio_dt_spec vcc_enable =
+	GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), vcc_enable_gpios);
 
 static uint8_t service_data[BTHOME_MAX_SERVICE_DATA_LEN];
 
@@ -83,6 +94,11 @@ int main(void)
 	int err;
 
 	LOG_INF("Whisker %s", APP_VERSION_STRING);
+
+	err = gpio_pin_configure_dt(&vcc_enable, GPIO_OUTPUT_INACTIVE);
+	if (err) {
+		LOG_ERR("VCC regulator not switched off (err %d)", err);
+	}
 
 	err = readings_init();
 	if (err) {

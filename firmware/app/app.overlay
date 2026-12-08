@@ -7,10 +7,13 @@
  */
 
 #include <zephyr/dt-bindings/adc/nrf-saadc.h>
+#include <zephyr/dt-bindings/gpio/gpio.h>
 
 / {
 	zephyr,user {
 		io-channels = <&adc 0>;
+		/* Enable input of the module's 3.3 V regulator for the VCC pin. */
+		vcc-enable-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
 	};
 };
 
@@ -26,4 +29,9 @@
 		zephyr,input-positive = <NRF_SAADC_VDDHDIV5>;
 		zephyr,resolution = <12>;
 	};
+};
+
+/* Nothing is wired to UART0. Left enabled, its receiver keeps the chip awake. */
+&uart0 {
+	status = "disabled";
 };
