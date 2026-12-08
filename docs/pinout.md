@@ -67,6 +67,17 @@ Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
   is undefined then.
 - On an unmodified module the firmware still works, but idles at about
   700 uA instead of about 50 uA.
+- The diode from USB VBUS to the chip's supply rail (NBD1 on the module
+  schematic) leaks about 50 uA backwards when the module runs from the
+  battery. Removing it brought the idle current of one module from 51 uA
+  to under 4 uA (`docs/power.md`). With it removed, USB flashing and
+  running from USB still work, but the chip's supply on USB is about
+  0.8 V lower, so the reported supply voltage reads low while plugged in.
+  Charging still works. Because the 3.3 V rails sag on USB without it,
+  the plan is to fit a low-leakage silicon diode in its place (not yet
+  done or measured).
+- The LED colours are swapped relative to the module schematic: the
+  charge indicator is blue and the user LED on P0.15 is red.
 - The charger is a TP4054 set to about 100 mA; the BOOST jumper raises it.
 - The debug pads on the underside are labelled VDD, DIO, CLK and GND.
 - P1.01, P1.02 and P1.07 are on three extra holes inside the pin rows.

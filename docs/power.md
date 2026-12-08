@@ -84,3 +84,55 @@ Where the remaining idle current goes is only partly known. With the board
 on the bench supply and USB unplugged, the USB VBUS net sits at about
 1.4 V, so about 14 uA leaks from the battery rail into VBUS and through
 the module's 100 k resistor to ground. The rest has not been traced.
+
+## 2026-12-08: board A with the USB supply diode also removed
+
+Same board A, supply, firmware and method, after also removing the diode
+between the USB VBUS net and the chip's supply rail (NBD1 on the module
+schematic). Idle was digitized on the 100 uA range at 1 kS/s for 75 s;
+bursts and the cycle were measured on the 100 mA range as before. The
+board kept running through a burst on the 100 uA range.
+
+| State | Current |
+|---|---|
+| Idle between reports, mean | 3.7 uA |
+| Idle between reports, level between the chip's regulator pulses | 1.2 uA |
+| Average over a 61.5 s report cycle (idle mean plus burst charge) | about 7.6 uA |
+
+What this shows:
+
+- The diode's reverse leakage was the source of the whole remaining
+  51 uA floor, not only the 14 uA seen in the 100 k resistor: the leak
+  held VBUS at 1.4 V, and the parts on VBUS drew the rest.
+- The idle current has pulses of about 27 uA for 2 ms every 14 ms. They
+  average 2.4 uA and are included in the 3.7 uA mean. They look like the
+  chip's own regulator topping up in its low-power mode. Not confirmed.
+- A burst still adds 0.24 mC, so the radio is now about half of the
+  average. At 7.6 uA a 1000 mAh cell would last longer than its shelf
+  life.
+- USB still works with the diode removed, with no battery fitted: the
+  bootloader enumerates, a UF2 flashes, and the firmware runs and reports.
+  The chip is then fed through the charger and the switch-over
+  transistor's body diode, and the firmware reports a supply of 3.36 to
+  3.47 V on USB instead of 4.25 V.
+
+### Battery and charging check, diode removed
+
+Board A with an 18650 cell (2200 mAh, at 3.78 V) on B+ and B-, DMM7510 in
+series with the cell on the 1 A range, firmware as above.
+
+| Phase | Cell current | Reported supply |
+|---|---|---|
+| Battery only | 3.8 uA out | 3780 mV |
+| USB plugged in, 230 s | 113.6 mA in, steady | 3210 to 3220 mV |
+| Battery only again | 4.4 uA out | 3790 mV |
+
+- Charging works and the board kept reporting through both transitions
+  with no reset (the packet id carried on).
+- On USB the chip's supply sits about 0.6 V below the cell, because it is
+  fed through the transistor's body diode. At 3.2 V it is already below
+  the 3.3 V the chip's regulator and the VCC regulator are meant to
+  deliver, and it would be lower with a flatter cell. This is the reason
+  to fit a low-leakage diode instead of leaving the position empty.
+- The die temperature rose from 23.75 to 28 C during 4 minutes of
+  charging, so temperature readings are off while the charger runs.
