@@ -37,3 +37,18 @@ Newest first. One section per release tag.
 - Carrier: SWDIO and SWCLK now reach the Tag-Connect footprint through
   module pins P0.06 and P0.08, so the two debug wires are soldered on the
   module only. The separate wire pads (TP1, TP2) are removed.
+- Carrier: J4 is now a second analogue input as well as a wake input.
+  An optional bias resistor, R6, runs from the bias pin to J4 for a second
+  thermistor probe. Not fitted by default.
+- Carrier: J4 changes from a pin header to a JST-XH connector, matching J2.
+  The two inputs are marked IN1 and IN2.
+- Enclosure: 2.4 mm taller (27.3 mm) to give the upright input plugs room
+  for their wires, which the earlier model did not allow for. The cable
+  notch is widened for two leads and the screws become M3 x 30 mm.
+- Carrier: J2 and J4 become side-entry connectors on the front edge,
+  overhanging it so that leads plug in from outside the enclosure. The
+  board is re-routed with an autorouter, with no top-layer copper under the
+  module. The accelerometer footprint moves beside the module.
+- Enclosure: a slot in the front wall for the two input connectors, with a
+  lid tab above them. The lid comes back down (24.9 mm overall) and the
+  screws return to M3 x 25 mm.

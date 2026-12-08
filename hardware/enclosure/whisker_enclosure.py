@@ -63,6 +63,11 @@ class Params:
     # room for the battery plug and the bend in its wires, in front of J1 on
     # the underside of the board: x0, x1, y0, y1, z0, z1
     batt_plug: tuple = (49.3, 55.3, -17.2, -8.2, -5.0, -0.2)
+    # the two side-entry input connectors, J2 and J4, which overhang the front
+    # edge of the board and pass through the front wall
+    inputs_x: tuple = (21.55, 37.95)  # across both connector bodies
+    inputs_top: float = 6.1  # connector height above the board
+    inputs_clear: float = 0.4  # opening to connector, each side
 
     # ---- shell
     wall: float = 2.0
@@ -109,10 +114,7 @@ class Params:
     qwiic_y: float = -17.5
     qwiic_w: float = 7.0
     qwiic_z: tuple = (1.2, 5.6)
-    probe_x: float = 28.0  # cable notch for the remote leak probe
-    probe_w: float = 4.0
-    probe_depth: float = 4.5
-    vent_x: tuple = (40.0, 43.0, 46.0)  # by the SHT40
+    vent_x: tuple = (41.0, 43.5, 46.0)  # by the SHT40
     vent_w: float = 1.5
     vent_z: tuple = (2.5, 7.5)
     buzzer_xy: tuple = (40.0, -17.5)
@@ -171,9 +173,10 @@ def wall_openings(p: Params, margin: float = 0.0) -> list:
     cuts = [
         # USB: open to the rim so the plug overmould can pass
         box(p.usb_x - p.usb_w / 2 - m, p.usb_x + p.usb_w / 2 + m, cy1 - 2 * m - 0.01, oy1 + 0.01, p.usb_z0, top),
-        # probe cable notch in the front wall
-        box(p.probe_x - p.probe_w / 2 - m, p.probe_x + p.probe_w / 2 + m, oy0 - 0.01, cy0 + 2 * m + 0.01,
-            p.z_rim - p.probe_depth, top),
+        # the input connectors: a slot open to the rim, so the board can be
+        # lowered in with the connectors already on it
+        box(p.inputs_x[0] - p.inputs_clear - m, p.inputs_x[1] + p.inputs_clear + m, oy0 - 0.01, cy0 + 2 * m + 0.01,
+            p.board_t - p.inputs_clear, top),
     ]
     if margin == 0.0:
         if p.qwiic:
@@ -243,6 +246,10 @@ def make_lid(p: Params) -> Part:
     for cut in wall_openings(p, margin=c + t):
         lip -= cut
     lid += lip
+
+    # a tab that fills the connector slot above the connectors
+    lid += box(p.inputs_x[0] - p.inputs_clear + 0.2, p.inputs_x[1] + p.inputs_clear - 0.2, oy0, cy0,
+               p.board_t + p.inputs_top + p.inputs_clear, zr + 0.01)
 
     # hook: a tongue at the bottom of the left lip, reaching into the wall
     lid += box(cx0 + c - p.hook_reach, cx0 + c + 0.01, p.hook_y[0], p.hook_y[1], zr - p.lip_h, zr - p.lip_h + p.hook_h)
@@ -330,17 +337,19 @@ def check(p: Params, base: Part, lid: Part, board=None) -> list:
     items = dict(contents(p))
     if board is not None:
         items["board"] = board
+        # the PCB itself is the widest solid; the input connectors overhang it
+        pcb = max(board.solids(), key=lambda q: q.bounding_box().size.X * q.bounding_box().size.Y).bounding_box()
         bb = board.bounding_box()
         cx0, cx1, cy0, cy1 = p.cavity
-        inside = (bb.min.X >= cx0 and bb.max.X <= cx1 and bb.min.Y >= cy0 and bb.max.Y <= cy1
+        inside = (pcb.min.X >= cx0 and pcb.max.X <= cx1 and pcb.min.Y >= cy0 and pcb.max.Y <= cy1
                   and bb.min.Z >= p.z_floor and bb.max.Z <= p.z_rim)
         if not inside:
             problems.append(
                 "board does not lie inside the cavity: "
-                f"x[{bb.min.X:.1f},{bb.max.X:.1f}] y[{bb.min.Y:.1f},{bb.max.Y:.1f}] z[{bb.min.Z:.1f},{bb.max.Z:.1f}]")
-        if abs((bb.max.X - bb.min.X) - p.board_w) > 0.2 or abs((bb.max.Y - bb.min.Y) - p.board_d) > 0.2:
+                f"x[{pcb.min.X:.1f},{pcb.max.X:.1f}] y[{pcb.min.Y:.1f},{pcb.max.Y:.1f}] z[{bb.min.Z:.1f},{bb.max.Z:.1f}]")
+        if abs(pcb.size.X - p.board_w) > 0.2 or abs(pcb.size.Y - p.board_d) > 0.2:
             problems.append(
-                f"board is {bb.max.X - bb.min.X:.1f} x {bb.max.Y - bb.min.Y:.1f} mm; "
+                f"board is {pcb.size.X:.1f} x {pcb.size.Y:.1f} mm; "
                 f"the model expects {p.board_w} x {p.board_d}")
     for iname, item in items.items():
         for pname, part in (("base", base), ("lid", lid)):

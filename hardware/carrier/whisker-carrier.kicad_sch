@@ -2794,7 +2794,7 @@
 		)
 		(uuid "21f277f9-808b-4a90-952e-3fa331f3bf90")
 	)
-	(text "Second wake input (door reed switch to GND; internal pull-up)"
+	(text "Second input: wake (door reed switch to GND) or analogue"
 		(exclude_from_sim no)
 		(at 213.36 104.14 0)
 		(effects
@@ -2892,6 +2892,17 @@
 			(justify left bottom)
 		)
 		(uuid "d58125ca-7708-4a04-b86e-5dae6dddf069")
+	)
+	(text "J4 is also an analogue input (AIN7). Fit R6 for a thermistor on J4; leave it out for a switch."
+		(exclude_from_sim no)
+		(at 213.36 118.11 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "e038123d-b417-403c-be60-6ec2542f8099")
 	)
 	(text "from its underside DIO pad to the P0.06 hole and from its CLK pad to the P0.08 hole."
 		(exclude_from_sim no)
@@ -3116,6 +3127,16 @@
 			(type default)
 		)
 		(uuid "2f146f5d-a42f-4e24-b65d-18a54310353a")
+	)
+	(wire
+		(pts
+			(xy 237.49 121.92) (xy 240.03 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "35d70f99-6273-44ae-9b05-b1a419407ca2")
 	)
 	(wire
 		(pts
@@ -3356,6 +3377,16 @@
 			(type default)
 		)
 		(uuid "6c0804c4-0c54-43de-9320-45a6b5ac6a29")
+	)
+	(wire
+		(pts
+			(xy 229.87 121.92) (xy 227.33 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6d80ca85-eab4-45f1-b406-853954babf30")
 	)
 	(wire
 		(pts
@@ -3707,6 +3738,16 @@
 		)
 		(uuid "fa6c341c-04bf-4989-93ce-00be7c12c53d")
 	)
+	(label "WAKE2"
+		(at 240.03 121.92 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "05b4e0ff-5a07-431d-a69e-28e701c82cc8")
+	)
 	(label "RESET"
 		(at 88.9 147.32 0)
 		(effects
@@ -4016,6 +4057,16 @@
 			(justify right bottom)
 		)
 		(uuid "d9dbd16f-aef5-43c0-9bbc-3251d9826fe1")
+	)
+	(label "LEAK_BIAS"
+		(at 227.33 121.92 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "dae4795b-d2a2-4215-bdfa-b2df235111d3")
 	)
 	(label "LEAK_PROBE"
 		(at 170.18 99.06 270)
@@ -5809,7 +5860,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "Probe"
+		(property "Value" "Input 1"
 			(at 149.86 99.06 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5820,7 +5871,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
+		(property "Footprint" "Connector_JST:JST_XH_S2B-XH-A_1x02_P2.50mm_Horizontal"
 			(at 147.32 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -6638,6 +6689,84 @@
 			(project "whisker-carrier"
 				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
 					(reference "C3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 233.68 121.92 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp yes)
+		(uuid "b321db91-4504-47ed-a4e9-860fe31b6bd3")
+		(property "Reference" "R6"
+			(at 233.68 119.38 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "probe bias"
+			(at 233.68 124.46 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+			(at 233.68 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 233.68 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 233.68 121.92 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e503758c-38de-4bef-8707-532b52624f95")
+		)
+		(pin "2"
+			(uuid "71452789-c17b-43a9-810a-d1fe6336abb4")
+		)
+		(instances
+			(project "whisker-carrier"
+				(path "/b7d95b25-ce62-4111-a18c-506c6b3a1791"
+					(reference "R6")
 					(unit 1)
 				)
 			)
@@ -7796,7 +7925,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "Wake2"
+		(property "Value" "Input 2"
 			(at 243.84 114.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7807,7 +7936,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+		(property "Footprint" "Connector_JST:JST_XH_S2B-XH-A_1x02_P2.50mm_Horizontal"
 			(at 241.3 111.76 0)
 			(hide yes)
 			(show_name no)
