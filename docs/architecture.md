@@ -7,12 +7,12 @@ questions" are unresolved.
 
 ```
  Whisker nodes            Neko listeners              Main Neko               Phones
- (battery, BLE)           (Pi Zero 2 W, Wi-Fi)        (Pi + touchscreen)
+ (battery, BLE)           (Pi Zero 2 W, Wi-Fi)        (Pi, no display)
                                                     +--------------------+
   leak    --BLE adv--+--> listener --MQTT/Wi-Fi-->  | MQTT broker        |
-  door    --BLE adv--+                              | dedupe, database   | --web UI--> iPhone
+  door    --BLE adv--+                              | dedupe, database   | --API-----> iPhone
   climate --BLE adv------------------------------>  | rules, alerts      | --push----> iPhone
-                         (main also listens)        | web UI on screen   |
+                         (main also listens)        | API                |
                                                     +--------------------+
 ```
 
@@ -68,12 +68,17 @@ questions" are unresolved.
 ### Roles
 | | Main Neko | Satellite listener |
 |---|---|---|
-| Hardware | Raspberry Pi 4 or 5 with touchscreen | Raspberry Pi Zero 2 W |
-| Runs | Broker, database, rules, alerts, web UI, and a listener | Listener only |
+| Hardware | Raspberry Pi, headless (no display) | Raspberry Pi Zero 2 W |
+| Runs | Broker, database, rules, alerts, API, and a listener | Listener only |
 | Network | Ethernet preferred | Wi-Fi |
 
 There is one main Neko. Satellites are added only where Whiskers are out of
 its Bluetooth range.
+
+Range is extended by adding satellites, not by BLE long range (coded PHY).
+The Raspberry Pi radios do not support it, and it would cost the Whiskers
+longer, more power-hungry transmissions. Whiskers stay on ordinary legacy
+advertising, which every Bluetooth LE radio can receive.
 
 ### Data flow
 - Each listener scans for Whisker advertisements and publishes them raw,
@@ -88,11 +93,16 @@ its Bluetooth range.
 - An external uptime check should notice if the main Neko itself stops.
 
 ### User interface
-- One web application served by the main Neko.
-- Shown full-screen on the Pi touchscreen and opened from phones; on
-  iPhone it can be added to the home screen.
-- The web UI talks to Neko through an API, so a native iOS app can use the
-  same API later.
+- The first version of Neko has no display. The user interface is on the
+  iPhone.
+- Neko exposes an API; the phone interface is a client of it. Nothing in
+  Neko depends on a screen being attached.
+- Setup and testing use remote login (SSH), or a monitor and keyboard
+  plugged in temporarily.
+- The phone interface is a native iOS app, built with Xcode on a Mac and
+  installed through an Apple developer account. Its source will live in
+  its own top-level folder in this repository.
+- The app reaches Neko over the home network, and over Tailscale when away.
 
 ### Alerts and remote access
 - **Notifications**: Pushover or ntfy (both have iOS apps).
@@ -109,10 +119,14 @@ its Bluetooth range.
 - Whisker board-level sleep current: measure before PCB layout
   (`power.md`).
 - Bootloader and wireless update method on the Pro Micro board.
-- Whether one hop of standard BLE covers the house, or BLE long range
-  (needs an nRF radio on Neko) or more satellites are required.
+- How many satellite listeners the house needs; to be found by walking a
+  running Whisker around it.
 - Pull-up value for reliable detection through the sensing rope.
 - Pushover versus ntfy.
 - Tailscale free-plan limits: not yet confirmed against their site.
 - Language and framework for Neko.
-- Native iOS app: deferred.
+- How the iOS app is distributed to the second phone (TestFlight builds
+  expire after 90 days) and how alerts reach it: Apple's push service
+  directly from Neko, or Pushover / ntfy to begin with.
+- How Neko reports its own faults with no display, for example a status
+  LED or a notification when it starts.
