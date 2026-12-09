@@ -66,6 +66,10 @@ questions" are unresolved.
 5. BBQ monitor: two high-temperature thermistor probes on the analogue
    inputs, reporting every few seconds while in use. The node sits away
    from the grill at the end of the probe cables.
+6. Plant: an I2C capacitive soil moisture probe on the Qwiic connector,
+   reporting when a potted plant needs water (`pinout.md`). Needs a
+   firmware driver and a moisture object in `protocol.md`; neither exists
+   yet.
 
 ## Neko
 

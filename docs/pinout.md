@@ -193,6 +193,7 @@ So 10 k suits a meat probe (40 to 100 C) and about 2.2 k suits a pit probe
 | U2, SHT40-AD1B temperature / humidity | 0x44 | Onboard, with 100 nF decoupling (C2) |
 | U3, ADXL367 accelerometer (optional) | Set by ASEL, which is tied to GND; confirm the value in the datasheet | Not fitted by default, with C3 (100 nF) and C4 (220 nF) |
 | J3, Qwiic connector | - | External sensors; avoid a second device at 0x44 |
+| Plant moisture probe on J3 (optional) | 0x36 | Adafruit STEMMA Soil Sensor, see below |
 
 U2 and J3 run from +3V3, the module's VCC pin, which the module switches
 with P0.13. The bus has 10 k pull-ups (R4, R5) to +3V3 on the carrier.
@@ -210,6 +211,27 @@ Firmware rules for U3:
 - The GPIO level must match +3V3. The nRF52840's I/O voltage is set by its
   REGOUT0 setting; it must be 3.3 V, or the pull-ups to +3V3 exceed the
   pin ratings of both the MCU and U3.
+
+### Plant moisture probe (optional)
+
+A node can report soil moisture with an Adafruit STEMMA Soil Sensor
+(product 4026) plugged into J3. It is a capacitive probe with its own
+microcontroller, read over I2C. No board change is needed.
+
+- Cable: the sensor has a 4-pin JST-PH socket, J3 is JST-SH. Use
+  Adafruit's JST-PH to JST-SH cable (product 4424, 200 mm).
+- Address 0x36 by default; solder jumpers on the sensor select 0x36 to
+  0x39. It does not clash with U2 at 0x44.
+- Supply 3 to 5 V. It runs from +3V3, so it is off whenever the firmware
+  switches +3V3 off and draws nothing between readings.
+- The moisture reading is a count from about 200 (very dry) to 2000 (very
+  wet), from the maker's guide. It needs calibrating per pot and soil.
+- The cable leaves through the enclosure's Qwiic opening.
+
+Not tried on this hardware, and the firmware has no driver for it yet.
+Not known: its current while on, and how long it needs after power-up
+before a reading is valid. Both decide what a reading costs the battery;
+measure them and record the result in `docs/power.md`.
 
 ### SWD debug connector (J5)
 
