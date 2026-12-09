@@ -10,7 +10,10 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/poweroff.h>
 #include <zephyr/sys/util.h>
+
+#include <hal/nrf_power.h>
 
 #include <app_version.h>
 
@@ -35,16 +38,51 @@ LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
 static const struct gpio_dt_spec vcc_enable =
 	GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), vcc_enable_gpios);
 
+/*
+ * Low-battery cut-off. Below 3.38 V the module draws 50 uA instead of 4 uA,
+ * and below 3.3 V about 450 uA, because the chip can no longer regulate its
+ * 3.3 V rail (docs/power.md). After this many reports in a row under the
+ * threshold the firmware switches the chip off (System OFF) to spare the
+ * cell. Plugging in USB or pressing reset starts it again.
+ */
+#define CUTOFF_MILLIVOLTS 3400
+#define CUTOFF_REPORTS    3
+
 static uint8_t service_data[BTHOME_MAX_SERVICE_DATA_LEN];
 
-/* Build one report. Objects must be added in ascending object id order. */
-static size_t build_report(uint8_t packet_id)
+/*
+ * True once the supply has read low for CUTOFF_REPORTS reports in a row.
+ * A reading of 0 means "no reading" and is ignored. Readings taken on USB
+ * power do not count: the cell is charging, and on a module without its
+ * USB supply diode the chip's supply then sits below the cell.
+ */
+static bool cell_is_flat(uint16_t supply)
+{
+	static uint8_t low_reports;
+
+	if (supply == 0) {
+		return false;
+	}
+	if (supply >= CUTOFF_MILLIVOLTS || nrf_power_usbregstatus_vbusdet_get(NRF_POWER)) {
+		low_reports = 0;
+		return false;
+	}
+
+	return ++low_reports >= CUTOFF_REPORTS;
+}
+
+/*
+ * Build one report. Objects must be added in ascending object id order.
+ * The supply reading is passed back in millivolts, or 0 if there is none.
+ */
+static size_t build_report(uint8_t packet_id, uint16_t *supply_out)
 {
 	struct bthome_buf buf;
 	int16_t temperature;
 	uint16_t supply;
 	int err;
 
+	*supply_out = 0;
 	bthome_init(&buf, service_data, sizeof(service_data), false);
 	err = bthome_add_packet_id(&buf, packet_id);
 
@@ -56,6 +94,7 @@ static size_t build_report(uint8_t packet_id)
 
 	if (readings_supply_voltage(&supply) == 0) {
 		err = err ?: bthome_add_voltage(&buf, supply);
+		*supply_out = supply;
 	} else {
 		LOG_WRN("no supply voltage reading");
 	}
@@ -70,9 +109,9 @@ static size_t build_report(uint8_t packet_id)
 	return bthome_len(&buf);
 }
 
-static int send_report(uint8_t packet_id)
+static int send_report(uint8_t packet_id, uint16_t *supply_out)
 {
-	const size_t len = build_report(packet_id);
+	const size_t len = build_report(packet_id, supply_out);
 	const struct bt_data ad[] = {
 		BT_DATA_BYTES(BT_DATA_FLAGS, BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR),
 		BT_DATA(BT_DATA_SVC_DATA16, service_data, len),
@@ -91,6 +130,7 @@ static int send_report(uint8_t packet_id)
 int main(void)
 {
 	uint8_t packet_id = 0;
+	uint16_t supply;
 	int err;
 
 	LOG_INF("Whisker %s", APP_VERSION_STRING);
@@ -112,13 +152,18 @@ int main(void)
 	}
 
 	for (;;) {
-		err = send_report(packet_id);
+		err = send_report(packet_id, &supply);
 		if (err) {
 			LOG_ERR("report %u not sent (err %d)", packet_id, err);
 		} else {
 			LOG_INF("report %u sent", packet_id);
 		}
 		packet_id++;
+
+		if (cell_is_flat(supply)) {
+			LOG_WRN("supply %u mV, switching off", supply);
+			sys_poweroff();
+		}
 		k_sleep(REPORT_INTERVAL);
 	}
 

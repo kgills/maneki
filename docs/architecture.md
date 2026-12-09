@@ -37,7 +37,10 @@ questions" are unresolved.
   - Footprints: SHT40 temperature/humidity (thermally isolated, at the
     board edge), accelerometer, light sensor, piezo buzzer.
   - Keyed JST-PH battery connector.
-- **Battery**: protected single-cell 3.7 V LiPo, 500-1000 mAh.
+- **Battery**: single-cell 3.7 V LiPo, 500-1000 mAh, with a built-in
+  protection circuit. The protection is required, not optional: below
+  3.38 V the module draws at least 50 uA whatever the firmware does
+  (`power.md`), and only the cell's own protection stops a deep discharge.
 - **Enclosure**: 3D printed; USB-C access, vent at the humidity sensor,
   stainless screws through the floor as leak contacts.
 
@@ -48,7 +51,8 @@ questions" are unresolved.
 - **Alarm**: on a leak, advertise rapidly for several minutes, then repeat
   at a slower rate while wet; sound the buzzer.
 - **Heartbeat**: battery voltage, status and firmware version about hourly.
-- **Battery**: stop transmitting at about 3.3 V to protect the cell.
+- **Battery**: below 3.4 V, switch the chip off (System OFF) to spare the
+  cell. USB power or the reset button starts it again.
 - **Updates**: wireless, signed images.
 
 ### First node types
