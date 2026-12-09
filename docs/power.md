@@ -136,3 +136,93 @@ series with the cell on the 1 A range, firmware as above.
   to fit a low-leakage diode instead of leaving the position empty.
 - The die temperature rose from 23.75 to 28 C during 4 minutes of
   charging, so temperature readings are off while the charger runs.
+
+## 2026-12-08 and 09: supply voltage sweep, low battery
+
+Board A (pull-up and USB supply diode removed), fed on B+ and B- from an
+Agilent E3640A bench supply under computer control, DMM7510 in series on
+the 100 mA range (1 mA range for System OFF), NPLC 5. Idle figures are the
+median of the readings at each step, which leaves out the report bursts.
+
+### Idle current against supply voltage
+
+Firmware as merged in #15, 75 s per step going down, then back to 3.7 V.
+The System OFF column is a diagnostic build that sends one report and
+then switches the chip off.
+
+| Supply | Firmware idle | System OFF |
+|---|---|---|
+| 4.2 to 3.40 V | 3.7 to 3.8 uA | 0.77 uA |
+| 3.38 to 3.32 V | 51 uA | 47 to 49 uA |
+| 3.30 V | 260 uA | 47 uA |
+| 3.26 V | 455 uA | 46 uA |
+| 3.2 V | 466 uA | 44 uA |
+| 3.0 V | 459 uA | 39 uA |
+| 2.4 V | 443 uA | 23 uA |
+| 2.0 V | 422 uA | 14 uA |
+| 1.7 V | 352 uA | 9 uA |
+
+What this shows:
+
+- Below 3.38 V the module draws about 50 uA in any state, and the running
+  firmware draws about 450 uA below 3.3 V. Going back up, the 50 uA step
+  only clears at 3.50 V.
+- The chip's first regulator is set to 3.3 V (UICR REGOUT0 reads 5; the
+  diagnostic reported it). The steps sit at that voltage, so the likely
+  cause is this regulator running out of headroom. Not confirmed by
+  changing the setting.
+- The firmware never reset. It reported at every step down to 1.7 V and
+  carried on when the supply went back to 3.7 V, so nothing but a
+  cut-off stops it draining a flat cell.
+- The reported supply voltage read 15 to 35 mV below the bench supply's
+  own measurement at every step from 4.2 to 1.7 V.
+- System OFF removes the 450 uA but not the 50 uA. A firmware cut-off
+  therefore slows the drain of a flat cell by about ten times; it does
+  not stop it. Use a protected cell.
+
+### Low-battery cut-off
+
+Firmware with the cut-off: after three reports in a row under 3400 mV,
+with no USB power, it switches the chip off (System OFF). Same setup; the
+bench supply stepped by script.
+
+| Step | Reports | Idle current |
+|---|---|---|
+| 3.7 V, 130 s | 3670 to 3680 mV | 4.3 uA |
+| 3.45 V, 140 s | 3420 to 3435 mV | 4.1 to 4.3 uA |
+| 3.30 V for 65 s, then 3.7 V | One at 3270 mV, then 3665 to 3680 mV; no shutdown | 260 uA, then 4.2 uA |
+| 3.30 V, 330 s | Three at 3270 mV, then none | 260 uA, then 47 uA once off |
+| 3.7 V, 150 s | None: stays off | 0.77 uA |
+| Supply off 8 s, then 3.7 V | Restarts from packet id 0 | 4.3 uA |
+
+Then, with the chip off and the supply at 3.7 V, USB was plugged in for
+six minutes and unplugged:
+
+- USB woke the chip. It restarted from packet id 0.
+- On USB it reported 3045 to 3060 mV for six reports and did not switch
+  off: readings on USB power do not count towards the cut-off. This
+  module has no USB supply diode, so on USB its supply sits about 0.65 V
+  below the cell. The charger put 113 mA into the bench supply.
+- After unplugging it carried on, reporting 3670 to 3690 mV at 4.1 uA.
+
+Idle read 4.1 to 4.3 uA in this run against 3.8 uA in the sweep the day
+before, on the same setup. Cause not found.
+
+### Option not taken: lower the chip's regulator setting
+
+Setting REGOUT0 below 3.3 V should move both steps down with it. It was
+not tried, because it is hard to undo:
+
+- REGOUT0 is in the UICR, which is flash. A plain write can only clear
+  bits, so from 3.3 V (5) the firmware can reach 3.0 V (4), 2.1 V (1) or
+  1.8 V (0). After 3.0 V only 1.8 V is left.
+- Going back up needs the UICR erased. A debug probe does this safely.
+  Firmware can also do it (save the UICR, erase, write it back), but the
+  UICR also holds the bootloader's address, and a power loss between
+  the erase and the rewrite can leave a board that only a probe recovers.
+- It lowers the I/O voltage for everything on the carrier. At 2.1 V the
+  module's blue LED no longer lights.
+
+Revisit this if a debug probe is on hand, or if the 50 uA below 3.38 V
+turns out to matter.
+

@@ -17,3 +17,7 @@ Newest first. One section per release tag.
   which brings the idle current to about 50 uA. This needs the module's
   P0.13 pull-up removed (`docs/pinout.md`); an unmodified module idles at
   about 700 uA.
+- Low-battery cut-off: after three reports in a row with the supply under
+  3.4 V, the firmware switches the chip off. Plugging in USB or pressing
+  reset starts it again. Below that voltage the module would otherwise
+  draw about 450 uA (`docs/power.md`).

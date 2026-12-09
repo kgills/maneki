@@ -24,6 +24,7 @@ not accept connections and does not answer scan requests.
 |---|---|
 | Report | Every 60 s the node takes its readings and advertises them for 1.5 s, at 100 to 150 ms between advertisements |
 | Between reports | No advertising |
+| Low battery | After three reports in a row with the supply voltage under 3400 mV (and no USB power), the node stops and sends nothing more until it is charged or reset. Its last reports carry the low voltage |
 
 Every advertisement in one burst carries the same packet id, so Neko
 treats repeats within a burst, and copies heard by more than one listener,

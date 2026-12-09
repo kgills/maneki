@@ -86,7 +86,7 @@ Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
 
 | Ref | Part | Pin 1 | Pin 2 | Pins 3-4 |
 |---|---|---|---|---|
-| J1 | Battery, JST-PH 2-pin | +BATT | GND | |
+| J1 | Battery, JST-PH 2-pin | +BATT | GND | Fit a cell with a built-in protection circuit (`power.md`, low battery) |
 | J2 | First input (leak probe or analogue), JST-XH 2-pin side entry, silkscreen "IN1" | LEAK_PROBE | GND | |
 | J3 | Qwiic / STEMMA QT, JST-SH 4-pin | GND | +3V3 | SDA, SCL |
 | J4 | Second input (wake or analogue), JST-XH 2-pin side entry, silkscreen "IN2" | WAKE2 | GND | |
