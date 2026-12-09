@@ -52,3 +52,8 @@ Newest first. One section per release tag.
 - Enclosure: a slot in the front wall for the two input connectors, with a
   lid tab above them. The lid comes back down (24.9 mm overall) and the
   screws return to M3 x 25 mm.
+- Bill of materials for one node (`hardware/BOM.md`): carrier parts, the
+  module and its rework, a protected cell, and enclosure hardware. The
+  buzzer part is not chosen yet.
+- Carrier: documented an optional plant moisture probe, an Adafruit
+  STEMMA Soil Sensor on J3. No board change. Not tried yet.
