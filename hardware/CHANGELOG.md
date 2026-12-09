@@ -4,6 +4,26 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+## hw-carrier-v0.1 (2026-12-09)
+
+First carrier board sent for fabrication. Untested: no board of this
+revision has been built, and the leak input has not been tried on a
+breadboard. The module footprint was checked against a real module with a
+1:1 paper print.
+
+What v0.1 is:
+
+- 56 x 35 mm, two layers, 1.6 mm, around an nRF52840 Pro Micro module.
+- Leak input with two M3 screw contacts and a side-entry JST-XH connector
+  (IN1); a second wake / analogue input on another (IN2).
+- Onboard SHT40, Qwiic connector, buzzer, battery connector on the
+  underside, and a Tag-Connect TC2030-NL debug footprint.
+- Footprint for an optional ADXL367 accelerometer, not fitted.
+- Enclosure: 60.8 x 39.8 x 24.9 mm floor puck for a 603040 cell. Not yet
+  printed.
+
+Changes during development, oldest first:
+
 - Carrier: KiCad project skeleton with a placeholder 32 x 45 mm outline and
   revision silkscreen. No circuit yet.
 - Library: Pro Micro nRF52840 symbol and footprint (`hardware/lib/`).
