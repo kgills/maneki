@@ -7,11 +7,52 @@ bumping that part's version on `develop` and merging `develop` into `main`.
 
 | Branch | Purpose | Rules |
 |---|---|---|
-| `develop` | All work lands here. Default branch. | CI builds and checks every push; nothing is published. |
+| `develop` | All work lands here. Default branch. | Changes arrive only as pull requests, squash-merged. No direct pushes. CI checks every pull request; nothing is published. |
 | `main` | Released states only. | Changes arrive only as pull requests from `develop`, merged with a merge commit (not squash or rebase). No direct pushes. |
 
 `main` means "everything released so far"; the per-part tags are the
 version markers.
+
+### Working on `develop`
+
+- Every change goes on a short-lived branch and reaches `develop` through
+  a pull request.
+- Pull requests into `develop` are squash-merged, so each one becomes a
+  single commit on `develop` whose subject is the pull request title.
+- Do not stack one branch on another that is still open: after the first
+  is squash-merged, the second no longer shares its history and conflicts.
+- `develop` is merged into `main` with a merge commit, never squashed, so
+  the two branches keep a shared history.
+
+Both rules are enforced by repository rulesets on GitHub.
+
+### Commit messages and pull request titles
+
+Both use the Conventional Commits format: `type(scope): summary`.
+
+| Type | Use for |
+|---|---|
+| `feat` | New capability |
+| `fix` | Bug fix |
+| `docs` | Documentation only |
+| `ci` | Workflows and CI configuration |
+| `build` | Build system, SDK version, dependencies |
+| `refactor` | Restructuring with no behaviour change |
+| `test` | Tests only |
+| `chore` | Anything else that does not affect a released part |
+
+Scopes name the part: `fw`, `hw`, `hub`. Omit the scope for changes that
+are not specific to one part, such as `docs:` or `ci:`.
+
+A breaking change adds `!` after the scope, for example
+`feat(fw)!: change advertisement format`, and for firmware or hub means a
+major version bump.
+
+Examples: `feat(fw): add leak wake input`, `fix(hw): widen battery
+connector pads`, `build(fw): update nRF Connect SDK to v3.5.0`.
+
+Release pull requests from `develop` to `main` are titled
+`release: fw vX.Y.Z` (listing each part being released).
 
 ## Versions and tags
 
@@ -106,7 +147,8 @@ On `develop`:
 
 Release:
 4. Open a pull request from `develop` to `main` and merge it. The
-   fabrication outputs are exported with `scripts/release-hw.sh` (gerbers,
+   fabrication outputs are exported with `scripts/release-hw.sh`, which
+   also checks that the schematic and board revisions agree (gerbers,
    drill, placement, BOM, schematic PDF, STEP, and the source commit) and
    published as a pre-release.
 
@@ -117,8 +159,9 @@ Order:
 7. When boards arrive, record bring-up findings in `hardware/CHANGELOG.md`
    under "Unreleased" for the next revision.
 
-Enclosure: export STL/3MF and STEP into `hardware/enclosure/` and commit
-them with the CAD source.
+Enclosure: `scripts/build-enclosure.sh` builds the STL and STEP files from
+`hardware/enclosure/whisker_enclosure.py` and checks them against the
+board. The files are attached to the hardware release, not committed.
 
 ## Hub release
 

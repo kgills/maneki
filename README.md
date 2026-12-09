@@ -13,12 +13,55 @@ A home-built home automation system.
 | `firmware/boards/` | Board definitions, one per carrier PCB revision |
 | `firmware/lib/` | Shared firmware code (e.g. BTHome encoder) |
 | `hardware/carrier/` | Whisker carrier PCB (KiCad) |
+| `hardware/lib/` | Project KiCad symbol and footprint library |
 | `hardware/probe/` | PCB leak-probe strip (KiCad) |
-| `hardware/enclosure/` | Enclosure CAD source and exported print files |
+| `hardware/enclosure/` | Printed enclosure, as a parametric build123d (Python) model |
 | `hub/` | Neko |
 | `docs/` | Architecture, protocol, pinout, power measurements, release procedure |
+| `AGENTS.md` | Instructions for AI coding agents (`CLAUDE.md` imports it) |
 
 ## Tags
 
 Each part versions independently: `fw-vX.Y.Z`, `hw-carrier-vX.Y`, `hub-vX.Y.Z`.
 See [docs/releasing.md](docs/releasing.md) for the release procedure.
+
+## Building the firmware
+
+This repository lives inside a west workspace; the nRF Connect SDK is
+downloaded beside it.
+
+```
+cd <workspace>                 # the folder that contains this repository
+west init -l --mf firmware/west.yml maneki
+west update
+west build -p -b promicro_nrf52840/nrf52840/uf2 maneki/firmware/app -d maneki/build/promicro_uf2
+```
+
+Run the build inside the nRF Connect SDK toolchain environment, for example
+`nrfutil sdk-manager toolchain launch --ncs-version <version> -- west build ...`.
+The output for drag-and-drop flashing is `app/zephyr/zephyr.uf2` in the
+build folder. CI builds the same target on every push to `develop`
+(`.github/workflows/firmware.yml`).
+
+The normal build has no serial port, to keep the idle current low. For log
+output over the USB serial port, add `-- -DEXTRA_CONF_FILE=debug.conf` to
+the `west build` command. Do not run a debug build from a battery.
+
+## Continuous integration
+
+| Workflow | Runs on | Checks |
+|---|---|---|
+| Firmware | Firmware changes | Builds the Whisker firmware in Nordic's toolchain container, and runs the firmware library's unit tests |
+| Hardware | Hardware changes | ERC, DRC, schematic/board parity and revision consistency for each KiCad project in KiCad's container; exports fabrication outputs as a build artifact. Then builds the enclosure and checks it for collisions with the board's 3D model |
+| Style | Every pull request and push to `develop` | C formatting against `.clang-format` (Zephyr style); commit subjects and pull request title against the convention in `docs/releasing.md` |
+| CodeQL | Every pull request, pushes to `develop` and `main`, weekly | Security analysis of the C sources and the workflow files |
+
+To check locally before pushing:
+
+```
+git ls-files 'firmware/*.c' 'firmware/*.h' | xargs clang-format --dry-run --Werror
+firmware/lib/bthome/tests/run.sh    # firmware library unit tests
+scripts/check-commit-format.sh origin/develop..HEAD
+scripts/release-hw.sh carrier        # KiCad checks and export, to dist/
+scripts/build-enclosure.sh           # enclosure build and fit check, to dist/enclosure/
+```
