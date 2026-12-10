@@ -71,7 +71,7 @@ Every module needs the first change; see `docs/pinout.md` and
 | Change | Part to buy | Status |
 |---|---|---|
 | Remove the pull-up on P0.13 (NPR1) | None | Required. Measured |
-| Replace the USB supply diode (NBD1) with a low-leakage silicon diode | BAS16 or similar in SOT-23 | Not yet tried. Check the pinout and marking against the part you remove |
+| Replace the USB supply diode (NBD1) with a low-leakage silicon diode | 1N4148WS or BAS16J, both two-pin SOD-323 | Not yet tried. The part removed is a two-pin device marked "W5"; a three-pin SOT-23 diode does not fit. SOD-323 is estimated from a photo (body about 1.8 x 1.2 mm against the 2.54 mm pin pitch), not measured, and the original part number is not known: the vendor schematic gives no value. Fit the new diode with its cathode band the same way round as the original |
 
 Leaving the diode position empty also works and idles at about 4 uA, but
 the module's supply then sags to about 3.1 V on USB.
