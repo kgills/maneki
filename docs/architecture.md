@@ -1,7 +1,8 @@
 # Maneki architecture
 
-Status: plan. Nothing here is built or measured yet; items under "Open
-questions" are unresolved.
+Status: plan. Built so far: the Whisker firmware's basic reports and the
+Neko listener (`hub/`), which receives them. The rest is not built or
+measured yet; items under "Open questions" are unresolved.
 
 ## Overview
 
@@ -83,6 +84,18 @@ questions" are unresolved.
 There is one main Neko. Satellites are added only where Whiskers are out of
 its Bluetooth range.
 
+For now the main Neko also runs on a Raspberry Pi Zero 2 W. Moving it to a
+larger Pi with an SSD (see Reliability) is deferred until the database and
+the other main-Neko roles exist.
+
+### Software
+- Python 3, one package (`hub/`) for both roles. Python was chosen for
+  speed of development; the load is a few dozen reports a minute.
+- The listener scans through a raw HCI socket with the controller's
+  duplicate filtering off, so it runs as root. BlueZ's D-Bus scanning
+  reports only a node's first advertisement in a scan session.
+- The listener has no runtime dependencies beyond the standard library.
+
 Range is extended by adding satellites, not by BLE long range (coded PHY).
 The Raspberry Pi radios do not support it, and it would cost the Whiskers
 longer, more power-hungry transmissions. Whiskers stay on ordinary legacy
@@ -132,7 +145,8 @@ advertising, which every Bluetooth LE radio can receive.
 - Pull-up value for reliable detection through the sensing rope.
 - Pushover versus ntfy.
 - Tailscale free-plan limits: not yet confirmed against their site.
-- Language and framework for Neko.
+- Frameworks and libraries for the rest of Neko (MQTT client, API,
+  database access).
 - How the iOS app is distributed to the second phone (TestFlight builds
   expire after 90 days) and how alerts reach it: Apple's push service
   directly from Neko, or Pushover / ntfy to begin with.
