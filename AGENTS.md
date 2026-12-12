@@ -24,10 +24,10 @@ not built yet; check what exists before assuming a feature is there.
 | `firmware/lib/` | Shared firmware code |
 | `firmware/west.yml` | West manifest pinning the nRF Connect SDK |
 | `hardware/` | KiCad projects (`carrier/`, `probe/`), `lib/` KiCad library, and `enclosure/` (build123d Python model) |
-| `hub/` | Neko |
+| `hub/` | Neko: Python package `neko` (`pyproject.toml`, `src/neko/`, `tests/`) |
 | `docs/` | `architecture.md`, `protocol.md`, `pinout.md`, `power.md`, `releasing.md` |
 | `scripts/` | Release and check scripts |
-| `.github/workflows/` | CI: firmware build, hardware checks, style, CodeQL |
+| `.github/workflows/` | CI: firmware build, hardware checks, hub tests, style, CodeQL |
 
 ## Workspace
 
@@ -65,6 +65,15 @@ git ls-files 'firmware/*.c' 'firmware/*.h' | xargs clang-format --dry-run --Werr
 firmware/lib/bthome/tests/run.sh
 scripts/check-commit-format.sh origin/develop..HEAD
 ```
+
+After any change under `hub/`, lint and test it (setup in `hub/README.md`):
+
+```
+cd hub && ruff check . && ruff format --check . && pytest
+```
+
+The listener's scanner needs Linux and root; it cannot be tested on a Mac.
+Say whether it was run on a Pi.
 
 After any change under `hardware/`, also run the KiCad checks (commit the
 KiCad files first; the script refuses a dirty tree):

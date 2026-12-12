@@ -3,8 +3,9 @@
 The contract between Whisker firmware and Neko. Change this file in the same
 commit as the code on either side.
 
-Status: the format below is implemented by the firmware, but nothing has
-been received from a real node yet.
+Status: the format below is implemented by the firmware and decoded by
+the Neko listener (`hub/`). Reports from firmware 0.1.0 on a bare Pro Micro
+module were received and decoded by a Raspberry Pi Zero 2 W on 2026-12-09.
 
 ## Transport
 
