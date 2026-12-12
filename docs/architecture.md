@@ -8,7 +8,7 @@ measured yet; items under "Open questions" are unresolved.
 
 ```
  Whisker nodes            Neko listeners              Main Neko               Phones
- (battery, BLE)           (Pi Zero 2 W, Wi-Fi)        (Pi, no display)
+ (battery, BLE)           (Pi Zero 2 W, Wi-Fi)        (Pi Zero 2 W)
                                                     +--------------------+
   leak    --BLE adv--+--> listener --MQTT/Wi-Fi-->  | MQTT broker        |
   door    --BLE adv--+                              | dedupe, database   | --API-----> iPhone
@@ -77,16 +77,32 @@ measured yet; items under "Open questions" are unresolved.
 ### Roles
 | | Main Neko | Satellite listener |
 |---|---|---|
-| Hardware | Raspberry Pi, headless (no display) | Raspberry Pi Zero 2 W |
+| Hardware | Raspberry Pi Zero 2 W, headless (no display) | Raspberry Pi Zero 2 W |
+| OS | Raspberry Pi OS Lite, 64-bit | Raspberry Pi OS Lite, 64-bit |
 | Runs | Broker, database, rules, alerts, API, and a listener | Listener only |
-| Network | Ethernet preferred | Wi-Fi |
+| Network | Wi-Fi, placed where the signal is strong; a USB Ethernet adapter if Wi-Fi proves unreliable | Wi-Fi |
 
 There is one main Neko. Satellites are added only where Whiskers are out of
 its Bluetooth range.
 
-For now the main Neko also runs on a Raspberry Pi Zero 2 W. Moving it to a
-larger Pi with an SSD (see Reliability) is deferred until the database and
-the other main-Neko roles exist.
+Range is extended by adding satellites, not by BLE long range (coded PHY).
+The Raspberry Pi radios do not support it, and it would cost the Whiskers
+longer, more power-hungry transmissions. Whiskers stay on ordinary legacy
+advertising, which every Bluetooth LE radio can receive.
+
+#### Why Pi Zero 2 W for every Neko
+- One kind of hardware and one install everywhere: any spare Zero can
+  replace any Neko, the main one included.
+- The load is small. Measured on the main Neko with the listener and
+  Mosquitto running: 153 MB of 415 MB memory in use (listener 25 MB,
+  Mosquitto 8 MB), CPU about 96 % idle. The parts not built yet (storage
+  and rules, API, Tailscale) are estimated at 100-150 MB more, which still
+  fits. Re-measure as each one is added.
+- The Zero's Bluetooth and Wi-Fi share one radio and antenna, so scanning
+  and Wi-Fi traffic take turns. This may be why a listener hears fewer
+  copies of each report than the Whisker sends; one copy is enough.
+- If the main Neko outgrows a Zero, the same install moves to a larger Pi:
+  run `hub/deploy/install.sh` there and copy the database across.
 
 ### Software
 - Python 3, one package (`hub/`) for both roles. Python was chosen for
@@ -102,11 +118,6 @@ the other main-Neko roles exist.
 - The broker is Mosquitto, from Debian. On its default settings it accepts
   connections only from the same machine; satellites will need it opened
   to the network with a password, which is not set up yet.
-
-Range is extended by adding satellites, not by BLE long range (coded PHY).
-The Raspberry Pi radios do not support it, and it would cost the Whiskers
-longer, more power-hungry transmissions. Whiskers stay on ordinary legacy
-advertising, which every Bluetooth LE radio can receive.
 
 ### Data flow
 - Each listener scans for Whisker advertisements and publishes each
@@ -172,8 +183,16 @@ when it reconnects; they are lost if the listener itself restarts.
   exposed to the internet. Satellites do not need it.
 
 ### Reliability
-- Boot the main Neko from an SSD, or back up regularly; SD cards wear out
-  under database writes.
+- The main Neko keeps its database on an SD card. To keep the card alive:
+  - Use a high-endurance card from a known brand.
+  - Write the database in batches every few minutes, not once per report.
+    Each write costs far more than the bytes in it, because the card
+    rewrites whole flash blocks; batching keeps wear negligible.
+  - Keep the system log in memory, as Raspberry Pi OS Lite does by default.
+  - Back up the database to another machine regularly, so a failed card
+    costs a re-flash and a restore, not the history.
+- Power cuts during a write are a likelier cause of SD card corruption than
+  wear. Use a good power supply; a small UPS if outages are common.
 - If the main Neko is down no alerts are sent; the buzzer on each leak
   Whisker still sounds.
 
@@ -183,6 +202,9 @@ when it reconnects; they are lost if the listener itself restarts.
 - Bootloader and wireless update method on the Pro Micro board.
 - How many satellite listeners the house needs; to be found by walking a
   running Whisker around it.
+- Whether Wi-Fi is reliable enough for the main Neko, which every
+  satellite depends on as the broker.
+- How and where the main Neko's database is backed up.
 - Pull-up value for reliable detection through the sensing rope.
 - Pushover versus ntfy.
 - Tailscale free-plan limits: not yet confirmed against their site.
