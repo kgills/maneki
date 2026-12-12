@@ -94,7 +94,10 @@ the other main-Neko roles exist.
 - The listener scans through a raw HCI socket with the controller's
   duplicate filtering off, so it runs as root. BlueZ's D-Bus scanning
   reports only a node's first advertisement in a scan session.
-- The listener has no runtime dependencies beyond the standard library.
+- The listener's one runtime dependency is `paho-mqtt`.
+- The broker is Mosquitto, from Debian. On its default settings it accepts
+  connections only from the same machine; satellites will need it opened
+  to the network with a password, which is not set up yet.
 
 Range is extended by adding satellites, not by BLE long range (coded PHY).
 The Raspberry Pi radios do not support it, and it would cost the Whiskers
@@ -102,11 +105,45 @@ longer, more power-hungry transmissions. Whiskers stay on ordinary legacy
 advertising, which every Bluetooth LE radio can receive.
 
 ### Data flow
-- Each listener scans for Whisker advertisements and publishes them raw,
-  with received signal strength, to the MQTT broker on the main Neko.
+- Each listener scans for Whisker advertisements and publishes each
+  report, with received signal strength, to the MQTT broker on the main
+  Neko. It drops the repeats within one burst itself.
 - The main Neko drops duplicates heard by more than one listener (BTHome
-  packet counter), decodes, stores, and evaluates rules.
+  packet counter), stores, and evaluates rules.
 - Per-listener signal strength is kept to show coverage.
+
+#### MQTT topics
+
+The contract between listeners and the main Neko. Change it in the same
+pull request as the code on either side.
+
+| Topic | Payload | QoS | Retained |
+|---|---|---|---|
+| `maneki/listener/<listener>/status` | `online` or `offline`. `offline` is also the connection's last will, so the broker publishes it if the listener disappears | 1 | Yes |
+| `maneki/listener/<listener>/whisker/<address>` | One report as JSON (below) | 1 | No |
+
+`<listener>` is the listener's id, its hostname by default (`neko-0`).
+`<address>` is the Whisker's address as `E6:F2:F5:CF:46:18`.
+
+A report carries `time` (UTC, when the listener heard it), `address`,
+`rssi` (dBm), `listener`, `raw` (the whole advertisement, hex), and one
+key per BTHome object decoded, named with its unit: `packet_id`,
+`battery_pct`, `temperature_c`, `humidity_pct`, `voltage_v`, `opening`,
+`battery_low`, `moisture`, `moving`, `firmware` (`"0.1.0"`). Objects the
+node did not send are absent. `unknown_object` names the first object id
+the listener could not decode; `trigger_based` is present when set.
+
+```json
+{"time": "2026-12-12T02:40:08.900+00:00", "address": "E6:F2:F5:CF:46:18",
+ "rssi": -35, "packet_id": 8, "temperature_c": 20.5, "voltage_v": 4.37,
+ "firmware": "0.1.0", "raw": "0201061016d2fc4000080202080c1211f2000100",
+ "listener": "neko-0"}
+```
+
+QoS 1 means a report can arrive twice; a subscriber treats the address
+and packet id as the identity of a report. While the broker is
+unreachable a listener queues up to 1000 reports in memory and sends them
+when it reconnects; they are lost if the listener itself restarts.
 
 ### Health monitoring
 - A Whisker that misses heartbeats is flagged.
