@@ -4,6 +4,10 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Transmit at +8 dBm instead of the default 0 dBm, for range: with a
+  node in another room the Neko listener heard it at -91 dBm median and
+  missed 1 report in 11. The cost in burst current is not measured yet.
+  Supported hardware: none yet. Tested on a bare module.
 - BTHome v2 encoder library (`firmware/lib/bthome`) with tests that run on
   a PC.
 - The application now broadcasts a report every 60 s as a short burst of

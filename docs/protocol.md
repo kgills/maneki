@@ -16,6 +16,7 @@ not accept connections and does not answer scan requests.
 |---|---|
 | Advertising type | Non-connectable, non-scannable, undirected |
 | PHY | 1M |
+| Transmit power | +8 dBm, the nRF52840's maximum |
 | Address | The node's static random identity address. It does not change, and it is how Neko tells nodes apart |
 | Payload format | [BTHome v2](https://bthome.io/format/), unencrypted |
 
