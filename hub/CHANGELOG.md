@@ -4,6 +4,13 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Run the listener as the `neko-listener` systemd service, installed and
+  upgraded with `hub/deploy/install.sh`: starts at boot, restarts 5 s
+  after a crash, runs unprivileged with only `CAP_NET_RAW`, and takes its
+  options from `/etc/default/neko-listener`.
+- On SIGTERM (how systemd stops a service) the listener now stops cleanly
+  like Ctrl-C: the scan is switched off and MQTT gets "offline". The
+  report count logged at a stop was always 0; it is now correct.
 - `neko-listen --mqtt-host HOST` publishes each report to an MQTT broker,
   with the listener's online/offline status and a last will; topics are in
   `docs/architecture.md`. Reports are queued while the broker is

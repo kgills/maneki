@@ -1,0 +1,36 @@
+[Unit]
+Description=Neko listener: Whisker BLE reports to MQTT
+Documentation=https://github.com/kgills/maneki/blob/develop/hub/README.md
+After=bluetooth.service mosquitto.service network-online.target
+Wants=network-online.target
+# Keep retrying: Bluetooth or the broker may come up after the listener.
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+EnvironmentFile=/etc/default/neko-listener
+ExecStart=/opt/neko/venv/bin/neko-listen $NEKO_LISTENER_ARGS
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+# Not root: a throwaway user with only the capability that raw Bluetooth
+# (HCI) sockets need.
+DynamicUser=yes
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+
+# The listener writes no files and needs only Bluetooth and the network.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_BLUETOOTH AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

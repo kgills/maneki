@@ -1,6 +1,10 @@
 import io
 import json
+import signal
 
+import pytest
+
+from neko import listener
 from neko.hci import Advertisement
 from neko.listener import Deduplicator, run
 
@@ -46,6 +50,20 @@ def test_run_publishes_each_report_once():
     run(iter(advs), Deduplicator(), io.StringIO(), publish=published.append)
     assert [r["packet_id"] for r in published] == [1, 2]
     assert published[0]["address"] == ADDRESS
+
+
+def test_run_counts_reports_when_stopped():
+    def scanner():
+        yield bthome_adv(1)
+        yield bthome_adv(2)
+        raise KeyboardInterrupt  # what Ctrl-C or SIGTERM looks like
+
+    assert run(scanner(), Deduplicator(), io.StringIO()) == 2
+
+
+def test_sigterm_handler_stops_like_ctrl_c():
+    with pytest.raises(KeyboardInterrupt):
+        listener._stop_on_sigterm(signal.SIGTERM, None)
 
 
 def test_run_skips_undecodable_bthome():
