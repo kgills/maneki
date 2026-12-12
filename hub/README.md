@@ -3,18 +3,26 @@
 The Maneki hub, in Python. See `docs/architecture.md` for the plan.
 
 Built so far: the **listener**, which scans for Whisker advertisements and
-prints each report once, as a JSON line. MQTT, storage, rules and the API
-are not built yet.
+reports each one once: printed as a JSON line, and published to MQTT.
+Storage, rules and the API are not built yet.
 
 ## Run on the Pi
 
-Needs Python 3.10 or later; no other packages. From a copy of this folder
-on the Pi:
+Needs Python 3.10 or later. Install the MQTT broker, then this package,
+from a copy of this folder on the Pi:
 
 ```
+sudo apt install mosquitto mosquitto-clients
 python3 -m venv .venv
 .venv/bin/pip install .
-sudo .venv/bin/neko-listen
+sudo .venv/bin/neko-listen --mqtt-host localhost
+```
+
+Without `--mqtt-host` the listener only prints. Watch what reaches the
+broker with:
+
+```
+mosquitto_sub -h localhost -v -t 'maneki/#'
 ```
 
 Each report is printed as it arrives:
@@ -31,6 +39,22 @@ advertisement.
 
 Options: `--duration SECONDS` to stop after a while, `--device N` for a
 controller other than `hci0`, `--dedupe-window SECONDS` (default 30).
+
+### MQTT
+
+Topics and the report format are in `docs/architecture.md` (MQTT topics).
+In short, each report goes to
+`maneki/listener/<listener>/whisker/<address>`, and
+`maneki/listener/<listener>/status` holds `online` or `offline`
+(retained; `offline` is also the last will).
+
+Options: `--mqtt-port` (default 1883), `--listener-id` (default: the
+hostname), `--topic-prefix` (default `maneki`).
+
+If the broker goes away the listener keeps scanning, queues reports (up to
+1000) and sends them when it reconnects. Mosquitto's default settings
+accept connections only from the same machine, which is enough while the
+listener and broker share a Pi.
 
 ### Bluetooth requirements
 
@@ -53,5 +77,6 @@ python3 -m venv .venv
 .venv/bin/pytest
 ```
 
-The decoding and parsing tests run on any platform; only the scanner
-itself needs Linux.
+The decoding, parsing and MQTT tests run on any platform with no broker
+(the MQTT client is replaced by a fake); only the scanner itself needs
+Linux.

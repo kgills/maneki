@@ -40,6 +40,14 @@ def test_run_prints_each_report_once():
     assert lines[0]["time"].endswith("+00:00")
 
 
+def test_run_publishes_each_report_once():
+    published = []
+    advs = [bthome_adv(1), bthome_adv(1), bthome_adv(2)]
+    run(iter(advs), Deduplicator(), io.StringIO(), publish=published.append)
+    assert [r["packet_id"] for r in published] == [1, 2]
+    assert published[0]["address"] == ADDRESS
+
+
 def test_run_skips_undecodable_bthome():
     encrypted = Advertisement(ADDRESS, True, -40, bytes.fromhex("0516d2fc410001"))
     out = io.StringIO()
