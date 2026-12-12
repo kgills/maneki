@@ -3,8 +3,8 @@
 BlueZ's D-Bus discovery filters repeated advertisements, which would hide
 all but the first report from each Whisker. Talking to the controller
 directly lets the listener turn that filtering off. The cost: it needs
-root (or CAP_NET_RAW and CAP_NET_ADMIN), and nothing else may be scanning
-on the same controller while it runs.
+root or the CAP_NET_RAW capability (the systemd service uses the latter),
+and nothing else may be scanning on the same controller while it runs.
 
 Parsing is separate from the socket so it can be tested on any platform.
 """

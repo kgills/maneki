@@ -1,0 +1,9 @@
+# Options for the neko-listener service (see: neko-listen --help).
+# Installed once as /etc/default/neko-listener; later installs keep your edits.
+# After changing it: sudo systemctl restart neko-listener
+
+# Main Neko, with the MQTT broker on this Pi.
+NEKO_LISTENER_ARGS="--mqtt-host localhost"
+
+# Satellite: publish to the broker on the main Neko instead.
+# NEKO_LISTENER_ARGS="--mqtt-host neko-0.local"

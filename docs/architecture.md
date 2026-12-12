@@ -92,8 +92,12 @@ the other main-Neko roles exist.
 - Python 3, one package (`hub/`) for both roles. Python was chosen for
   speed of development; the load is a few dozen reports a minute.
 - The listener scans through a raw HCI socket with the controller's
-  duplicate filtering off, so it runs as root. BlueZ's D-Bus scanning
-  reports only a node's first advertisement in a scan session.
+  duplicate filtering off, which needs the `CAP_NET_RAW` capability (or
+  root). BlueZ's D-Bus scanning reports only a node's first advertisement
+  in a scan session.
+- Each Neko runs the listener as the `neko-listener` systemd service
+  (`hub/deploy/`): started at boot, restarted after a crash, as an
+  unprivileged throwaway user with only `CAP_NET_RAW`.
 - The listener's one runtime dependency is `paho-mqtt`.
 - The broker is Mosquitto, from Debian. On its default settings it accepts
   connections only from the same machine; satellites will need it opened

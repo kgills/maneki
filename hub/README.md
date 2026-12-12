@@ -8,21 +8,43 @@ Storage, rules and the API are not built yet.
 
 ## Run on the Pi
 
-Needs Python 3.10 or later. Install the MQTT broker, then this package,
-from a copy of this folder on the Pi:
+Needs Python 3.10 or later and Bluetooth turned on (see below). On the
+main Neko, install the MQTT broker, then the listener as a service, from a
+copy of this folder on the Pi:
 
 ```
 sudo apt install mosquitto mosquitto-clients
-python3 -m venv .venv
-.venv/bin/pip install .
-sudo .venv/bin/neko-listen --mqtt-host localhost
+sudo deploy/install.sh
 ```
 
-Without `--mqtt-host` the listener only prints. Watch what reaches the
-broker with:
+`deploy/install.sh` installs the package into a venv in `/opt/neko`, the
+`neko-listener` systemd service, and its settings in
+`/etc/default/neko-listener` (only the first time; later runs keep your
+edits). It then enables and restarts the service, so it also upgrades: run
+it again from a newer copy.
+
+The service starts at boot, and systemd restarts it 5 s after any crash,
+indefinitely. It runs as a throwaway user (`DynamicUser`) with one
+capability, `CAP_NET_RAW`, which raw Bluetooth sockets need; not as root.
+
+```
+systemctl status neko-listener              # running?
+journalctl -u neko-listener -f              # its log, and every report
+sudo systemctl restart neko-listener        # after editing the settings
+```
+
+Watch what reaches the broker with:
 
 ```
 mosquitto_sub -h localhost -v -t 'maneki/#'
+```
+
+To run it by hand instead (stop the service first: only one scanner may
+use the controller), with or without `--mqtt-host`:
+
+```
+python3 -m venv .venv && .venv/bin/pip install .
+sudo .venv/bin/neko-listen --mqtt-host localhost
 ```
 
 Each report is printed as it arrives:
@@ -60,9 +82,10 @@ listener and broker share a Pi.
 
 - The controller must be on and unblocked:
   `sudo rfkill unblock bluetooth && bluetoothctl power on`. Raspberry Pi OS
-  can ship with Bluetooth blocked.
+  can ship with Bluetooth blocked. Both settings survive a reboot.
 - The listener talks to the controller through a raw HCI socket, so it
-  needs root. This is so it can turn off duplicate filtering; BlueZ's
+  needs root or `CAP_NET_RAW`. This is so it can turn off duplicate
+  filtering; BlueZ's
   normal scanning would hide every report after a node's first.
 - Nothing else may scan on the same controller while it runs (for example
   `bluetoothctl scan on`); the listener exits with an error if the

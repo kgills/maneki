@@ -6,7 +6,8 @@ drops the repeats, keyed on the node address and BTHome packet id. Each
 report is printed as a JSON line and, with --mqtt-host, published to the
 broker (see neko.mqtt).
 
-Run as root on the Pi:  sudo .venv/bin/neko-listen --mqtt-host localhost
+Normally run by the neko-listener systemd service (hub/deploy/). By hand,
+as root:  sudo .venv/bin/neko-listen --mqtt-host localhost
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import signal
 import socket
 import sys
 import time
@@ -73,33 +75,42 @@ def run(
 ) -> int:
     """Read advertisements from `scanner`; print, and publish, each report.
 
-    Returns the number of reports.
+    Returns the number of reports, also when stopped by Ctrl-C or SIGTERM.
     """
     reported = 0
     decode_errors: set[str] = set()
     end = None if duration_s is None else time.monotonic() + duration_s
-    for adv in scanner:
-        if end is not None and time.monotonic() > end:
-            break
-        try:
-            report = decode_advertisement(adv.data)
-        except DecodeError as e:
-            if adv.address not in decode_errors:
-                decode_errors.add(adv.address)
-                log.warning("%s: cannot decode BTHome data: %s", adv.address, e)
-            continue
-        if report is None:
-            continue
-        key = report.packet_id if report.packet_id is not None else adv.data
-        if not dedupe.is_new(adv.address, key, time.monotonic()):
-            continue
-        rec = record(adv, report, datetime.now(timezone.utc))
-        print(json.dumps(rec), file=out)
-        out.flush()
-        if publish is not None:
-            publish(rec)
-        reported += 1
+    try:
+        for adv in scanner:
+            if end is not None and time.monotonic() > end:
+                break
+            try:
+                report = decode_advertisement(adv.data)
+            except DecodeError as e:
+                if adv.address not in decode_errors:
+                    decode_errors.add(adv.address)
+                    log.warning("%s: cannot decode BTHome data: %s", adv.address, e)
+                continue
+            if report is None:
+                continue
+            key = report.packet_id if report.packet_id is not None else adv.data
+            if not dedupe.is_new(adv.address, key, time.monotonic()):
+                continue
+            rec = record(adv, report, datetime.now(timezone.utc))
+            print(json.dumps(rec), file=out)
+            out.flush()
+            if publish is not None:
+                publish(rec)
+            reported += 1
+    except KeyboardInterrupt:
+        pass  # Ctrl-C, or SIGTERM via _stop_on_sigterm: a normal stop
     return reported
+
+
+def _stop_on_sigterm(signum, frame):
+    # systemd stops services with SIGTERM. Turn it into the same clean exit
+    # as Ctrl-C, so the scan is switched off and MQTT says "offline".
+    raise KeyboardInterrupt
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -141,6 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    signal.signal(signal.SIGTERM, _stop_on_sigterm)
 
     publisher = None
     if args.mqtt_host:
