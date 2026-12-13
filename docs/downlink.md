@@ -76,7 +76,9 @@ The usual Zephyr route: MCUboot checks and swaps signed images, and MCUmgr
 receives them over the connection.
 
 - The image is about 90 KB today and will grow with connection support and
-  MCUmgr. At 5 to 20 KB/s a transfer takes seconds to about a minute.
+  MCUmgr. At the 3.5 to 6 KB/s measured on a weak link (see Prototype
+  results) 90 KB takes 15 to 26 s of radio time. Writing flash and
+  confirming blocks come on top and are not measured.
 - One minute with the radio busy at about 5 mA is under 0.1 mAh
   (estimate), so updates do not matter to battery life.
 - The node refuses an update when its battery is low.
@@ -230,7 +232,7 @@ listener stopped. Median signal -92 dBm, so this is a weak link.
 - The raw HCI socket is enough to open and close a connection. The
   kernel's Bluetooth stack also acted on it and sent a request of its own,
   which a real implementation must allow for.
-- Not measured: the charge of a slot burst, data rates, and other nodes'
+- Not measured: the charge of a slot burst, and other nodes'
   reports missed during a connection.
 
 ## Open questions
@@ -238,3 +240,26 @@ listener stopped. Median signal -92 dBm, so this is a weak link.
 - BlueZ or the raw HCI socket for connections.
 - How each node gets its key, and how Neko stores it.
 - Whether the slot should stay on when a node's battery is low.
+
+### Transfer rate
+
+2026-12-13, same module, place and Pi, 0 dBm, on USB power. In each slot
+`neko.slot_probe --transfer 20` sent data for 20 s, which the node's radio
+acknowledged and its Bluetooth stack dropped. Radio packets of up to 251
+bytes, 244 bytes of data in each, 1 Mbit/s (the Pi's controller has no
+2 Mbit/s mode). Three transfers per interval, in turn:
+
+| Connection interval | KB/s, each transfer | Mean | 90 KB takes |
+|---|---|---|---|
+| 15 ms | 4.6, 5.8, 6.0 | 5.5 | 16 s |
+| 30 ms | 4.5, 4.8, 4.4 | 4.6 | 20 s |
+| 50 ms | 3.9, 3.9, 3.5 | 3.7 | 24 s |
+
+- All 9 slots were heard and connected, and no connection was lost during
+  a transfer. Median signal -90 dBm; -86 to -99 dBm at the slots.
+- With 27-byte radio packets, in shorter transfers of 2 to 4 s: 4.8 and
+  4.6 KB/s at 15 ms, 1.5 KB/s at 50 ms.
+- The Linux kernel closes a connection after about 2 s when none of its own
+  sockets uses it. The tool holds a raw L2CAP socket open to prevent that.
+- Not measured: a strong link, +8 dBm, and a real update with MCUmgr, which
+  waits for replies and writes flash.
