@@ -3,28 +3,31 @@
 The Maneki hub, in Python. See `docs/architecture.md` for the plan.
 
 Built so far: the **listener**, which scans for Whisker advertisements and
-reports each one once: printed as a JSON line, and published to MQTT.
-Storage, rules and the API are not built yet.
+reports each one once: printed as a JSON line, and published to MQTT; and
+the **store**, which keeps the published reports in a database on the main
+Neko. Rules and the API are not built yet.
 
 ## Run on the Pi
 
 Needs Python 3.10 or later and Bluetooth turned on (see below). On the
-main Neko, install the MQTT broker, then the listener as a service, from a
-copy of this folder on the Pi:
+main Neko, install the MQTT broker, then the listener and the store as
+services, from a copy of this folder on the Pi:
 
 ```
 sudo apt install mosquitto mosquitto-clients
-sudo deploy/install.sh
+sudo deploy/install.sh --main
 ```
 
+A satellite needs only the listener: `sudo deploy/install.sh`.
+
 `deploy/install.sh` installs the package into a venv in `/opt/neko`, the
-`neko-listener` systemd service, and its settings in
-`/etc/default/neko-listener` (only the first time; later runs keep your
-edits). It then enables and restarts the service, so it also upgrades: run
+systemd services, and their settings in `/etc/default/neko-listener` and
+`/etc/default/neko-store` (only the first time; later runs keep your
+edits). It then enables and restarts the services, so it also upgrades: run
 it again from a newer copy.
 
-The service starts at boot, and systemd restarts it 5 s after any crash,
-indefinitely. It runs as a throwaway user (`DynamicUser`) with one
+The services start at boot, and systemd restarts them 5 s after any crash,
+indefinitely. The listener runs as a throwaway user (`DynamicUser`) with one
 capability, `CAP_NET_RAW`, which raw Bluetooth sockets need; not as root.
 
 ```
@@ -78,6 +81,38 @@ If the broker goes away the listener keeps scanning, queues reports (up to
 accept connections only from the same machine, which is enough while the
 listener and broker share a Pi.
 
+### Stored reports
+
+The `neko-store` service writes every report to the SQLite database
+`/var/lib/neko/neko.db`, as the system user `neko`. Reports are written in
+batches, after at most 5 minutes (`--flush-seconds`) or 20 reports, to
+spare the SD card, so the newest ones are not there yet. To look at them
+(`sudo apt install sqlite3` first):
+
+```
+sudo -u neko sqlite3 -box /var/lib/neko/neko.db "
+  SELECT datetime(time_ms / 1000, 'unixepoch', 'localtime') AS time,
+         address, packet_id, temperature_c, voltage_v, listener, rssi
+  FROM report JOIN reception ON report_id = report.id
+  ORDER BY time_ms DESC LIMIT 20"
+```
+
+| Table | One row per | Columns |
+|---|---|---|
+| `report` | Report a Whisker sent | `time_ms` (UTC, when it was heard), `address`, one column per BTHome object named as in MQTT, `raw` |
+| `reception` | Listener that heard it | `report_id`, `listener`, `rssi` |
+
+- If the store stops or crashes, the broker keeps its reports (Mosquitto:
+  up to 1000) and delivers them when it is back.
+- A power cut loses the reports not written yet, normally the last 5
+  minutes.
+- A report takes about 150 bytes. One node reporting every minute adds
+  about 80 MB a year. Nothing is deleted automatically.
+- The Pi has no clock battery. Until it has the time from the network after
+  a start, reports carry a wrong time, and are stored with it.
+- To copy the database while the store runs, use `.backup` in `sqlite3`,
+  not `cp`.
+
 ### Bluetooth requirements
 
 - The controller must be on and unblocked:
@@ -100,6 +135,6 @@ python3 -m venv .venv
 .venv/bin/pytest
 ```
 
-The decoding, parsing and MQTT tests run on any platform with no broker
+The decoding, parsing, MQTT and store tests run on any platform with no broker
 (the MQTT client is replaced by a fake); only the scanner itself needs
 Linux.

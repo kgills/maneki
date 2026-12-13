@@ -1,0 +1,36 @@
+[Unit]
+Description=Neko store: Whisker reports from MQTT to a database
+Documentation=https://github.com/kgills/maneki/blob/develop/hub/README.md
+After=mosquitto.service network-online.target
+Wants=network-online.target
+# Keep retrying: the broker keeps the reports meanwhile.
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+EnvironmentFile=/etc/default/neko-store
+ExecStart=/opt/neko/venv/bin/neko-store /var/lib/neko/neko.db $NEKO_STORE_ARGS
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+# Creates /var/lib/neko, the only place it may write.
+User=neko
+StateDirectory=neko
+StateDirectoryMode=0750
+UMask=0027
+
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
