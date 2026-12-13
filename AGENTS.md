@@ -22,6 +22,7 @@ not built yet; check what exists before assuming a feature is there.
 | `firmware/app/` | Whisker Zephyr application (`VERSION` holds the firmware version) |
 | `firmware/boards/` | Board definitions, one per carrier PCB revision |
 | `firmware/lib/` | Shared firmware code |
+| `firmware/scripts/` | `make_uf2.py`, which makes the file to flash |
 | `firmware/west.yml` | West manifest pinning the nRF Connect SDK |
 | `hardware/` | KiCad projects (`carrier/`, `probe/`), `lib/` KiCad library, and `enclosure/` (build123d Python model) |
 | `hub/` | Neko: Python package `neko` (`pyproject.toml`, `src/neko/`, `tests/`) |
@@ -51,7 +52,10 @@ west build -p -b promicro_nrf52840/nrf52840/uf2 maneki/firmware/app -d maneki/bu
 
 With `nrfutil`, prefix it with
 `nrfutil sdk-manager toolchain launch --ncs-version <installed version> --`.
-The flashable output is `app/zephyr/zephyr.uf2` in the build folder.
+Then run `maneki/firmware/scripts/make_uf2.py <build folder>`: it checks the
+images and writes `whisker.uf2`, the only file to flash. The flash layout is
+in `firmware/app/partitions.dtsi`; the module's UF2 bootloader at 0xF4000 is
+the way to recover a board, so nothing may write there.
 Build output goes under `build/`, which is ignored by git.
 
 If you change the SDK version in `firmware/west.yml`, change the toolchain
@@ -63,6 +67,7 @@ they differ.
 ```
 git ls-files 'firmware/*.c' 'firmware/*.h' | xargs clang-format --dry-run --Werror
 firmware/lib/bthome/tests/run.sh
+python3 -m unittest discover firmware/scripts/tests
 scripts/check-commit-format.sh origin/develop..HEAD
 ```
 

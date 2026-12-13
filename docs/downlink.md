@@ -97,6 +97,12 @@ is added after it.
 
 - The SDK's layout for this bootloader leaves 792 KB (0x26000 to 0xEC000)
   for code: enough for MCUboot and two slots of about 350 KB.
+- The flash layout is in `firmware/app/partitions.dtsi`. The UF2 bootloader
+  writes only below 0xAD000, so MCUboot and slot 0 sit below that. Slot 1
+  reaches above it and is filled by the application.
+- Flashing over USB also blanks MCUboot's update state in slot 0.
+  Otherwise an unconfirmed update could be rolled back over the image just
+  flashed. An update already waiting in slot 1 is not cleared.
 - Recovery needs USB and a double-tap on reset, not a debug probe.
 - Someone with USB access can still install anything. The signature
   protects the wireless route, not the physical one.

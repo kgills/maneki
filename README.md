@@ -39,8 +39,14 @@ west build -p -b promicro_nrf52840/nrf52840/uf2 maneki/firmware/app -d maneki/bu
 
 Run the build inside the nRF Connect SDK toolchain environment, for example
 `nrfutil sdk-manager toolchain launch --ncs-version <version> -- west build ...`.
-The output for drag-and-drop flashing is `app/zephyr/zephyr.uf2` in the
-build folder. CI builds the same target on every push to `develop`
+Then make the file for drag-and-drop flashing, `whisker.uf2` in the build
+folder. It holds MCUboot and the signed application:
+
+```
+maneki/firmware/scripts/make_uf2.py <build folder>
+```
+
+CI builds the same target on every push to `develop`
 (`.github/workflows/firmware.yml`).
 
 The normal build has no serial port, to keep the idle current low. For log
