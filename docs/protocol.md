@@ -103,6 +103,8 @@ with higher ids than the ones it understands are simply not seen.
 
 ## Not decided
 
+- A connectable slot every few reports, so that Neko can send updates and
+  settings to a node. Proposed in `downlink.md`.
 - Encryption. BTHome supports AES-CCM with a per-device key, at a cost of
   8 bytes per advertisement.
 - Whether alarms use the BTHome trigger-based flag.

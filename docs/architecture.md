@@ -200,6 +200,8 @@ when it reconnects; they are lost if the listener itself restarts.
 - Whisker board-level sleep current: measure before PCB layout
   (`power.md`).
 - Bootloader and wireless update method on the Pro Micro board.
+- Whether Whiskers accept connections, for updates and settings: proposed in
+  `downlink.md`, not agreed or built.
 - How many satellite listeners the house needs; to be found by walking a
   running Whisker around it.
 - Whether Wi-Fi is reliable enough for the main Neko, which every
