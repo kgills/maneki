@@ -76,6 +76,11 @@ jobs:
       - name: Make the flash file
         run: python3 maneki/firmware/scripts/make_uf2.py "build/$BUILD_NAME"
 
+      - name: Build with debug.conf
+        run: |
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/debug \
+            -- -DEXTRA_CONF_FILE=debug.conf
+
       - name: Upload build
         uses: actions/upload-artifact@v7
         with:

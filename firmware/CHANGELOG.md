@@ -4,6 +4,10 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- While USB power is present the module shows a USB serial port. Opening it
+  at 1200 baud and closing it restarts the module into its UF2 bootloader,
+  with no double-tap on reset. USB stays off on battery. Not in the debug
+  build.
 - MCUboot now starts the application, after the module's own UF2 bootloader.
   This prepares for wireless updates; there is no way to send one yet. The
   file to flash is now `whisker.uf2`. Images are signed with MCUboot's public
