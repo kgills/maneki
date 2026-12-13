@@ -4,6 +4,10 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- While USB power is present the module shows a USB serial port. Opening it
+  at 1200 baud and closing it restarts the module into its UF2 bootloader,
+  with no double-tap on reset. USB stays off on battery. Not in the debug
+  build.
 - BTHome v2 encoder library (`firmware/lib/bthome`) with tests that run on
   a PC.
 - The application now broadcasts a report every 60 s as a short burst of

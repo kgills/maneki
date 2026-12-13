@@ -73,6 +73,11 @@ jobs:
           echo "BUILD_NAME=$name" >> "$GITHUB_ENV"
           west build -p -b "${{ matrix.board }}" maneki/firmware/app -d "build/$name"
 
+      - name: Build with debug.conf
+        run: |
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/debug \
+            -- -DEXTRA_CONF_FILE=debug.conf
+
       - name: Upload build
         uses: actions/upload-artifact@v7
         with:

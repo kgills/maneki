@@ -226,3 +226,11 @@ not tried, because it is hard to undo:
 Revisit this if a debug probe is on hand, or if the 50 uA below 3.38 V
 turns out to matter.
 
+
+## Not measured yet: USB serial port while USB power is present
+
+The firmware now includes the USB stack and turns it on only when the chip
+detects USB power (`src/usb_window.c`). On battery the idle current should
+stay as above, but this has not been measured. Measure it from a cold boot
+on battery, and again after plugging USB in and unplugging it: the second
+case shows whether the stack releases the crystal and the USB peripheral.
