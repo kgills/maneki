@@ -208,3 +208,10 @@ def test_transfer_keeps_to_the_nodes_mtu():
     scanner = sp.SlotScanner()
     scanner._sock = FakeNode(mtu=23, packets=10)
     assert scanner.transfer(HANDLE, 5)["bytes"] == 10 * 20
+
+
+def test_l2cap_address_layout():
+    raw = sp.l2cap_address(NODE)
+    assert len(raw) == 14
+    assert raw[4:10] == bytes.fromhex("1846CFF5F2E6")
+    assert raw[12] == 2  # random LE address

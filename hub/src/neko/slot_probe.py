@@ -17,7 +17,10 @@ Nothing else may use the controller, so stop the listener first:
 from __future__ import annotations
 
 import argparse
+import contextlib
+import ctypes
 import json
+import os
 import signal
 import socket
 import struct
@@ -66,6 +69,7 @@ ATT_WRITE_COMMAND = 0x52
 NO_SUCH_ATTRIBUTE = 0xFFFF
 DEFAULT_MTU = 23
 WANTED_MTU = 247  # fills one 251-byte radio packet
+BDADDR_LE_RANDOM = 0x02
 
 REMOTE_USER_TERMINATED = 0x13
 
@@ -167,6 +171,34 @@ def att_packet(handle: int, att: bytes) -> bytes:
     l2cap = struct.pack("<HH", len(att), ATT_CID) + att
     # Flags 0: first packet of a message, as a host sends it on LE.
     return struct.pack("<BHH", HCI_ACLDATA_PKT, handle, len(l2cap)) + l2cap
+
+
+def l2cap_address(address: str) -> bytes:
+    """A Linux `struct sockaddr_l2` for a random LE address."""
+    peer = bytes.fromhex(address.replace(":", ""))[::-1]
+    family = struct.pack("=H", 31)  # AF_BLUETOOTH
+    return family + struct.pack("<H6sHBx", 0, peer, 0, BDADDR_LE_RANDOM)
+
+
+@contextlib.contextmanager
+def hold_connection(address: str):
+    """Keep the kernel from closing a connection that this tool opened.
+
+    The kernel ends a connection after 2 s if none of its own sockets uses
+    it. A raw L2CAP socket counts as a user and sends nothing itself.
+    Python before 3.14 cannot connect one to an LE address, hence ctypes.
+    """
+    with socket.socket(
+        socket.AF_BLUETOOTH, socket.SOCK_RAW, socket.BTPROTO_L2CAP
+    ) as sock:
+        timeout = struct.pack("@ll", 1, 0)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDTIMEO, timeout)
+        where = l2cap_address(address)
+        libc = ctypes.CDLL(None, use_errno=True)
+        if libc.connect(sock.fileno(), where, len(where)) != 0:
+            code = ctypes.get_errno()
+            raise HciError(f"cannot hold the connection: {os.strerror(code)}")
+        yield
 
 
 def create_connection_params(address: str, interval_ms: float | None = None) -> bytes:
@@ -366,7 +398,8 @@ class SlotScanner(Scanner):
             result["replied"] = True
             result["reply_ms"] = elapsed_ms()
             if seconds:
-                result["transfer"] = self.transfer(handle, seconds)
+                with hold_connection(address):
+                    result["transfer"] = self.transfer(handle, seconds)
                 if result["transfer"]["lost"]:
                     result["disconnect_reason"] = result["transfer"]["lost"]
                     return result
