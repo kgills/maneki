@@ -1,0 +1,164 @@
+# Proposal: a connection slot for Whisker
+
+Status: proposal. Nothing here is built, and every current and time below
+marked "estimate" comes from typical nRF52840 datasheet figures, not a
+measurement. `protocol.md` describes what the firmware does today: it only
+broadcasts.
+
+## Purpose
+
+Let Neko send something to a Whisker, about every five minutes, without
+spending much battery. Uses, in order of value:
+
+1. Wireless firmware updates.
+2. Settings, such as the report interval or an alarm threshold.
+3. Transmit power chosen per node.
+
+## Proposal in short
+
+Every fourth report is sent as a *connectable* advertisement. After each
+packet of such a report the Whisker's radio listens for a fraction of a
+millisecond, as Bluetooth LE requires. If Neko has something for that node
+it connects then. If not, it does nothing and the node goes back to sleep.
+
+| Property | Today | Proposed |
+|---|---|---|
+| Reports 1, 2 and 3 of 4 | Non-connectable (`ADV_NONCONN_IND`) | Unchanged |
+| Every 4th report (packet id divisible by 4) | Same as the others | Connectable (`ADV_IND`), same payload |
+| Time between slots | - | About 4 minutes (4 x 61.5 s) |
+| Slot length | - | The normal 1.5 s burst |
+
+Every fourth, not every fifth: the packet id wraps from 255 to 0, and 256
+divides evenly by 4, so the slots stay evenly spaced across the wrap.
+
+The payload does not change, so listeners keep decoding slot reports as
+ordinary ones. A connectable advertisement also answers scan requests;
+the scan response is empty.
+
+## Alternative considered: the Whisker scans
+
+The Whisker could instead turn its receiver on every five minutes and
+listen for a command broadcast by Neko.
+
+| | Connectable slot | Whisker scans for 150 ms |
+|---|---|---|
+| Extra average current (estimate) | 0.2 to 0.3 uA | 3 uA |
+| Neko must transmit | Only when it has work | All the time, to be caught in the window |
+| Carries a firmware update | Yes, over the connection | No, it needs a connection as well |
+
+For scale, the modified module averages about 7.6 uA (`power.md`).
+
+Estimates: a slot is about 12 advertising events on 3 channels, each with
+0.2 to 0.3 ms of listening at 6 mA, every 246 s. Scanning is 150 ms at
+6 mA every 300 s.
+
+## Sequence
+
+1. Something on the main Neko queues work for a node.
+2. The main Neko picks the listener that hears the node best and sends it
+   the request over MQTT.
+3. That listener waits for the node's next slot and connects. The slot is
+   recognisable by its advertising type and predictable from the packet
+   id, so the listener can be ready beforehand.
+4. Both sides authenticate (see Security), transfer, and disconnect.
+5. The listener reports the result over MQTT. If the slot was missed it
+   tries the next one.
+
+The Whisker ends a connection that has been idle for a few seconds, and
+limits the total length of any connection, so that a fault on Neko's side
+cannot drain the battery.
+
+## Uses
+
+### Firmware updates
+
+The usual Zephyr route: MCUboot checks and swaps signed images, and MCUmgr
+receives them over the connection.
+
+- The image is about 90 KB today and will grow with connection support and
+  MCUmgr. At 5 to 20 KB/s a transfer takes seconds to about a minute.
+- One minute with the radio busy at about 5 mA is under 0.1 mAh
+  (estimate), so updates do not matter to battery life.
+- The node refuses an update when its battery is low.
+- A new image must confirm itself after it starts, for example by sending
+  reports and accepting a connection. Otherwise MCUboot goes back to the
+  old one.
+
+The modules ship with the Adafruit UF2 bootloader. Whether MCUboot
+replaces it or runs after it is undecided. Replacing it loses
+drag-and-drop flashing, and a mistake may need a debug probe to recover.
+
+### Transmit power
+
+Neko already measures each node's signal strength and counts missing
+packet ids, so it has the feedback that power control needs. The node does
+not need an acknowledgement for each report. Neko would lower the power of
+a node that is heard strongly, with these rules on the node:
+
+- Start at full power after every reset.
+- A lower setting expires after a day unless Neko renews it. A node that
+  can no longer be heard therefore returns to full power by itself.
+- Alarms are always sent at full power.
+
+The saving is limited. At 0 dBm the radio accounts for about 4 uA of the
+average; the cost at +8 dBm has not been measured. Do this last, and only
+if that measurement shows it is worthwhile.
+
+Scan requests were considered as an acknowledgement and rejected. Any
+phone scanning nearby sends them too, and the listener scans passively.
+
+## Security
+
+Today nobody can send anything to a Whisker. A connectable node can be
+connected to by any Bluetooth device in range, so before this ships:
+
+- Firmware images are signed, and the node accepts only those signed with
+  our key.
+- Settings and update commands need an authenticated, encrypted
+  connection, using a key per node set when the node is first flashed or
+  paired.
+- A connection that does not authenticate within a few seconds is dropped,
+  and repeated failures close the slots for a while. Someone nearby could
+  otherwise drain the battery by connecting repeatedly.
+
+## Effect on Neko
+
+- The listener owns the Bluetooth controller through a raw HCI socket and
+  scans passively. Connecting means handing the controller to BlueZ, or
+  adding connection support to the listener. Undecided.
+- The listener may miss reports from other nodes while it is connected.
+  Alarms repeat for minutes, so a short connection should not lose one;
+  long transfers need checking against this.
+- New MQTT topics are needed for requests and results.
+
+## Effect on the planned heartbeat
+
+`architecture.md` plans routine reports about hourly instead of every
+minute. One slot in four would then come every four hours. When that
+change is made, choose between making every heartbeat a slot (up to an hour
+of delay) and sending extra slots between heartbeats. An extra slot costs
+a whole burst, 0.24 mC at 0 dBm, or about 0.8 uA averaged at one every
+five minutes.
+
+## Steps
+
+1. Agree on this proposal.
+2. Prototype the connectable slot alone, with no services behind it.
+   Measure the burst charge against a normal burst, as in `power.md`.
+3. Connect from the Pi and measure how often a slot is caught, near and at
+   the edge of range.
+4. Decide the bootloader arrangement and prove an update, including a
+   deliberately broken image that must roll back.
+5. Add authentication and settings. No node in use gets connectable
+   firmware before this step.
+6. Reconsider transmit power control.
+
+`protocol.md` changes in the same pull request as the firmware that first
+sends slots for real use.
+
+## Open questions
+
+- MCUboot in place of the UF2 bootloader, or after it.
+- BlueZ or the raw HCI socket for connections.
+- How each node gets its key, and how Neko stores it.
+- Whether the slot should stay on when a node's battery is low.
