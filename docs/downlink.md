@@ -76,9 +76,9 @@ The usual Zephyr route: MCUboot checks and swaps signed images, and MCUmgr
 receives them over the connection.
 
 - The image is about 90 KB today and will grow with connection support and
-  MCUmgr. At the 3.5 to 6 KB/s measured on a weak link (see Prototype
-  results) 90 KB takes 15 to 26 s of radio time. Writing flash and
-  confirming blocks come on top and are not measured.
+  MCUmgr. At a 15 ms connection interval 90 KB takes about 12 s of radio
+  time on a strong link and 16 s on a weak one (see Prototype results).
+  Writing flash and confirming blocks come on top and are not measured.
 - One minute with the radio busy at about 5 mA is under 0.1 mAh
   (estimate), so updates do not matter to battery life.
 - The node refuses an update when its battery is low.
@@ -261,5 +261,20 @@ bytes, 244 bytes of data in each, 1 Mbit/s (the Pi's controller has no
   4.6 KB/s at 15 ms, 1.5 KB/s at 50 ms.
 - The Linux kernel closes a connection after about 2 s when none of its own
   sockets uses it. The tool holds a raw L2CAP socket open to prevent that.
-- Not measured: a strong link, +8 dBm, and a real update with MCUmgr, which
-  waits for replies and writes flash.
+- Not measured: +8 dBm, and a real update with MCUmgr, which waits for
+  replies and writes flash.
+
+The same test with the module in the same room as the Pi, median signal
+-72 dBm:
+
+| Connection interval | KB/s, each transfer | Mean | 90 KB takes |
+|---|---|---|---|
+| 15 ms | 7.6, 7.6, 7.7 | 7.6 | 12 s |
+| 30 ms | 5.5, 5.6, 5.6 | 5.6 | 16 s |
+| 50 ms | 4.8, 4.9, 4.8 | 4.8 | 19 s |
+
+- All 36 reports and all 9 slots were heard, and every slot connected.
+- The rate barely changed while the signal varied from -67 to -81 dBm, so
+  the signal is not the limit here. At 50 ms it equals one 251-byte packet
+  per connection event; at 15 ms, one in about every two events. That
+  suggests the Pi's controller sets the limit, which is not confirmed.
