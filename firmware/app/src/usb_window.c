@@ -9,7 +9,6 @@
 #include <zephyr/usb/usbd.h>
 
 #include <hal/nrf_power.h>
-#include <nrfx_power.h>
 
 LOG_MODULE_REGISTER(usb_window, LOG_LEVEL_INF);
 
@@ -32,6 +31,15 @@ LOG_MODULE_REGISTER(usb_window, LOG_LEVEL_INF);
  * application again.
  */
 #define BOOTLOADER_MAGIC_UF2 0x57
+
+/* Same register: start the application at once, with no bootloader wait. */
+#define BOOTLOADER_MAGIC_SKIP 0x6d
+
+/*
+ * Kept in GPREGRET2, which survives a software reset, so that
+ * usb_window_reset_once() resets only once. The value is arbitrary.
+ */
+#define ALREADY_RESET_MAGIC 0xb7
 
 /* Lets the computer finish closing the port before the module disappears. */
 #define BOOTLOADER_DELAY K_MSEC(100)
@@ -94,43 +102,26 @@ static void on_usb_message(struct usbd_context *const ctx, const struct usbd_msg
 	}
 }
 
-/*
- * The chip signals the arrival of USB power once. After flashing, the
- * bootloader has already taken those events and starts the application
- * without a reset, so the USB driver would wait for them forever.
- */
-static bool power_events_missed(void)
+void usb_window_reset_once(void)
 {
-	return nrf_power_usbregstatus_outrdy_get(NRF_POWER) &&
-	       !nrf_power_event_check(NRF_POWER, NRF_POWER_EVENT_USBPWRRDY);
-}
-
-/* Does what the driver and on_usb_message() do when the events arrive. */
-static int start_without_events(void)
-{
-	nrfx_power_usb_event_handler_t driver_handler = nrfx_power_usb_handler_get();
-	unsigned int key;
-	int err;
-
-	if (driver_handler == NULL) {
-		return -ENODEV;
+	if (NRF_POWER->GPREGRET2 == ALREADY_RESET_MAGIC) {
+		NRF_POWER->GPREGRET2 = 0;
+		return;
+	}
+	if (!nrf_power_usbregstatus_vbusdet_get(NRF_POWER)) {
+		return;
 	}
 
-	err = usbd_enable(&whisker_usbd);
-	if (err) {
-		return err;
+	NRF_POWER->GPREGRET2 = ALREADY_RESET_MAGIC;
+	if (NRF_POWER->GPREGRET2 != ALREADY_RESET_MAGIC) {
+		return;
 	}
-
-	key = irq_lock();
-	driver_handler(NRFX_POWER_USB_EVT_READY);
-	irq_unlock(key);
-
-	return 0;
+	NRF_POWER->GPREGRET = BOOTLOADER_MAGIC_SKIP;
+	sys_reboot(SYS_REBOOT_WARM);
 }
 
 int usb_window_init(void)
 {
-	bool missed = power_events_missed();
 	int err;
 
 	err = usbd_add_descriptor(&whisker_usbd, &whisker_lang);
@@ -141,10 +132,6 @@ int usb_window_init(void)
 	err = err ?: usbd_register_all_classes(&whisker_usbd, USBD_SPEED_FS, 1, NULL);
 	err = err ?: usbd_msg_register_cb(&whisker_usbd, on_usb_message);
 
-	err = err ?: usbd_init(&whisker_usbd);
-	if (err || !missed) {
-		return err;
-	}
-
-	return start_without_events();
+	/* The stack then reports USB power, also if it is already present. */
+	return err ?: usbd_init(&whisker_usbd);
 }
