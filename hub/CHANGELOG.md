@@ -5,7 +5,8 @@ Newest first. One section per release tag.
 ## Unreleased
 
 - `neko.slot_probe`: prototype tool that measures how often a Pi can connect
-  to a Whisker in its connection slot (`docs/downlink.md`).
+  to a Whisker in its connection slot, and with `--transfer` how fast it can
+  send data (`docs/downlink.md`).
 - Reports heard after a start, before the Pi has the time from the network,
   no longer keep a wrong time: each report now also carries `clock_synced`,
   `boot_id` and `uptime_s`, and the store corrects the early ones once the

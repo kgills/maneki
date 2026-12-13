@@ -123,3 +123,88 @@ def test_tally_across_the_wrap():
     tally.report(1, -90)
     assert tally.summary()["reports_sent"] == 4
     assert tally.summary()["slots_sent"] == 1  # 0
+
+
+def completed(count, handle=HANDLE):
+    return bytes([0x04, 0x13, 5, 1]) + struct.pack("<HH", handle, count)
+
+
+def test_completed_packets_counts_only_our_connection():
+    two = bytes([0x04, 0x13, 9, 2]) + struct.pack("<HHHH", HANDLE, 3, 0x0041, 5)
+    assert sp.parse_completed(two, HANDLE) == 3
+    assert sp.parse_completed(completed(2), 0x0041) == 0
+    assert sp.parse_completed(two[:8], HANDLE) == 0
+    assert sp.parse_completed(connected(), HANDLE) == 0
+
+
+def test_mtu_response():
+    answer = sp.att_packet(HANDLE, b"\x03\xf7\x00")
+    assert sp.parse_mtu_response(answer) == (HANDLE, 247)
+    request = sp.att_packet(HANDLE, b"\x02\xf7\x00")
+    assert sp.parse_mtu_response(request) is None
+
+
+def test_full_write_fills_one_radio_packet():
+    packet = sp.att_packet(HANDLE, bytes(sp.WANTED_MTU))
+    assert len(packet) - 5 == 251
+    assert struct.unpack_from("<BHHHH", packet) == (2, HANDLE, 251, 247, 4)
+
+
+def test_connection_interval_is_in_units_of_1_25_ms():
+    params = sp.create_connection_params(NODE, 15)
+    assert struct.unpack_from("<HH", params, 13) == (12, 12)
+
+
+class FakeNode:
+    """Acknowledges data packets, then closes the connection."""
+
+    def __init__(self, mtu, packets):
+        self.mtu = mtu
+        self.left = packets
+        self.writes = []
+        self.queue = []
+
+    def settimeout(self, timeout):
+        pass
+
+    def send(self, packet):
+        if packet[0] == 0x01:
+            opcode = struct.unpack_from("<H", packet, 1)[0]
+            if opcode == 0x2002:
+                reply = struct.pack("<BHBHB", 1, opcode, 0, 251, 3)
+                self.queue.append(bytes([0x04, 0x0E, len(reply)]) + reply)
+            elif opcode == 0x2022:
+                body = struct.pack("<HHHHH", HANDLE, 251, 2120, 251, 2120)
+                self.queue.append(le_event(0x07, body))
+        elif packet[9] == 0x02:
+            answer = struct.pack("<BH", 0x03, self.mtu)
+            self.queue.append(sp.att_packet(HANDLE, answer))
+        else:
+            self.writes.append(packet)
+            if self.left:
+                self.left -= 1
+                self.queue.append(completed(1))
+                if not self.left:
+                    self.queue.append(disconnected(reason=0x13))
+
+    def recv(self, size):
+        if not self.queue:
+            raise TimeoutError
+        return self.queue.pop(0)
+
+
+def test_transfer_counts_acknowledged_bytes_only():
+    scanner = sp.SlotScanner()
+    scanner._sock = node = FakeNode(mtu=247, packets=10)
+    result = scanner.transfer(HANDLE, 5)
+    assert result["radio_payload"] == 251 and result["mtu"] == 247
+    assert result["buffers"] == 3
+    assert result["bytes"] == 10 * 244
+    assert len(node.writes) > 10  # some were still on their way
+    assert result["lost"] == "0x13"
+
+
+def test_transfer_keeps_to_the_nodes_mtu():
+    scanner = sp.SlotScanner()
+    scanner._sock = FakeNode(mtu=23, packets=10)
+    assert scanner.transfer(HANDLE, 5)["bytes"] == 10 * 20
