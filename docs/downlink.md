@@ -209,6 +209,30 @@ five minutes.
 `protocol.md` changes in the same pull request as the firmware that first
 sends slots for real use.
 
+## Prototype results
+
+2026-12-13, steps 2 and 3. Firmware built with `slot.conf` on one bare
+module at 0 dBm, on USB power. A Raspberry Pi Zero 2 W ran
+`neko.slot_probe` for an hour from the raw HCI socket, with the normal
+listener stopped. Median signal -92 dBm, so this is a weak link.
+
+| | Count |
+|---|---|
+| Reports sent / heard | 58 / 56 |
+| Slots sent / heard | 14 / 13 |
+| Connected, of the slots heard | 13 |
+| Node answered, of the connections | 13 |
+
+- Connecting took 0.1 to 0.2 s after the first packet heard. The answer to
+  one request arrived 0.4 to 1.5 s after the attempt started.
+- In a one-minute trial before this run, the only attempt, at the first
+  report after a reset, timed out. Cause not found.
+- The raw HCI socket is enough to open and close a connection. The
+  kernel's Bluetooth stack also acted on it and sent a request of its own,
+  which a real implementation must allow for.
+- Not measured: the charge of a slot burst, data rates, and other nodes'
+  reports missed during a connection.
+
 ## Open questions
 
 - BlueZ or the raw HCI socket for connections.
