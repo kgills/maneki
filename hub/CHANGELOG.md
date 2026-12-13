@@ -4,6 +4,8 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `neko.slot_probe`: prototype tool that measures how often a Pi can connect
+  to a Whisker in its connection slot (`docs/downlink.md`).
 - Run the listener as the `neko-listener` systemd service, installed and
   upgraded with `hub/deploy/install.sh`: starts at boot, restarts 5 s
   after a crash, runs unprivileged with only `CAP_NET_RAW`, and takes its
