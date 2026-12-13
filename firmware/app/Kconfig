@@ -11,4 +11,13 @@ config WHISKER_USB_WINDOW
 	  bootloader. The debug build has its own USB serial port, set up by
 	  the SDK, and cannot use this.
 
+config WHISKER_CONNECT_SLOT
+	bool "Accept a connection on every fourth report (prototype)"
+	depends on BT_PERIPHERAL
+	help
+	  Send every fourth report as a connectable advertisement, so that
+	  Neko can connect. See docs/downlink.md. Nothing protects the
+	  connection yet: any Bluetooth device in range can connect. For
+	  measurements only, not for a node in use.
+
 source "Kconfig.zephyr"
