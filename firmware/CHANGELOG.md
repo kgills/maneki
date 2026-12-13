@@ -4,6 +4,9 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Prototype, off by default: with `slot.conf` every fourth report accepts a
+  connection, to measure how well Neko can connect. Connections are not
+  protected, so it is not for nodes in use.
 - BTHome v2 encoder library (`firmware/lib/bthome`) with tests that run on
   a PC.
 - The application now broadcasts a report every 60 s as a short burst of

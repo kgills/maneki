@@ -8,4 +8,5 @@ target_sources(app PRIVATE
   src/readings.c
   ../lib/bthome/bthome.c
 )
+target_sources_ifdef(CONFIG_WHISKER_CONNECT_SLOT app PRIVATE src/slot.c)
 target_include_directories(app PRIVATE ../lib/bthome)
