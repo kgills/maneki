@@ -9,4 +9,12 @@ config WHISKER_CONNECT_SLOT
 	  connection yet: any Bluetooth device in range can connect. For
 	  measurements only, not for a node in use.
 
+config WHISKER_CONNECT_LIMIT_S
+	int "Longest connection, in seconds"
+	depends on WHISKER_CONNECT_SLOT
+	default 5
+	help
+	  The node closes a connection after this time, so that a fault on
+	  Neko's side cannot drain the battery.
+
 source "Kconfig.zephyr"

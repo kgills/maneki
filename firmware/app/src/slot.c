@@ -13,7 +13,7 @@
 LOG_MODULE_REGISTER(slot, LOG_LEVEL_INF);
 
 /* Neko disconnects sooner; this protects the battery when it does not. */
-#define CONNECTION_LIMIT K_SECONDS(5)
+#define CONNECTION_LIMIT K_SECONDS(CONFIG_WHISKER_CONNECT_LIMIT_S)
 
 static void end_connection(struct bt_conn *conn, void *data)
 {
