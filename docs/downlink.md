@@ -84,9 +84,38 @@ receives them over the connection.
   reports and accepting a connection. Otherwise MCUboot goes back to the
   old one.
 
-The modules ship with the Adafruit UF2 bootloader. Whether MCUboot
-replaces it or runs after it is undecided. Replacing it loses
-drag-and-drop flashing, and a mistake may need a debug probe to recover.
+#### Boot stages
+
+Decided: the modules' Adafruit UF2 bootloader stays as it is, and MCUboot
+is added after it.
+
+| Stage | Job |
+|---|---|
+| Adafruit UF2 bootloader (unchanged) | Drag-and-drop flashing over USB; recovery when a later stage is broken |
+| MCUboot (added) | Checks the image signature, swaps in a new image, goes back to the old one if it does not confirm itself |
+| Whisker application | Reports; receives a new image over the connection into the second slot |
+
+- The SDK's layout for this bootloader leaves 792 KB (0x26000 to 0xEC000)
+  for code: enough for MCUboot and two slots of about 350 KB.
+- Recovery needs USB and a double-tap on reset, not a debug probe.
+- Someone with USB access can still install anything. The signature
+  protects the wireless route, not the physical one.
+- Not verified: that MCUboot runs correctly when started by this
+  bootloader at 0x26000.
+
+The bootloader has a wireless update mode of its own. From its source
+(version 0.6.0, the one on the test module) it is not suitable: it checks
+only a CRC, has no signature or authentication, and erases the application
+before receiving the new one, so an interrupted transfer leaves the node
+dead until it is reflashed over USB.
+
+#### USB
+
+Separately from all of this, the application can show a USB serial port
+while USB power is present, and restart into the UF2 bootloader when the
+computer asks (the usual "open at 1200 baud" signal). That removes the
+double-tap. USB must be completely off on battery: an always-on USB
+console held the idle current near 2 mA (`power.md`).
 
 ### Transmit power
 
@@ -147,8 +176,8 @@ five minutes.
    Measure the burst charge against a normal burst, as in `power.md`.
 3. Connect from the Pi and measure how often a slot is caught, near and at
    the edge of range.
-4. Decide the bootloader arrangement and prove an update, including a
-   deliberately broken image that must roll back.
+4. Start MCUboot from the UF2 bootloader, then prove an update, including
+   a deliberately broken image that must roll back.
 5. Add authentication and settings. No node in use gets connectable
    firmware before this step.
 6. Reconsider transmit power control.
@@ -158,7 +187,6 @@ sends slots for real use.
 
 ## Open questions
 
-- MCUboot in place of the UF2 bootloader, or after it.
 - BlueZ or the raw HCI socket for connections.
 - How each node gets its key, and how Neko stores it.
 - Whether the slot should stay on when a node's battery is low.
