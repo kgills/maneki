@@ -118,9 +118,14 @@ is added after it.
   | One bit changed | Refused; the old image keeps running |
   | Intact, but signed with another key | Refused; the old image keeps running |
   | USB flash while an update is unconfirmed | The flashed image runs and stays |
+  | USB power pulled by hand during a swap, three times | The new image runs each time once power returns |
 
-  A swap took a few seconds. Not tested: losing power during a swap,
-  receiving an image over the air, and the idle current with MCUboot.
+  A swap took a few seconds. In the power tests the cut came after the
+  update was requested and before the swap was complete: had the new image
+  already been marked as tried, it would have been rolled back. How far
+  each swap had got is not known. Not tested: losing power during a
+  rollback, receiving an image over the air, and the idle current with
+  MCUboot.
 
 The bootloader has a wireless update mode of its own. From its source
 (version 0.6.0, the one on the test module) it is not suitable: it checks
