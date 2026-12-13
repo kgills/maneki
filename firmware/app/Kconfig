@@ -17,4 +17,15 @@ config WHISKER_CONNECT_LIMIT_S
 	  The node closes a connection after this time, so that a fault on
 	  Neko's side cannot drain the battery.
 
+config WHISKER_USB_WINDOW
+	bool "USB serial port while USB power is present"
+	default y
+	depends on USBD_CDC_ACM_CLASS
+	depends on !BOARD_SERIAL_BACKEND_CDC_ACM
+	help
+	  Show a USB serial port while USB power is present. Opening it at
+	  1200 baud and closing it restarts the module into its UF2
+	  bootloader. The debug build has its own USB serial port, set up by
+	  the SDK, and cannot use this.
+
 source "Kconfig.zephyr"
