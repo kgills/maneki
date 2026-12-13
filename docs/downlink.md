@@ -106,8 +106,21 @@ is added after it.
 - Recovery needs USB and a double-tap on reset, not a debug probe.
 - Someone with USB access can still install anything. The signature
   protects the wireless route, not the physical one.
-- Not verified: that MCUboot runs correctly when started by this
-  bootloader at 0x26000.
+- Tested on 2026-12-13 on one bare module, with both images loaded over
+  USB and the first one asking for the swap:
+
+  | Case | Result |
+  |---|---|
+  | Start after flashing, and after a reset | Application runs |
+  | Double-tap on reset | UF2 bootloader opens |
+  | Update that does not confirm itself | Runs once; the old image returns at the next reset |
+  | Update that confirms itself | Stays after a reset |
+  | One bit changed | Refused; the old image keeps running |
+  | Intact, but signed with another key | Refused; the old image keeps running |
+  | USB flash while an update is unconfirmed | The flashed image runs and stays |
+
+  A swap took a few seconds. Not tested: losing power during a swap,
+  receiving an image over the air, and the idle current with MCUboot.
 
 The bootloader has a wireless update mode of its own. From its source
 (version 0.6.0, the one on the test module) it is not suitable: it checks
