@@ -134,6 +134,10 @@ int main(void)
 	uint16_t supply;
 	int err;
 
+	if (IS_ENABLED(CONFIG_WHISKER_USB_WINDOW)) {
+		usb_window_reset_once();
+	}
+
 	LOG_INF("Whisker %s", APP_VERSION_STRING);
 
 	err = gpio_pin_configure_dt(&vcc_enable, GPIO_OUTPUT_INACTIVE);

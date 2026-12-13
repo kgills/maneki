@@ -2,6 +2,15 @@
 #define WHISKER_USB_WINDOW_H_
 
 /*
+ * Reset the chip once if USB power is present. Call first in main().
+ *
+ * After flashing, the UF2 bootloader starts the application without a chip
+ * reset. USB then does not start (seen with bootloader 0.6.0; exact cause
+ * not known), while it does after a reset.
+ */
+void usb_window_reset_once(void);
+
+/*
  * Show a USB serial port for as long as USB power is present. A computer
  * that opens the port at 1200 baud and closes it restarts the module into
  * its UF2 bootloader. On battery the USB peripheral stays off.
