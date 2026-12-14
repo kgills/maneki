@@ -9,6 +9,10 @@ Nothing is confirmed to the broker before it is on disk. If the store stops
 or crashes, the broker keeps the reports and delivers them again, so a
 report can arrive twice; the second copy changes nothing.
 
+A listener that started recently may not know the time yet (neko.clock).
+Its reports are stored at once and listed in `uncertain_time`. The first
+report it sends after its clock is set gives their true times.
+
 Normally run by the neko-store systemd service (hub/deploy/).
 """
 
@@ -49,9 +53,8 @@ MAX_BATCH = 20
 # by several listeners. Packet ids come back only after hours.
 SAME_REPORT_MS = 30_000
 
-SCHEMA_VERSION = 1
-
-# One column per decoded BTHome object, named as in the MQTT report.
+# One column per decoded BTHome object, named as in the MQTT report. A new one
+# also needs an entry in MIGRATIONS.
 VALUE_COLUMNS = {
     "packet_id": "INTEGER",
     "battery_pct": "INTEGER",
@@ -65,12 +68,24 @@ VALUE_COLUMNS = {
     "firmware": "TEXT",
 }
 
-SCHEMA = f"""
+# Each entry takes a database from that version to the next. Never change one
+# that has been used; add another.
+MIGRATIONS = [
+    """
 CREATE TABLE report (
     id INTEGER PRIMARY KEY,
     time_ms INTEGER NOT NULL,  -- UTC, milliseconds since 1970
     address TEXT NOT NULL,
-    {", ".join(f"{name} {kind}" for name, kind in VALUE_COLUMNS.items())},
+    packet_id INTEGER,
+    battery_pct INTEGER,
+    temperature_c REAL,
+    humidity_pct REAL,
+    voltage_v REAL,
+    opening INTEGER,
+    battery_low INTEGER,
+    moisture INTEGER,
+    moving INTEGER,
+    firmware TEXT,
     raw BLOB NOT NULL  -- the whole advertisement
 );
 CREATE INDEX report_by_node ON report (address, time_ms);
@@ -80,8 +95,20 @@ CREATE TABLE reception (
     rssi INTEGER,
     PRIMARY KEY (report_id, listener)
 ) WITHOUT ROWID;
-PRAGMA user_version = {SCHEMA_VERSION};
-"""
+""",
+    """
+-- Reports whose time_ms came from a clock that was not set yet.
+CREATE TABLE uncertain_time (
+    report_id INTEGER PRIMARY KEY REFERENCES report (id),
+    listener TEXT NOT NULL,
+    boot_id TEXT NOT NULL,
+    uptime_ms INTEGER NOT NULL  -- of the listener, when it heard the report
+);
+CREATE UNIQUE INDEX uncertain_by_boot
+    ON uncertain_time (listener, boot_id, uptime_ms);
+""",
+]
+SCHEMA_VERSION = len(MIGRATIONS)
 
 
 class BadReport(ValueError):
@@ -98,6 +125,9 @@ class Reception:
     rssi: int | None
     raw: bytes
     values: dict[str, int | float | str]
+    clock_synced: bool = True
+    boot_id: str | None = None
+    uptime_ms: int | None = None
 
 
 def parse_message(topic: str, payload: bytes) -> Reception:
@@ -121,6 +151,17 @@ def parse_message(topic: str, payload: bytes) -> Reception:
                 raise ValueError(f"{name} has the wrong type")
             if isinstance(value, int) and abs(value) >= 2**63:
                 raise ValueError(f"{name} is too large for the database")
+        # Listeners before this was added send none of the three.
+        synced = record.get("clock_synced", True)
+        boot_id = record.get("boot_id")
+        uptime = record.get("uptime_s")
+        if not isinstance(synced, bool):
+            raise ValueError("clock_synced is not true or false")
+        if boot_id is None or uptime is None:
+            if not synced:
+                raise ValueError("clock not synced, and no boot_id or uptime_s")
+        elif not isinstance(boot_id, str) or not 0 <= uptime < 1e10:
+            raise ValueError("bad boot_id or uptime_s")
     except (KeyError, TypeError, ValueError, AttributeError, RecursionError) as e:
         raise BadReport(f"{type(e).__name__}: {e}") from e
     return Reception(
@@ -130,6 +171,9 @@ def parse_message(topic: str, payload: bytes) -> Reception:
         rssi=rssi,
         raw=raw,
         values=values,
+        clock_synced=synced,
+        boot_id=boot_id,
+        uptime_ms=None if uptime is None else round(uptime * 1000),
     )
 
 
@@ -150,8 +194,10 @@ class Store:
         self._db.execute("PRAGMA journal_mode = WAL")
         self._db.execute("PRAGMA synchronous = FULL")
         self._db.execute("PRAGMA foreign_keys = ON")
-        if version == 0:
-            self._db.executescript(f"BEGIN; {SCHEMA} COMMIT;")
+        for step in range(version, SCHEMA_VERSION):
+            self._db.executescript(
+                f"BEGIN; {MIGRATIONS[step]} PRAGMA user_version = {step + 1}; COMMIT;"
+            )
 
     def close(self) -> None:
         self._db.close()
@@ -162,25 +208,89 @@ class Store:
             return sum(self._add_one(r) for r in batch)
 
     def _add_one(self, r: Reception) -> bool:
-        row = self._db.execute(
-            "SELECT id FROM report WHERE address = ? AND raw = ?"
-            " AND time_ms BETWEEN ? AND ?",
-            (r.address, r.raw, r.time_ms - SAME_REPORT_MS, r.time_ms + SAME_REPORT_MS),
-        ).fetchone()
-        if row is None:
-            names = ["time_ms", "address", "raw", *r.values]
-            marks = ", ".join("?" * len(names))
-            report_id = self._db.execute(
-                f"INSERT INTO report ({', '.join(names)}) VALUES ({marks})",
-                (r.time_ms, r.address, r.raw, *r.values.values()),
-            ).lastrowid
-        else:
-            report_id = row[0]
+        if not r.clock_synced:
+            return self._add_uncertain(r)
+        self._correct_earlier(r)
+        report_id = self._find(r.address, r.raw, r.time_ms)
+        new = report_id is None
+        if new:
+            report_id = self._insert(r)
         self._db.execute(
             "INSERT OR IGNORE INTO reception VALUES (?, ?, ?)",
             (report_id, r.listener, r.rssi),
         )
-        return row is None
+        return new
+
+    def _insert(self, r: Reception) -> int:
+        names = ["time_ms", "address", "raw", *r.values]
+        marks = ", ".join("?" * len(names))
+        return self._db.execute(
+            f"INSERT INTO report ({', '.join(names)}) VALUES ({marks})",
+            (r.time_ms, r.address, r.raw, *r.values.values()),
+        ).lastrowid
+
+    def _find(self, address: str, raw: bytes, time_ms: int) -> int | None:
+        """The stored report that this is another copy of, if there is one."""
+        row = self._db.execute(
+            "SELECT id FROM report WHERE address = ? AND raw = ?"
+            " AND time_ms BETWEEN ? AND ?"
+            " AND id NOT IN (SELECT report_id FROM uncertain_time)",
+            (address, raw, time_ms - SAME_REPORT_MS, time_ms + SAME_REPORT_MS),
+        ).fetchone()
+        return None if row is None else row[0]
+
+    def _add_uncertain(self, r: Reception) -> bool:
+        """Store a report whose time may be wrong.
+
+        The time cannot tell whether another listener heard it too. That is
+        settled when the time is corrected.
+        """
+        if self._db.execute(
+            "SELECT 1 FROM uncertain_time"
+            " WHERE listener = ? AND boot_id = ? AND uptime_ms = ?",
+            (r.listener, r.boot_id, r.uptime_ms),
+        ).fetchone():
+            return False
+        report_id = self._insert(r)
+        self._db.execute(
+            "INSERT INTO reception VALUES (?, ?, ?)", (report_id, r.listener, r.rssi)
+        )
+        self._db.execute(
+            "INSERT INTO uncertain_time VALUES (?, ?, ?, ?)",
+            (report_id, r.listener, r.boot_id, r.uptime_ms),
+        )
+        return True
+
+    def _correct_earlier(self, r: Reception) -> None:
+        """Correct what this listener sent before its clock was set."""
+        if r.boot_id is None:
+            return
+        rows = self._db.execute(
+            "SELECT id, address, raw, uptime_ms"
+            " FROM uncertain_time JOIN report ON id = report_id"
+            " WHERE listener = ? AND boot_id = ?",
+            (r.listener, r.boot_id),
+        ).fetchall()
+        for report_id, address, raw, uptime_ms in rows:
+            time_ms = r.time_ms - (r.uptime_ms - uptime_ms)
+            same = self._find(address, raw, time_ms)
+            self._db.execute(
+                "DELETE FROM uncertain_time WHERE report_id = ?", (report_id,)
+            )
+            if same is None:
+                self._db.execute(
+                    "UPDATE report SET time_ms = ? WHERE id = ?", (time_ms, report_id)
+                )
+                continue
+            self._db.execute(
+                "INSERT OR IGNORE INTO reception"
+                " SELECT ?, listener, rssi FROM reception WHERE report_id = ?",
+                (same, report_id),
+            )
+            self._db.execute("DELETE FROM reception WHERE report_id = ?", (report_id,))
+            self._db.execute("DELETE FROM report WHERE id = ?", (report_id,))
+        if rows:
+            log.info("corrected the time of %d reports from %s", len(rows), r.listener)
 
 
 class Collector:

@@ -20,10 +20,10 @@ import socket
 import sys
 import time
 from collections.abc import Callable
-from datetime import datetime, timezone
 
 from . import __version__
 from .bthome import DecodeError, Report, decode_advertisement
+from .clock import Clock
 from .hci import Advertisement, HciError, Scanner
 
 log = logging.getLogger("neko.listener")
@@ -50,10 +50,10 @@ class Deduplicator:
         return previous_key != key or now - seen_at > self.window_s
 
 
-def record(adv: Advertisement, report: Report, now: datetime) -> dict:
-    """Build the output record for one report."""
+def record(adv: Advertisement, report: Report, stamp: dict) -> dict:
+    """Build the output record for one report. `stamp` is from Clock.stamp()."""
     out = {
-        "time": now.isoformat(timespec="milliseconds"),
+        **stamp,
         "address": adv.address,
         "rssi": adv.rssi,
         **report.values,
@@ -72,11 +72,13 @@ def run(
     out=sys.stdout,
     duration_s: float | None = None,
     publish: Callable[[dict], None] | None = None,
+    clock: Clock | None = None,
 ) -> int:
     """Read advertisements from `scanner`; print, and publish, each report.
 
     Returns the number of reports, also when stopped by Ctrl-C or SIGTERM.
     """
+    clock = clock or Clock()
     reported = 0
     decode_errors: set[str] = set()
     end = None if duration_s is None else time.monotonic() + duration_s
@@ -96,7 +98,7 @@ def run(
             key = report.packet_id if report.packet_id is not None else adv.data
             if not dedupe.is_new(adv.address, key, time.monotonic()):
                 continue
-            rec = record(adv, report, datetime.now(timezone.utc))
+            rec = record(adv, report, clock.stamp())
             print(json.dumps(rec), file=out)
             out.flush()
             if publish is not None:

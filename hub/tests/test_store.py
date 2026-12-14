@@ -54,9 +54,15 @@ def test_report_is_stored(path):
     assert rows(path, "SELECT listener, rssi FROM reception") == [("neko-0", -35)]
 
 
-def test_every_decoded_object_has_a_column():
+TABLE_INFO = "PRAGMA table_info(report)"
+
+
+def test_every_decoded_object_has_a_column(path):
     decoded = {spec.key for spec in bthome.OBJECTS.values()} | {"firmware"}
     assert decoded == set(store.VALUE_COLUMNS)
+    Store(path).close()
+    columns = {name: kind for _, name, kind, *_ in rows(path, TABLE_INFO)}
+    assert {k: columns.get(k) for k in store.VALUE_COLUMNS} == store.VALUE_COLUMNS
 
 
 def test_second_listener_adds_a_reception_only(path):
@@ -239,3 +245,98 @@ def test_waiting_reports_are_written_after_the_flush_time(path):
     deliver(c, 1)
     c.run()  # would hang if the flush time were ignored
     assert client.acked == [1]
+
+
+def early(uptime_s, listener="neko-0", boot_id="boot-a", **changes):
+    """A report from a listener whose clock is six hours behind."""
+    return reception(
+        listener,
+        time="2026-12-11T20:40:00+00:00",
+        clock_synced=False,
+        boot_id=boot_id,
+        uptime_s=uptime_s,
+        **changes,
+    )
+
+
+def synced(uptime_s, time, listener="neko-0", boot_id="boot-a", **changes):
+    return reception(
+        listener,
+        time=time,
+        clock_synced=True,
+        boot_id=boot_id,
+        uptime_s=uptime_s,
+        **changes,
+    )
+
+
+TIMES = (
+    "SELECT strftime('%H:%M:%S', time_ms / 1000, 'unixepoch') FROM report"
+    " ORDER BY time_ms"
+)
+OTHER = RAW[:-2] + "01"
+
+
+def test_early_reports_are_stored_and_corrected_later(path):
+    db = Store(path)
+    assert db.add([early(30), early(90)]) == 2
+    assert rows(path, "SELECT count(*) FROM uncertain_time") == [(2,)]
+    db.close()
+    Store(path).add([synced(150, "2026-12-12T03:00:00+00:00")])
+    assert rows(path, TIMES) == [("02:58:00",), ("02:59:00",), ("03:00:00",)]
+    assert rows(path, "SELECT count(*) FROM uncertain_time") == [(0,)]
+
+
+def test_another_start_or_listener_corrects_nothing(path):
+    db = Store(path)
+    db.add([early(30)])
+    db.add([synced(150, "2026-12-12T03:00:00+00:00", boot_id="boot-b")])
+    db.add([synced(150, "2026-12-12T04:00:00+00:00", listener="neko-1")])
+    assert rows(path, "SELECT boot_id FROM uncertain_time") == [("boot-a",)]
+
+
+def test_redelivered_early_report_is_stored_once(path):
+    db = Store(path)
+    assert db.add([early(30), early(30)]) == 1
+    db.add([synced(90, "2026-12-12T03:00:00+00:00", raw=OTHER)])
+    # Delivered once more, after its time was corrected.
+    db.add([early(30)])
+    db.add([synced(150, "2026-12-12T03:01:00+00:00", raw=OTHER)])
+    assert rows(path, TIMES) == [("02:59:00",), ("03:00:00",), ("03:01:00",)]
+
+
+def test_corrected_report_joins_the_copy_from_another_listener(path):
+    db = Store(path)
+    db.add([synced(9000, "2026-12-12T02:59:00+00:00", listener="neko-1", rssi=-80)])
+    db.add([early(30, rssi=-40)])
+    assert rows(path, "SELECT count(*) FROM report") == [(2,)]
+    db.add([synced(90, "2026-12-12T03:00:00+00:00", raw=OTHER)])
+    assert rows(path, TIMES) == [("02:59:00",), ("03:00:00",)]
+    assert rows(path, "SELECT listener, rssi FROM reception WHERE report_id = 1") == [
+        ("neko-0", -40),
+        ("neko-1", -80),
+    ]
+
+
+def test_an_uncertain_time_is_not_used_to_match_copies(path):
+    db = Store(path)
+    db.add([early(30)])
+    assert db.add([reception("neko-1", time="2026-12-11T20:40:05+00:00")]) == 1
+
+
+def test_unsynced_report_needs_its_uptime():
+    with pytest.raises(BadReport, match="uptime"):
+        reception(clock_synced=False)
+    with pytest.raises(BadReport):
+        reception(clock_synced=False, boot_id="a", uptime_s="soon")
+
+
+def test_version_1_database_is_upgraded_with_its_data(path):
+    db = sqlite3.connect(path)
+    db.executescript(store.MIGRATIONS[0] + "PRAGMA user_version = 1;")
+    db.execute("INSERT INTO report (time_ms, address, raw) VALUES (1, 'a', x'00')")
+    db.commit()
+    db.close()
+    assert Store(path).add([early(30)]) == 1
+    assert rows(path, "SELECT count(*) FROM report") == [(2,)]
+    assert rows(path, "PRAGMA user_version") == [(2,)]
