@@ -329,6 +329,10 @@ The cycle average is the idle mean plus the burst charge spread over the
   the burst charge and the peak current. The +8 dBm rows use the firmware
   from pull request 25 (b108c75), which is not merged, built with the same
   regulator setting.
+- The firmware as committed, with the setting in `app.overlay`, was
+  measured afterwards in one run: 0.163 to 0.164 mC per burst, 7.6 mA
+  peak and 3.53 uA idle. This matches the "REG1 switching" row, which
+  came from a test build with the setting passed in as an extra overlay.
 - Not measured: a fresh "both linear" run from the same build tree, and
   REG0 as a converter at +8 dBm.
 - The USB link to the DMM dropped during the first REG0 run and the first
