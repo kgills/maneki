@@ -226,3 +226,65 @@ not tried, because it is hard to undo:
 Revisit this if a debug probe is on hand, or if the 50 uA below 3.38 V
 turns out to matter.
 
+
+## 2026-12-14: firmware from four open pull requests
+
+Board A (pull-up and USB supply diode removed), bare module, fed at 3.7 V
+on B+ and B- from the Agilent E3640A (limit 0.2 A), USB unplugged, DMM7510
+in series. Each firmware is the CI build of its pull request, flashed
+through the UF2 bootloader, then measured from a cold boot on the supply.
+
+- Bursts: current digitized on the 100 mA range at 5 kS/s for 190 s
+  (330 s and 260 s for the slot prototype). Burst charge is the charge
+  above the level between bursts, over the burst and 0.3 s either side.
+- Idle: digitized on the 100 uA range at 1 kS/s for 75 s. The figure is
+  the mean with the burst cut out, as on 2026-12-08.
+- The cycle average is calculated: idle mean plus burst charge over
+  61.5 s.
+- One run each. The baseline is the firmware that was on the board before
+  the first flash; which build that was is not recorded.
+
+| Firmware | Idle mean | Charge per burst | Burst peak | Cycle average |
+|---|---|---|---|---|
+| Baseline, 0 dBm | 3.67 uA | 0.246 mC | 12.6 mA | 7.7 uA |
+| #25, +8 dBm (b108c75) | 3.73 uA | 0.555 mC | 35.5 mA | 12.8 uA |
+| #28, MCUboot (1f0c26a) | 3.69 uA | 0.246 mC | 12.6 mA | 7.7 uA |
+| #27, USB window (5499ad3), cold boot | 3.71 uA | 0.246 to 0.247 mC | 12.6 mA | 7.7 uA |
+| #27, after USB plugged in and removed | 3.70 uA | 0.246 to 0.247 mC | 12.6 mA | 7.7 uA |
+| #29, slot prototype (3d08cf9), normal burst | 3.68 uA | 0.246 to 0.247 mC | 12.6 mA | - |
+| #29, slot burst (every fourth report) | - | 0.366 and 0.370 mC | 12.6 mA | 8.2 uA |
+
+Every burst figure is from three bursts that agreed to 0.001 mC, except
+the slot burst (two) and the row after USB (two). The slot prototype's
+cycle average is over four reports, three normal and one slot.
+
+What this shows:
+
+- Transmitting at +8 dBm costs 2.3 times the charge per burst and raises
+  the cycle average by about 5 uA. Idle is unchanged.
+- MCUboot does not change the idle current or the bursts. The charge of
+  the extra start-up step at power-on was not captured.
+- With the USB stack in the build, idle is unchanged from a cold boot and
+  after USB has been plugged in and removed, so the stack lets go of the
+  chip's clock and USB peripheral. The supply voltage was not recorded
+  while USB was plugged in.
+- A slot burst, with nothing connecting, takes 0.12 mC more than a normal
+  burst (about 50 % more). At one slot in four that adds about 0.5 uA to
+  the cycle average. The cost of an actual connection was not measured.
+- The peaks of 12.6 mA at 0 dBm and 35.5 mA at +8 dBm are close to the
+  nRF52840 data sheet's figures for the radio running from the chip's
+  linear regulator (recalled, not checked against the data sheet). If the
+  module's DC/DC converter can be enabled, burst charge should fall at
+  both power levels. Not tried.
+
+Not explained: twice, a single 0.34 s event of about 1.25 mA
+(0.003 to 0.004 mC) appeared 19.6 s after a burst, once in the #27 run
+after USB and once in the #29 run, each roughly 8.5 minutes after power
+was applied. The other runs ended before that point, so it may be
+present in every build.
+
+While flashing #27 over USB: the serial port appeared as `1209:0001`, and
+opening it at 1200 baud started the bootloader within about 4 s. After a
+flash the port took about 2 s to appear once and about 23 s once, and
+once it had not appeared after about 15 s when the board was reset.
+Cause not found; the cable may have been moved.
