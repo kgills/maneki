@@ -146,7 +146,8 @@ pull request as the code on either side.
 `<listener>` is the listener's id, its hostname by default (`neko-0`).
 `<address>` is the Whisker's address as `E6:F2:F5:CF:46:18`.
 
-A report carries `time` (UTC, when the listener heard it), `address`,
+A report carries `time` (UTC, when the listener heard it),
+`clock_synced`, `boot_id` and `uptime_s` (below), `address`,
 `rssi` (dBm), `listener`, `raw` (the whole advertisement, hex), and one
 key per BTHome object decoded, named with its unit: `packet_id`,
 `battery_pct`, `temperature_c`, `humidity_pct`, `voltage_v`, `opening`,
@@ -155,11 +156,19 @@ node did not send are absent. `unknown_object` names the first object id
 the listener could not decode; `trigger_based` is present when set.
 
 ```json
-{"time": "2026-12-12T02:40:08.900+00:00", "address": "E6:F2:F5:CF:46:18",
+{"time": "2026-12-12T02:40:08.900+00:00", "clock_synced": true,
+ "boot_id": "553e082a-6532-4232-b29b-37014edf1feb", "uptime_s": 5041.207,
+ "address": "E6:F2:F5:CF:46:18",
  "rssi": -35, "packet_id": 8, "temperature_c": 20.5, "voltage_v": 4.37,
  "firmware": "0.1.0", "raw": "0201061016d2fc4000080202080c1211f2000100",
  "listener": "neko-0"}
 ```
+
+A Pi has no clock battery, so `time` can be hours behind after a start.
+`clock_synced` is false until the listener has the time from the network.
+`uptime_s`, the seconds since the start, is always right, so the first
+report with `clock_synced` true gives the true time of the earlier ones
+with the same `boot_id`. An alert must not wait for that.
 
 QoS 1 means a report can arrive twice; a subscriber treats the address
 and packet id as the identity of a report. While the broker is

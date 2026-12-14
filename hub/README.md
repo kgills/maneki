@@ -53,7 +53,9 @@ sudo .venv/bin/neko-listen --mqtt-host localhost
 Each report is printed as it arrives:
 
 ```
-{"time": "2026-12-10T03:42:57.982+00:00", "address": "E6:F2:F5:CF:46:18", "rssi": -46,
+{"time": "2026-12-10T03:42:57.982+00:00", "clock_synced": true,
+ "boot_id": "553e082a-6532-4232-b29b-37014edf1feb", "uptime_s": 5041.207,
+ "address": "E6:F2:F5:CF:46:18", "rssi": -46,
  "packet_id": 19, "temperature_c": 19.75, "voltage_v": 4.375, "firmware": "0.1.0",
  "raw": "0201061016d2fc40001302b7070c1711f2000100"}
 ```
@@ -101,6 +103,7 @@ sudo -u neko sqlite3 -box /var/lib/neko/neko.db "
 |---|---|---|
 | `report` | Report a Whisker sent | `time_ms` (UTC, when it was heard), `address`, one column per BTHome object named as in MQTT, `raw` |
 | `reception` | Listener that heard it | `report_id`, `listener`, `rssi` |
+| `uncertain_time` | Report whose time may be wrong (below) | `report_id`, `listener`, `boot_id`, `uptime_ms` |
 
 - If the store stops or crashes, the broker keeps its reports (Mosquitto:
   up to 1000) and delivers them when it is back.
@@ -108,8 +111,12 @@ sudo -u neko sqlite3 -box /var/lib/neko/neko.db "
   minutes.
 - A report takes about 150 bytes. One node reporting every minute adds
   about 80 MB a year. Nothing is deleted automatically.
-- The Pi has no clock battery. Until it has the time from the network after
-  a start, reports carry a wrong time, and are stored with it.
+- The Pi has no clock battery, so after a start its clock is behind until
+  it gets the time from the network. Reports heard before that are stored
+  at once and listed in the table `uncertain_time`. When the listener's
+  clock is set, the store corrects their times and removes them from it.
+  They stay listed, with a wrong time, if the Pi stops before its clock was
+  ever set. This relies on `systemd-timesyncd`, which Raspberry Pi OS uses.
 - To copy the database while the store runs, use `.backup` in `sqlite3`,
   not `cp`.
 

@@ -4,6 +4,10 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Reports heard after a start, before the Pi has the time from the network,
+  no longer keep a wrong time: each report now also carries `clock_synced`,
+  `boot_id` and `uptime_s`, and the store corrects the early ones once the
+  clock is set. An existing database is upgraded when the store starts.
 - `neko-store`, a new service for the main Neko, keeps every report in a
   SQLite database (`/var/lib/neko/neko.db`), once per report with the
   signal strength at each listener. Install it with
