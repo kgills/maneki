@@ -1,0 +1,5 @@
+# Options for the neko-store service (see: neko-store --help).
+# Installed once as /etc/default/neko-store; later installs keep your edits.
+# After changing it: sudo systemctl restart neko-store
+
+NEKO_STORE_ARGS="--mqtt-host localhost"

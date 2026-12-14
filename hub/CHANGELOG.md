@@ -4,6 +4,11 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `neko-store`, a new service for the main Neko, keeps every report in a
+  SQLite database (`/var/lib/neko/neko.db`), once per report with the
+  signal strength at each listener. Install it with
+  `hub/deploy/install.sh --main`. Tested on a Pi Zero 2 W with Mosquitto:
+  batches, a killed store, reports sent while it was down, and duplicates.
 - Run the listener as the `neko-listener` systemd service, installed and
   upgraded with `hub/deploy/install.sh`: starts at boot, restarts 5 s
   after a crash, runs unprivileged with only `CAP_NET_RAW`, and takes its

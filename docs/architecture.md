@@ -1,7 +1,8 @@
 # Maneki architecture
 
-Status: plan. Built so far: the Whisker firmware's basic reports and the
-Neko listener (`hub/`), which receives them. The rest is not built or
+Status: plan. Built so far: the Whisker firmware's basic reports, and in
+`hub/` the Neko listener, which receives them, and the store, which keeps
+them in a database. The rest is not built or
 measured yet; items under "Open questions" are unresolved.
 
 ## Overview
@@ -114,7 +115,11 @@ advertising, which every Bluetooth LE radio can receive.
 - Each Neko runs the listener as the `neko-listener` systemd service
   (`hub/deploy/`): started at boot, restarted after a crash, as an
   unprivileged throwaway user with only `CAP_NET_RAW`.
-- The listener's one runtime dependency is `paho-mqtt`.
+- The main Neko also runs the store as the `neko-store` service: it
+  subscribes to the reports and writes them to a SQLite database. It
+  confirms a report to the broker only after writing it, so the broker
+  delivers again whatever a crash interrupted.
+- The one runtime dependency is `paho-mqtt`; SQLite comes with Python.
 - The broker is Mosquitto, from Debian. On its default settings it accepts
   connections only from the same machine; satellites will need it opened
   to the network with a password, which is not set up yet.
@@ -124,7 +129,8 @@ advertising, which every Bluetooth LE radio can receive.
   report, with received signal strength, to the MQTT broker on the main
   Neko. It drops the repeats within one burst itself.
 - The main Neko drops duplicates heard by more than one listener (BTHome
-  packet counter), stores, and evaluates rules.
+  packet counter), stores, and evaluates rules. The store treats the same
+  advertisement from the same node within 30 s as one report.
 - Per-listener signal strength is kept to show coverage.
 
 #### MQTT topics
@@ -210,8 +216,7 @@ when it reconnects; they are lost if the listener itself restarts.
 - Pull-up value for reliable detection through the sensing rope.
 - Pushover versus ntfy.
 - Tailscale free-plan limits: not yet confirmed against their site.
-- Frameworks and libraries for the rest of Neko (MQTT client, API,
-  database access).
+- Frameworks and libraries for the rest of Neko (API).
 - How the iOS app is distributed to the second phone (TestFlight builds
   expire after 90 days) and how alerts reach it: Apple's push service
   directly from Neko, or Pushover / ntfy to begin with.
