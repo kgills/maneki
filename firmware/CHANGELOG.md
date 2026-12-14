@@ -21,3 +21,7 @@ Newest first. One section per release tag.
   3.4 V, the firmware switches the chip off. Plugging in USB or pressing
   reset starts it again. Below that voltage the module would otherwise
   draw about 450 uA (`docs/power.md`).
+- The chip's core and radio regulator (REG1) now runs as a switching
+  converter. An advertising burst takes a third less charge (0.164 mC,
+  down from 0.246 mC) and the average current of a bare module falls from
+  7.7 uA to 6.4 uA (`docs/power.md`).

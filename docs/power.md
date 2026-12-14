@@ -288,3 +288,49 @@ opening it at 1200 baud started the bootloader within about 4 s. After a
 flash the port took about 2 s to appear once and about 23 s once, and
 once it had not appeared after about 15 s when the board was reset.
 Cause not found; the cable may have been moved.
+
+## 2026-12-14: switching converters (DC/DC)
+
+The nRF52840 has two regulators in series. REG0 takes the supply on VDDH
+down to the 3.3 V rail, and REG1 takes that rail down to the 1.3 V the
+core and radio use. Each can run as a linear regulator or as a switching
+converter. Until now the firmware ran both as linear regulators, because
+the Zephyr board definition for the module enables neither converter.
+
+The vendor schematic shows inductors for both: 10 uH and 15 nH on DCC
+(REG1), as in Nordic's reference circuit, and 3.3 uH on DCCH (REG0), where
+I recall the reference using 10 uH (not checked against the datasheet).
+
+Same set-up as the earlier measurements: board A, bare module, 3.7 V into
+B+ and B-, DMM7510 in series, 0 dBm, three bursts after a cold boot and
+then 75 s of idle. The first three builds are the same source and differ
+only in the regulator setting.
+
+| Build | Idle mean | Charge per burst | Burst peak | Cycle average |
+|---|---|---|---|---|
+| Both linear (measured earlier the same day) | 3.67 uA | 0.246 mC | 12.6 mA | 7.7 uA |
+| REG1 switching | 3.73 uA | 0.164 mC | 7.6 mA | 6.4 uA |
+| REG1 and REG0 switching | 3.76 uA | 0.193 mC | 8.7 mA | 6.9 uA |
+| +8 dBm, both linear (pull request 25, measured earlier the same day) | 3.73 uA | 0.555 mC | 35.5 mA | 12.8 uA |
+| +8 dBm, REG1 switching | 3.70 uA | 0.292 mC | 17.1 mA | 8.4 uA |
+
+The cycle average is the idle mean plus the burst charge spread over the
+61.5 s between bursts.
+
+- REG1 as a converter cuts the burst charge by a third and costs nothing
+  measurable at idle. The firmware now enables it.
+- Adding REG0 as a converter makes the burst 18 % worse than REG1 alone.
+  It stays linear. The cause is not confirmed. The step from 3.7 V to the
+  rail is small, so a linear regulator loses little there, and the 3.3 uH
+  inductor is smaller than the reference value.
+- Only 3.7 V was measured. REG0 as a converter would do relatively better
+  at 4.2 V and worse near the 3.4 V cut-off.
+- At +8 dBm the gain is larger. REG1 as a converter roughly halves both
+  the burst charge and the peak current. The +8 dBm rows use the firmware
+  from pull request 25 (b108c75), which is not merged, built with the same
+  regulator setting.
+- Not measured: a fresh "both linear" run from the same build tree, and
+  REG0 as a converter at +8 dBm.
+- The USB link to the DMM dropped during the first REG0 run and the first
+  +8 dBm run. The figures above are from the repeats. The samples recovered
+  from the first REG0 run agree (0.192 mC).
