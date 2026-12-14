@@ -4,6 +4,10 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- MCUboot now starts the application, after the module's own UF2 bootloader.
+  This prepares for wireless updates; there is no way to send one yet. The
+  file to flash is now `whisker.uf2`. Images are signed with MCUboot's public
+  sample key, which gives no protection.
 - BTHome v2 encoder library (`firmware/lib/bthome`) with tests that run on
   a PC.
 - The application now broadcasts a report every 60 s as a short burst of

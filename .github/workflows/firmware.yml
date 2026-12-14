@@ -73,14 +73,20 @@ jobs:
           echo "BUILD_NAME=$name" >> "$GITHUB_ENV"
           west build -p -b "${{ matrix.board }}" maneki/firmware/app -d "build/$name"
 
+      - name: Make the flash file
+        run: python3 maneki/firmware/scripts/make_uf2.py "build/$BUILD_NAME"
+
       - name: Upload build
         uses: actions/upload-artifact@v7
         with:
           name: whisker-${{ env.BUILD_NAME }}
           path: |
-            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.uf2
-            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.hex
+            build/${{ env.BUILD_NAME }}/whisker.uf2
+            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.signed.bin
+            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.signed.hex
             build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.elf
+            build/${{ env.BUILD_NAME }}/mcuboot/zephyr/zephyr.hex
+            build/${{ env.BUILD_NAME }}/mcuboot/zephyr/zephyr.elf
           if-no-files-found: error
           retention-days: 14
 
@@ -93,3 +99,6 @@ jobs:
 
       - name: Run the BTHome encoder tests
         run: firmware/lib/bthome/tests/run.sh
+
+      - name: Run the flash file tests
+        run: python3 -m unittest discover firmware/scripts/tests

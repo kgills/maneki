@@ -97,11 +97,35 @@ is added after it.
 
 - The SDK's layout for this bootloader leaves 792 KB (0x26000 to 0xEC000)
   for code: enough for MCUboot and two slots of about 350 KB.
+- The flash layout is in `firmware/app/partitions.dtsi`. The UF2 bootloader
+  writes only below 0xAD000, so MCUboot and slot 0 sit below that. Slot 1
+  reaches above it and is filled by the application.
+- Flashing over USB also blanks MCUboot's update state in slot 0.
+  Otherwise an unconfirmed update could be rolled back over the image just
+  flashed. An update already waiting in slot 1 is not cleared.
 - Recovery needs USB and a double-tap on reset, not a debug probe.
 - Someone with USB access can still install anything. The signature
   protects the wireless route, not the physical one.
-- Not verified: that MCUboot runs correctly when started by this
-  bootloader at 0x26000.
+- Tested on 2026-12-13 on one bare module, with both images loaded over
+  USB and the first one asking for the swap:
+
+  | Case | Result |
+  |---|---|
+  | Start after flashing, and after a reset | Application runs |
+  | Double-tap on reset | UF2 bootloader opens |
+  | Update that does not confirm itself | Runs once; the old image returns at the next reset |
+  | Update that confirms itself | Stays after a reset |
+  | One bit changed | Refused; the old image keeps running |
+  | Intact, but signed with another key | Refused; the old image keeps running |
+  | USB flash while an update is unconfirmed | The flashed image runs and stays |
+  | USB power pulled by hand during a swap, three times | The new image runs each time once power returns |
+
+  A swap took a few seconds. In the power tests the cut came after the
+  update was requested and before the swap was complete: had the new image
+  already been marked as tried, it would have been rolled back. How far
+  each swap had got is not known. Not tested: losing power during a
+  rollback, receiving an image over the air, and the idle current with
+  MCUboot.
 
 The bootloader has a wireless update mode of its own. From its source
 (version 0.6.0, the one on the test module) it is not suitable: it checks

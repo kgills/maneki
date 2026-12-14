@@ -10,7 +10,13 @@
 #include <zephyr/dt-bindings/gpio/gpio.h>
 #include <zephyr/dt-bindings/regulator/nrf5x.h>
 
+#include "partitions.dtsi"
+
 / {
+	chosen {
+		zephyr,code-partition = &slot0_partition;
+	};
+
 	zephyr,user {
 		io-channels = <&adc 0>;
 		/* Enable input of the module's 3.3 V regulator for the VCC pin. */
