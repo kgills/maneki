@@ -365,7 +365,48 @@ figure from one.
   same within the spread between runs.
 - An unanswered slot takes 0.05 mC more than a normal burst, which adds
   about 0.2 uA to the average.
-- Not measured: a slot that the listener answers, which ends early, and
-  bursts at the lower power levels with this controller. With the
-  SoftDevice Controller a burst at 0 dBm took 0.164 mC, so a node that
-  can drop from +8 to 0 dBm would save about 2 uA of the 8.4 uA.
+- The answered slot and the lower power levels are measured in the next
+  section.
+
+### Stepping down with a scanner that answers
+
+Same board and setup, same commit, but the listener address is set to a
+fixed scanner in the room that sends scan requests (a stand-in for the
+Pi; the node heard it at -72 to -75 dBm in the bench test of the same
+day). Cold boot, then seven captures of 330 s back to back, with a gap of
+about 14 s between captures in which nothing is recorded, and 75 s of
+idle at the end. The node starts at +8 dBm and steps down one level per
+answered slot.
+
+The power levels below are not read from the reports; they are the steps
+of the level table in `power_control.c` matched to the burst peaks.
+
+| Level | Normal burst | Burst peak |
+|---|---|---|
+| +7 dBm | 0.269 to 0.270 mC | 15.4 mA |
+| +6 dBm | 0.255 mC | 14.3 mA |
+| +5 dBm | 0.233 mC | 12.7 mA |
+| +4 dBm | 0.222 mC | 11.9 mA |
+| +3 dBm | 0.211 mC | 11.1 mA |
+| +2 dBm | 0.198 mC | 10.2 mA |
+| 0 dBm | 0.161 to 0.165 mC | 7.6 mA |
+| -4 dBm | 0.146 mC | 6.5 mA |
+| -8 dBm | 0.140 to 0.141 mC | 6.1 mA |
+
+- The node reached -8 dBm after 32 minutes and stayed there through the
+  one later slot in the capture. Idle at the end was 3.74 uA.
+- Eight slots were captured (one more fell in a gap). Seven ended early
+  and took 0.067 to 0.190 mC in 0.31 to 0.86 s. One, at +2 dBm, ran the
+  whole 1.5 s and took 0.270 mC, yet the node still stepped down after
+  it, so it had at least one reading.
+- An answered slot costs less than a normal burst at every level seen
+  except that one.
+- Cycle average at -8 dBm, three normal bursts and the 0.082 mC slot of
+  the last capture over 246 s, plus idle: 5.8 uA, against 8.5 uA for the
+  same build held at +8 dBm. That is 2.7 uA or about a third less.
+- At 0 dBm the same sum with a 0.1 mC slot gives about 6.1 uA.
+- Below 0 dBm the gain is small: 0.02 mC per burst between 0 and -8 dBm.
+- Not explained: two pulses of 0.9 mA and 0.002 mC between bursts, at
+  about 9 and 35 minutes after power-on.
+- This is one run with a scanner that is not Neko. It has not been run
+  against a Pi.
