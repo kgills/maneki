@@ -49,7 +49,16 @@ maneki/firmware/scripts/make_uf2.py <build folder>
 CI builds the same target on every push to `develop`
 (`.github/workflows/firmware.yml`).
 
-The normal build has no serial port, to keep the idle current low. For log
+While USB power is present the firmware shows a serial port. Opening it at
+1200 baud and closing it restarts the module into its bootloader, so that the
+drive appears without a double-tap on reset. On a Mac, with the port's name
+from `ls /dev/cu.usbmodem*`:
+
+```
+stty -f /dev/cu.usbmodemXXXX 1200
+```
+
+The normal build prints nothing there, to keep the idle current low. For log
 output over the USB serial port, add `-- -DEXTRA_CONF_FILE=debug.conf` to
 the `west build` command. Do not run a debug build from a battery.
 

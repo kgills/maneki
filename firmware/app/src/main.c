@@ -19,6 +19,7 @@
 
 #include "bthome.h"
 #include "readings.h"
+#include "usb_window.h"
 
 LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
 
@@ -133,6 +134,10 @@ int main(void)
 	uint16_t supply;
 	int err;
 
+	if (IS_ENABLED(CONFIG_WHISKER_USB_WINDOW)) {
+		usb_window_reset_once();
+	}
+
 	LOG_INF("Whisker %s", APP_VERSION_STRING);
 
 	err = gpio_pin_configure_dt(&vcc_enable, GPIO_OUTPUT_INACTIVE);
@@ -143,6 +148,13 @@ int main(void)
 	err = readings_init();
 	if (err) {
 		LOG_ERR("readings unavailable (err %d)", err);
+	}
+
+	if (IS_ENABLED(CONFIG_WHISKER_USB_WINDOW)) {
+		err = usb_window_init();
+		if (err) {
+			LOG_ERR("USB unavailable (err %d)", err);
+		}
 	}
 
 	err = bt_enable(NULL);
