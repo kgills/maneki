@@ -29,15 +29,17 @@ config WHISKER_CONNECT_LIMIT_S
 	  Neko's side cannot drain the battery.
 
 config WHISKER_POWER_CONTROL
-	bool "Set transmit power from Neko's scan requests (prototype)"
-	depends on WHISKER_CONNECT_SLOT
+	bool "Set transmit power from Neko's scan requests"
+	default y
 	depends on BT_CTLR_VS_SCAN_REQ_RX && BT_CTLR_SCAN_REQ_RSSI
 	depends on BT_CTLR_TX_PWR_DYNAMIC_CONTROL && BT_HCI_VS_EVT_USER
+	depends on BT_FILTER_ACCEPT_LIST
 	help
-	  In each connection slot, measure how strongly Neko's scan request
-	  arrives and set the transmit power from it. The slot's burst ends
-	  as soon as Neko is heard. See docs/downlink.md. For measurements
-	  only, not for a node in use.
+	  Every fourth report is sent so that a scanner can answer it. The
+	  node measures how strongly Neko's scan request arrives and sets its
+	  transmit power from it. That burst ends as soon as Neko is heard.
+	  See docs/downlink.md. Does nothing until WHISKER_NEKO_ADDRESS is
+	  set.
 
 if WHISKER_POWER_CONTROL
 
@@ -46,9 +48,10 @@ config WHISKER_NEKO_ADDRESS
 	default ""
 	help
 	  The listener's public address, for example "B8:27:EB:12:34:56".
-	  In a slot the node then answers scan and connection requests from
-	  this address only. If empty, a scan request from any device
-	  counts, including phones.
+	  The node answers scan requests from this address only, so phones
+	  and other scanners cannot change its power. If empty, power
+	  control is off: the node sends every report at full power and
+	  answers no scanner.
 
 config WHISKER_POWER_READINGS
 	int "Scan requests to collect before a slot ends"

@@ -1,8 +1,8 @@
 /*
- * Transmit power control prototype.
+ * Transmit power control.
  *
- * A connection slot is advertised as connectable, which Neko's scanner
- * answers with a scan request. The controller reports each scan request
+ * Every fourth report is a slot: it is advertised as scannable, which
+ * Neko's scanner answers with a scan request. The controller reports each scan request
  * with the signal strength it arrived at. Radio paths lose the same in both
  * directions, so that strength tells the node how strongly Neko hears it.
  *
@@ -40,7 +40,7 @@ static uint8_t level;
 static int8_t last_rssi;
 static bool last_heard;
 
-/* Only this scanner counts as Neko. If unset, any scanner does. */
+/* Only this scanner counts as Neko. If unset, power control is off. */
 static bt_addr_t neko_address;
 static bool neko_address_set;
 
@@ -69,7 +69,7 @@ static bool on_vendor_event(struct net_buf_simple *buf)
 	}
 	event = (const void *)buf->data;
 
-	from_neko = !neko_address_set || bt_addr_eq(&event->addr.a, &neko_address);
+	from_neko = neko_address_set && bt_addr_eq(&event->addr.a, &neko_address);
 	if (from_neko) {
 		if (atomic_get(&readings) == 0 || event->rssi < atomic_get(&weakest_rssi)) {
 			atomic_set(&weakest_rssi, event->rssi);
@@ -89,6 +89,7 @@ static bool on_vendor_event(struct net_buf_simple *buf)
 	return true;
 }
 
+#if defined(CONFIG_BT_CONN)
 static void on_connected(struct bt_conn *conn, uint8_t err)
 {
 	ARG_UNUSED(conn);
@@ -102,6 +103,7 @@ static void on_connected(struct bt_conn *conn, uint8_t err)
 BT_CONN_CB_DEFINE(power_control_callbacks) = {
 	.connected = on_connected,
 };
+#endif /* CONFIG_BT_CONN */
 
 /*
  * The power the node should send at, given how strongly it heard Neko.
@@ -135,6 +137,10 @@ int power_control_apply(void)
 {
 	struct bt_hci_cp_vs_write_tx_power_level *cp;
 	struct net_buf *buf;
+
+	if (!neko_address_set) {
+		return 0;
+	}
 
 	/* Before advertising starts, so that no scan request is missed. */
 	k_sem_reset(&slot_done);
@@ -180,7 +186,7 @@ bool power_control_slot(k_timeout_t timeout)
 	return true;
 }
 
-bool power_control_filtered(void)
+bool power_control_active(void)
 {
 	return neko_address_set;
 }
@@ -203,20 +209,20 @@ int power_control_init(void)
 	struct net_buf *buf;
 	int err;
 
-	if (strlen(CONFIG_WHISKER_NEKO_ADDRESS) > 0) {
-		err = bt_addr_from_str(CONFIG_WHISKER_NEKO_ADDRESS, &neko_address);
-		if (err) {
-			return err;
-		}
-		neko_address_set = true;
+	bt_addr_le_t address = {.type = BT_ADDR_LE_PUBLIC};
 
-		/* The controller then answers nobody else in a slot. */
-		bt_addr_le_t address = {.type = BT_ADDR_LE_PUBLIC, .a = neko_address};
+	if (strlen(CONFIG_WHISKER_NEKO_ADDRESS) == 0) {
+		return 0;
+	}
+	err = bt_addr_from_str(CONFIG_WHISKER_NEKO_ADDRESS, &address.a);
+	if (err) {
+		return err;
+	}
 
-		err = bt_le_filter_accept_list_add(&address);
-		if (err) {
-			return err;
-		}
+	/* The controller then answers nobody else in a slot. */
+	err = bt_le_filter_accept_list_add(&address);
+	if (err) {
+		return err;
 	}
 
 	err = bt_hci_register_vnd_evt_cb(on_vendor_event);
@@ -230,6 +236,14 @@ int power_control_init(void)
 	}
 	cp = net_buf_add(buf, sizeof(*cp));
 	cp->enable = BT_HCI_VS_SCAN_REQ_REPORTS_ENABLED;
+	err = bt_hci_cmd_send_sync(BT_HCI_OP_VS_SET_SCAN_REQ_REPORTS, buf, NULL);
+	if (err) {
+		return err;
+	}
 
-	return bt_hci_cmd_send_sync(BT_HCI_OP_VS_SET_SCAN_REQ_REPORTS, buf, NULL);
+	/* Only now, so that a failure above leaves power control off. */
+	bt_addr_copy(&neko_address, &address.a);
+	neko_address_set = true;
+
+	return 0;
 }

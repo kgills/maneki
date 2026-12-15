@@ -163,15 +163,17 @@ Scan requests were considered as an acknowledgement for every report and
 rejected. Any phone scanning nearby sends them too, and the listener scans
 passively.
 
-#### Prototype: power from scan requests
+#### Power from scan requests
 
 The plan above has Neko decide, and tell the node over a connection. A
-connection costs the node far more than a report does, so this prototype
-tries a cheaper way: the node measures the path itself, in the slots.
+connection costs the node far more than a report does, so the firmware
+does it a cheaper way: the node measures the path itself, in a slot every
+fourth report. This is in the normal build, and off until the listener's
+address is set.
 
-- A slot's advertisement is connectable, which is also scannable. A
-  listener that scans actively (`neko-listen --active`) answers it with a
-  scan request.
+- A slot's advertisement is scannable but not connectable. A listener
+  that scans actively (`neko-listen --active`) answers it with a scan
+  request. With `slot.conf` added, the slot is connectable as well.
 - The controller reports each scan request with the signal strength it
   arrived at. A radio path loses the same in both directions, so that
   figure tells the node how strongly Neko hears it.
@@ -180,9 +182,11 @@ tries a cheaper way: the node measures the path itself, in the slots.
   of one path differ by 10 dB or more. A slot that hears fewer runs the
   whole burst and uses what it heard. Other listeners may miss a slot's
   report, as they already may when Neko connects.
-- With `CONFIG_WHISKER_NEKO_ADDRESS` set to the listener's public address,
-  the controller answers scan and connection requests from that address
-  only. If it is empty, any scanner counts, including phones.
+- `CONFIG_WHISKER_NEKO_ADDRESS` is the listener's public address. The
+  controller answers scan requests from that address only, so phones and
+  other scanners cannot change a node's power. If it is empty, power
+  control is off: every report is sent as before, at +8 dBm, and the node
+  answers no scanner.
 
 The node then sets its power for the reports up to the next slot:
 
@@ -200,30 +204,39 @@ strength. The defaults are a target of -80 dBm and 0 dBm for Neko's
 power. The second is taken for the Pi Zero 2 W and has not been measured,
 and the two receivers are not equally sensitive.
 
-Each report from this build carries the power it was sent at and, if Neko
-sent a scan request in the last slot, the strength it arrived at
+With power control on, each report carries the power it was sent at and,
+if Neko sent a scan request in the last slot, the strength it arrived at
 (`protocol.md`). Neko can then set its own reading of the node beside the
 node's reading of Neko.
 
-Build it with `slot.conf` and `power.conf` (the command is in
-`power.conf`). It is not for a node in use, for the same reason as the
-slot prototype.
+Set the address for a build in a file of your own, for example
+`-- -DEXTRA_CONF_FILE=/path/to/neko.conf` holding
+`CONFIG_WHISKER_NEKO_ADDRESS="B8:27:EB:12:34:56"`.
 
 Limits and open points:
 
-- It needs Zephyr's own Bluetooth controller. Nordic's SoftDevice
-  Controller, which the normal build uses, reports scan requests without
-  their signal strength. The SDK marks Zephyr's controller experimental,
-  and the current drawn with it has not been measured.
+- It needs Zephyr's own Bluetooth controller, so the normal build now
+  uses it in place of Nordic's SoftDevice Controller, which reports scan
+  requests without their signal strength. The SDK marks Zephyr's
+  controller experimental. It draws no more current (`power.md`).
 - A scan request's address is not authenticated. Another device could
   copy Neko's address and lower a node's power. The node returns to full
   power at the first slot in which it does not hear a scan request.
-- One address only, so one listener. Following several needs a rule for
-  which one counts.
-- Not run against a Pi yet, and not on battery.
+- One address only, so one listener. With several, the node should keep
+  readings for each listener's own address and set its power for the one
+  it hears best. Two listeners answering the same advertisement will
+  also collide at times; how often has not been measured.
+- The address is fixed when the firmware is built. It should become a
+  setting, given at first setup and changed over an authenticated
+  connection.
+- Not run against a Pi yet.
+- On battery the node stepped from +8 to -8 dBm and its average current
+  fell from 8.5 to 5.8 uA (`power.md`).
 
 Bench results, 2026-12-15, an unmodified module on USB power, with a PC
-scanning through BlueZ about a metre away:
+scanning through BlueZ about a metre away. This was the first form of
+the code, built with `slot.conf`: its slots were connectable, and with
+no address set it took scan requests from any device.
 
 - With no address set, the node heard a scan request in every slot and
   lowered its power one level per slot (+7, +6, +5 dBm). The requests it

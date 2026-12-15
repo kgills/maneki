@@ -4,14 +4,18 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
-- Prototype, off by default: with `slot.conf` and `power.conf` the node
-  measures how strongly Neko's scan request arrives in each connection
-  slot, sets its transmit power from that, and ends the slot's burst once
-  Neko has answered three times (`docs/downlink.md`). It can be set to
-  answer one listener only. Its reports carry the power and the strength
-  it measured. This build uses Zephyr's own Bluetooth controller. Tried
-  on the bench with a PC and a nearby scanner, not with a Pi and not on
-  battery.
+- Transmit power control. A node built with the address of Neko's
+  listener (`CONFIG_WHISKER_NEKO_ADDRESS`) sends every fourth report as
+  scannable, measures how strongly the listener's scan requests arrive,
+  and sets its transmit power from that, between +8 and -20 dBm
+  (`docs/downlink.md`). It answers that listener only. Its reports carry
+  the power and the strength it measured. On the bench a node stepped
+  down to -8 dBm and its average current fell from 8.5 to 5.8 uA. Without
+  the address nothing changes: +8 dBm and no scan requests answered. Not
+  yet run against a Pi.
+- The firmware now uses Zephyr's own Bluetooth controller in place of
+  Nordic's SoftDevice Controller, which power control needs. Measured to
+  draw no more current.
 - Transmit at +8 dBm instead of the default 0 dBm, for range. With a node
   in another room, the Neko listener's median signal rose from -94 to
   -86 dBm, and it heard 29 of 29 reports against 29 of 30 at 0 dBm. A
