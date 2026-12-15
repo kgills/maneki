@@ -284,3 +284,28 @@ The same test with the module in the same room as the Pi, median signal
   the signal is not the limit here. At 50 ms it equals one 251-byte packet
   per connection event; at 15 ms, one in about every two events. That
   suggests the Pi's controller sets the limit, which is not confirmed.
+
+At the edge of range: 2026-12-15, the module in another room, median
+signal -95 dBm (-89 to -101), still at 0 dBm and on USB power. The build
+was the rebased prototype, started through MCUboot.
+
+| Connection interval | KB/s, each transfer | Mean | 90 KB takes |
+|---|---|---|---|
+| 15 ms | 5.7, 4.9, 4.7 | 5.1 | 18 s |
+| 30 ms | 4.5, 3.5, 3.6 | 3.9 | 23 s |
+| 50 ms | 2.9, 3.0 | 2.9 | 31 s |
+
+- 33 of 34 reports and all 9 slots were heard. 8 of the 9 connected, and
+  each of those answered and finished its 20 s transfer.
+- One attempt, at 15 ms and -96 dBm, timed out after 2 s without a
+  connection.
+- Two connections ended with a link timeout (0x22) instead of the normal
+  close; both had sent data for the full 20 s. When in the close the link
+  was lost is not known.
+- Connecting took 0.1 to 0.4 s, and the first answer 0.2 to 0.7 s.
+- The rate fell by about a third against the weak link at -90 dBm, most at
+  the longer intervals. For an update, a short interval and retries
+  matter more at this range.
+- With the same module and place, the normal build at +8 dBm was heard
+  about 8 dB stronger than at 0 dBm (#25). The prototype was not tried at
+  +8 dBm.
