@@ -28,4 +28,40 @@ config WHISKER_CONNECT_LIMIT_S
 	  The node closes a connection after this time, so that a fault on
 	  Neko's side cannot drain the battery.
 
+config WHISKER_POWER_CONTROL
+	bool "Set transmit power from Neko's scan requests (prototype)"
+	depends on WHISKER_CONNECT_SLOT
+	depends on BT_CTLR_VS_SCAN_REQ_RX && BT_CTLR_SCAN_REQ_RSSI
+	depends on BT_CTLR_TX_PWR_DYNAMIC_CONTROL && BT_HCI_VS_EVT_USER
+	help
+	  In each connection slot, measure how strongly Neko's scan request
+	  arrives and set the transmit power from it. The slot's burst ends
+	  as soon as Neko is heard. See docs/downlink.md. For measurements
+	  only, not for a node in use.
+
+if WHISKER_POWER_CONTROL
+
+config WHISKER_NEKO_ADDRESS
+	string "Bluetooth address of Neko's listener"
+	default ""
+	help
+	  Only scan requests from this address count, for example
+	  "B8:27:EB:12:34:56". If empty, a scan request from any device
+	  counts, including phones.
+
+config WHISKER_POWER_TARGET_RSSI
+	int "Signal strength Neko should hear the node at, in dBm"
+	default -80
+	range -100 -40
+
+config WHISKER_NEKO_TX_POWER
+	int "Transmit power of Neko's listener, in dBm"
+	default 4
+	range -20 20
+	help
+	  Used to work out the path loss from a scan request. An assumption:
+	  the Pi's real figure has not been measured.
+
+endif # WHISKER_POWER_CONTROL
+
 source "Kconfig.zephyr"

@@ -159,8 +159,62 @@ The saving is limited. At 0 dBm the radio accounts for about 4 uA of the
 average; the cost at +8 dBm has not been measured. Do this last, and only
 if that measurement shows it is worthwhile.
 
-Scan requests were considered as an acknowledgement and rejected. Any
-phone scanning nearby sends them too, and the listener scans passively.
+Scan requests were considered as an acknowledgement for every report and
+rejected. Any phone scanning nearby sends them too, and the listener scans
+passively.
+
+#### Prototype: power from scan requests
+
+The plan above has Neko decide, and tell the node over a connection. A
+connection costs the node far more than a report does, so this prototype
+tries a cheaper way: the node measures the path itself, in the slots.
+
+- A slot's advertisement is connectable, which is also scannable. A
+  listener that scans actively (`neko-listen --active`) answers it with a
+  scan request.
+- The controller reports each scan request with the signal strength it
+  arrived at. A radio path loses the same in both directions, so that
+  figure tells the node how strongly Neko hears it.
+- The node ends the slot's burst as soon as Neko has sent a scan request
+  or connected. Other listeners may then miss that one report, as they
+  already may when Neko connects.
+- Only scan requests from the address in `CONFIG_WHISKER_NEKO_ADDRESS`
+  count. If it is empty, any scanner counts, including phones.
+
+The node then sets its power for the reports up to the next slot:
+
+| Event | Power |
+|---|---|
+| Reset | Full, +8 dBm |
+| Slot with no scan request from Neko | Full |
+| Scan request heard, more power wanted | The wanted level, at once |
+| Scan request heard, less power wanted | One level lower per slot |
+| Neko connected | Unchanged |
+
+The wanted power is `target - heard + Neko's power`: the weakest of the
+chip's levels (+8 to -20 dBm) that should still reach Neko at the target
+strength. The defaults are a target of -80 dBm and +4 dBm for Neko's
+power. The second is an assumption: the Pi's transmit power has not been
+measured, and the two receivers are not equally sensitive.
+
+Build it with `slot.conf` and `power.conf` (the command is in
+`power.conf`). It is not for a node in use, for the same reason as the
+slot prototype.
+
+Limits and open points:
+
+- It needs Zephyr's own Bluetooth controller. Nordic's SoftDevice
+  Controller, which the normal build uses, reports scan requests without
+  their signal strength. The SDK marks Zephyr's controller experimental,
+  and the current drawn with it has not been measured.
+- A scan request's address is not authenticated. Another device could
+  copy Neko's address and lower a node's power. The node returns to full
+  power at the first slot in which it does not hear a scan request.
+- With more than one listener, the node follows whichever answers first.
+- The node does not report the signal strength it measured or the power
+  it chose. Neko sees only its own reading change. Adding both to the
+  report would change `protocol.md`.
+- Not run on hardware yet.
 
 ## Security
 

@@ -18,6 +18,7 @@
 #include <app_version.h>
 
 #include "bthome.h"
+#include "power_control.h"
 #include "readings.h"
 #include "slot.h"
 #include "usb_window.h"
@@ -128,11 +129,23 @@ static int send_report(uint8_t packet_id, uint16_t *supply_out)
 	const bool slot = IS_ENABLED(CONFIG_WHISKER_CONNECT_SLOT) && slot_is_due(packet_id);
 	int err;
 
+	if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL)) {
+		err = power_control_apply();
+		if (err) {
+			LOG_WRN("transmit power not set (err %d)", err);
+		}
+	}
+
 	err = bt_le_adv_start(slot ? SLOT_ADV_PARAM : BURST_ADV_PARAM, ad, ARRAY_SIZE(ad), NULL, 0);
 	if (err) {
 		return err;
 	}
-	k_sleep(BURST_DURATION);
+	if (slot && IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL)) {
+		/* The burst ends early once Neko has answered. */
+		(void)power_control_slot(BURST_DURATION);
+	} else {
+		k_sleep(BURST_DURATION);
+	}
 
 	return bt_le_adv_stop();
 }
@@ -170,6 +183,13 @@ int main(void)
 	if (err) {
 		LOG_ERR("Bluetooth failed to start (err %d)", err);
 		return 0;
+	}
+
+	if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL)) {
+		err = power_control_init();
+		if (err) {
+			LOG_ERR("power control unavailable (err %d)", err);
+		}
 	}
 
 	for (;;) {

@@ -4,6 +4,11 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Prototype, off by default: with `slot.conf` and `power.conf` the node
+  measures how strongly Neko's scan request arrives in each connection
+  slot, sets its transmit power from that, and ends the slot's burst once
+  Neko has answered (`docs/downlink.md`). This build uses Zephyr's own
+  Bluetooth controller. Not run on hardware yet.
 - Transmit at +8 dBm instead of the default 0 dBm, for range. With a node
   in another room, the Neko listener's median signal rose from -94 to
   -86 dBm, and it heard 29 of 29 reports against 29 of 30 at 0 dBm. A

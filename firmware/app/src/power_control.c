@@ -1,0 +1,178 @@
+/*
+ * Transmit power control prototype.
+ *
+ * A connection slot is advertised as connectable, which Neko's scanner
+ * answers with a scan request. The controller reports each scan request
+ * with the signal strength it arrived at. Radio paths lose the same in both
+ * directions, so that strength tells the node how strongly Neko hears it.
+ *
+ * Rules:
+ * - Full power after a reset.
+ * - Full power again after any slot in which Neko was not heard.
+ * - Up at once when more power is wanted, down one level per slot.
+ */
+
+#include "power_control.h"
+
+#include <errno.h>
+#include <string.h>
+
+#include <zephyr/bluetooth/addr.h>
+#include <zephyr/bluetooth/conn.h>
+#include <zephyr/bluetooth/hci.h>
+#include <zephyr/bluetooth/hci_vs.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/net_buf.h>
+#include <zephyr/sys/atomic.h>
+#include <zephyr/sys/byteorder.h>
+#include <zephyr/sys/util.h>
+
+LOG_MODULE_REGISTER(power_control, LOG_LEVEL_INF);
+
+/* The nRF52840's power levels in dBm, strongest first. -40 is left out. */
+static const int8_t levels[] = {8, 7, 6, 5, 4, 3, 2, 0, -4, -8, -12, -16, -20};
+
+/* Index into levels[]. */
+static uint8_t level;
+
+/* Only this scanner counts as Neko. If unset, any scanner does. */
+static bt_addr_t neko_address;
+static bool neko_address_set;
+
+/* Set by the Bluetooth stack's thread, read by the main thread. */
+static K_SEM_DEFINE(neko_heard, 0, 1);
+static atomic_t scan_request_rssi;
+static atomic_t neko_connected;
+
+static bool on_vendor_event(struct net_buf_simple *buf)
+{
+	const struct bt_hci_evt_vs *header;
+	const struct bt_hci_evt_vs_scan_req_rx *event;
+
+	if (buf->len < sizeof(*header) + sizeof(*event)) {
+		return false;
+	}
+	header = net_buf_simple_pull_mem(buf, sizeof(*header));
+	if (header->subevent != BT_HCI_EVT_VS_SCAN_REQ_RX) {
+		return false;
+	}
+	event = (const void *)buf->data;
+
+	if (!neko_address_set || bt_addr_eq(&event->addr.a, &neko_address)) {
+		atomic_set(&scan_request_rssi, event->rssi);
+		k_sem_give(&neko_heard);
+	}
+
+	return true;
+}
+
+static void on_connected(struct bt_conn *conn, uint8_t err)
+{
+	ARG_UNUSED(conn);
+
+	if (!err) {
+		atomic_set(&neko_connected, 1);
+		k_sem_give(&neko_heard);
+	}
+}
+
+BT_CONN_CB_DEFINE(power_control_callbacks) = {
+	.connected = on_connected,
+};
+
+/*
+ * The power the node should send at, given how strongly it heard Neko.
+ * If both sent at the same power, Neko would hear the node at `rssi`.
+ */
+static int wanted_power(int rssi)
+{
+	return CONFIG_WHISKER_POWER_TARGET_RSSI - rssi + CONFIG_WHISKER_NEKO_TX_POWER;
+}
+
+static void update_level(int rssi)
+{
+	const int wanted = wanted_power(rssi);
+	uint8_t lowest = 0;
+
+	/* The weakest level that is still at least the wanted power. */
+	for (uint8_t i = 0; i < ARRAY_SIZE(levels); i++) {
+		if (levels[i] >= wanted) {
+			lowest = i;
+		}
+	}
+
+	if (lowest > level) {
+		level++;
+	} else {
+		level = lowest;
+	}
+}
+
+int power_control_apply(void)
+{
+	struct bt_hci_cp_vs_write_tx_power_level *cp;
+	struct net_buf *buf;
+
+	buf = bt_hci_cmd_alloc(K_FOREVER);
+	if (!buf) {
+		return -ENOBUFS;
+	}
+	cp = net_buf_add(buf, sizeof(*cp));
+	cp->handle_type = BT_HCI_VS_LL_HANDLE_TYPE_ADV;
+	cp->handle = sys_cpu_to_le16(0);
+	cp->tx_power_level = levels[level];
+
+	return bt_hci_cmd_send_sync(BT_HCI_OP_VS_WRITE_TX_POWER_LEVEL, buf, NULL);
+}
+
+bool power_control_slot(k_timeout_t timeout)
+{
+	k_sem_reset(&neko_heard);
+	atomic_set(&neko_connected, 0);
+
+	if (k_sem_take(&neko_heard, timeout) != 0) {
+		level = 0;
+		LOG_INF("Neko not heard, next power %d dBm", levels[level]);
+		return false;
+	}
+
+	if (atomic_get(&neko_connected)) {
+		LOG_INF("Neko connected, power stays at %d dBm", levels[level]);
+	} else {
+		const int rssi = (int)atomic_get(&scan_request_rssi);
+
+		update_level(rssi);
+		LOG_INF("scan request at %d dBm, next power %d dBm", rssi, levels[level]);
+	}
+
+	return true;
+}
+
+int power_control_init(void)
+{
+	struct bt_hci_cp_vs_set_scan_req_reports *cp;
+	struct net_buf *buf;
+	int err;
+
+	if (strlen(CONFIG_WHISKER_NEKO_ADDRESS) > 0) {
+		err = bt_addr_from_str(CONFIG_WHISKER_NEKO_ADDRESS, &neko_address);
+		if (err) {
+			return err;
+		}
+		neko_address_set = true;
+	}
+
+	err = bt_hci_register_vnd_evt_cb(on_vendor_event);
+	if (err) {
+		return err;
+	}
+
+	buf = bt_hci_cmd_alloc(K_FOREVER);
+	if (!buf) {
+		return -ENOBUFS;
+	}
+	cp = net_buf_add(buf, sizeof(*cp));
+	cp->enable = BT_HCI_VS_SCAN_REQ_REPORTS_ENABLED;
+
+	return bt_hci_cmd_send_sync(BT_HCI_OP_VS_SET_SCAN_REQ_REPORTS, buf, NULL);
+}

@@ -4,6 +4,9 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `neko-listen --active` scans actively, so the listener sends scan
+  requests. For the Whisker power control prototype (`docs/downlink.md`);
+  the default is still a passive scan. Not run on a Pi yet.
 - `neko-backup`, run every night on the main Neko by `neko-backup.timer`,
   uploads a checked, compressed copy of the database with rclone (by
   default to Google Drive) and keeps the newest 30 and one a month. Set up
