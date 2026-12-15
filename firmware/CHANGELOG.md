@@ -4,6 +4,13 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Transmit at +8 dBm instead of the default 0 dBm, for range. With a node
+  in another room, the Neko listener's median signal rose from -94 to
+  -86 dBm, and it heard 29 of 29 reports against 29 of 30 at 0 dBm. A
+  burst takes 0.292 mC instead of 0.164 mC and peaks at 17 mA instead of
+  7.6 mA, which raises the average current of a bare module from 6.4 to
+  8.4 uA (`docs/power.md`). Supported hardware: none yet. Tested on a bare
+  module.
 - Prototype, off by default: with `slot.conf` every fourth report accepts a
   connection, to measure how well Neko can connect. Connections are not
   protected, so it is not for nodes in use. It also turns on long radio
