@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include <zephyr/bluetooth/addr.h>
+#include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/conn.h>
 #include <zephyr/bluetooth/hci.h>
 #include <zephyr/bluetooth/hci_vs.h>
@@ -43,9 +44,14 @@ static bool last_heard;
 static bt_addr_t neko_address;
 static bool neko_address_set;
 
-/* Set by the Bluetooth stack's thread, read by the main thread. */
-static K_SEM_DEFINE(neko_heard, 0, 1);
-static atomic_t scan_request_rssi;
+/*
+ * Set by the Bluetooth stack's thread, read by the main thread. Single
+ * readings of one path differ by 10 dB or more, so a slot collects a few
+ * and the weakest one is used.
+ */
+static K_SEM_DEFINE(slot_done, 0, 1);
+static atomic_t readings;
+static atomic_t weakest_rssi;
 static atomic_t neko_connected;
 
 static bool on_vendor_event(struct net_buf_simple *buf)
@@ -65,8 +71,12 @@ static bool on_vendor_event(struct net_buf_simple *buf)
 
 	from_neko = !neko_address_set || bt_addr_eq(&event->addr.a, &neko_address);
 	if (from_neko) {
-		atomic_set(&scan_request_rssi, event->rssi);
-		k_sem_give(&neko_heard);
+		if (atomic_get(&readings) == 0 || event->rssi < atomic_get(&weakest_rssi)) {
+			atomic_set(&weakest_rssi, event->rssi);
+		}
+		if (atomic_inc(&readings) + 1 >= CONFIG_WHISKER_POWER_READINGS) {
+			k_sem_give(&slot_done);
+		}
 	}
 	if (IS_ENABLED(CONFIG_LOG)) {
 		char address[BT_ADDR_LE_STR_LEN];
@@ -85,7 +95,7 @@ static void on_connected(struct bt_conn *conn, uint8_t err)
 
 	if (!err) {
 		atomic_set(&neko_connected, 1);
-		k_sem_give(&neko_heard);
+		k_sem_give(&slot_done);
 	}
 }
 
@@ -126,6 +136,11 @@ int power_control_apply(void)
 	struct bt_hci_cp_vs_write_tx_power_level *cp;
 	struct net_buf *buf;
 
+	/* Before advertising starts, so that no scan request is missed. */
+	k_sem_reset(&slot_done);
+	atomic_set(&readings, 0);
+	atomic_set(&neko_connected, 0);
+
 	buf = bt_hci_cmd_alloc(K_FOREVER);
 	if (!buf) {
 		return -ENOBUFS;
@@ -140,28 +155,34 @@ int power_control_apply(void)
 
 bool power_control_slot(k_timeout_t timeout)
 {
-	k_sem_reset(&neko_heard);
-	atomic_set(&neko_connected, 0);
+	int count;
+
+	(void)k_sem_take(&slot_done, timeout);
+	count = (int)atomic_get(&readings);
 
 	last_heard = false;
-	if (k_sem_take(&neko_heard, timeout) != 0) {
+	if (count > 0) {
+		const int rssi = (int)atomic_get(&weakest_rssi);
+
+		last_rssi = (int8_t)rssi;
+		last_heard = true;
+		update_level(rssi);
+		LOG_INF("%d scan requests, weakest %d dBm, next power %d dBm", count, rssi,
+			levels[level]);
+	} else if (atomic_get(&neko_connected)) {
+		LOG_INF("Neko connected, power stays at %d dBm", levels[level]);
+	} else {
 		level = 0;
 		LOG_INF("Neko not heard, next power %d dBm", levels[level]);
 		return false;
 	}
 
-	if (atomic_get(&neko_connected)) {
-		LOG_INF("Neko connected, power stays at %d dBm", levels[level]);
-	} else {
-		const int rssi = (int)atomic_get(&scan_request_rssi);
-
-		last_rssi = (int8_t)rssi;
-		last_heard = true;
-		update_level(rssi);
-		LOG_INF("scan request at %d dBm, next power %d dBm", rssi, levels[level]);
-	}
-
 	return true;
+}
+
+bool power_control_filtered(void)
+{
+	return neko_address_set;
 }
 
 int8_t power_control_tx_power(void)
@@ -188,6 +209,14 @@ int power_control_init(void)
 			return err;
 		}
 		neko_address_set = true;
+
+		/* The controller then answers nobody else in a slot. */
+		bt_addr_le_t address = {.type = BT_ADDR_LE_PUBLIC, .a = neko_address};
+
+		err = bt_le_filter_accept_list_add(&address);
+		if (err) {
+			return err;
+		}
 	}
 
 	err = bt_hci_register_vnd_evt_cb(on_vendor_event);

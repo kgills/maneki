@@ -45,9 +45,18 @@ config WHISKER_NEKO_ADDRESS
 	string "Bluetooth address of Neko's listener"
 	default ""
 	help
-	  Only scan requests from this address count, for example
-	  "B8:27:EB:12:34:56". If empty, a scan request from any device
+	  The listener's public address, for example "B8:27:EB:12:34:56".
+	  In a slot the node then answers scan and connection requests from
+	  this address only. If empty, a scan request from any device
 	  counts, including phones.
+
+config WHISKER_POWER_READINGS
+	int "Scan requests to collect before a slot ends"
+	default 3
+	range 1 10
+	help
+	  The weakest of them sets the power. A slot that hears fewer runs
+	  for the whole burst and uses what it heard.
 
 config WHISKER_POWER_TARGET_RSSI
 	int "Signal strength Neko should hear the node at, in dBm"

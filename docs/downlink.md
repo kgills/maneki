@@ -175,11 +175,14 @@ tries a cheaper way: the node measures the path itself, in the slots.
 - The controller reports each scan request with the signal strength it
   arrived at. A radio path loses the same in both directions, so that
   figure tells the node how strongly Neko hears it.
-- The node ends the slot's burst as soon as Neko has sent a scan request
-  or connected. Other listeners may then miss that one report, as they
-  already may when Neko connects.
-- Only scan requests from the address in `CONFIG_WHISKER_NEKO_ADDRESS`
-  count. If it is empty, any scanner counts, including phones.
+- The node ends the slot's burst once Neko has sent three scan requests
+  or connected. It uses the weakest of the three, because single readings
+  of one path differ by 10 dB or more. A slot that hears fewer runs the
+  whole burst and uses what it heard. Other listeners may miss a slot's
+  report, as they already may when Neko connects.
+- With `CONFIG_WHISKER_NEKO_ADDRESS` set to the listener's public address,
+  the controller answers scan and connection requests from that address
+  only. If it is empty, any scanner counts, including phones.
 
 The node then sets its power for the reports up to the next slot:
 
@@ -187,8 +190,8 @@ The node then sets its power for the reports up to the next slot:
 |---|---|
 | Reset | Full, +8 dBm |
 | Slot with no scan request from Neko | Full |
-| Scan request heard, more power wanted | The wanted level, at once |
-| Scan request heard, less power wanted | One level lower per slot |
+| Scan requests heard, more power wanted | The wanted level, at once |
+| Scan requests heard, less power wanted | One level lower per slot |
 | Neko connected | Unchanged |
 
 The wanted power is `target - heard + Neko's power`: the weakest of the
@@ -215,8 +218,33 @@ Limits and open points:
 - A scan request's address is not authenticated. Another device could
   copy Neko's address and lower a node's power. The node returns to full
   power at the first slot in which it does not hear a scan request.
-- With more than one listener, the node follows whichever answers first.
-- Not run on hardware yet.
+- One address only, so one listener. Following several needs a rule for
+  which one counts.
+- Not run against a Pi yet, and not on battery.
+
+Bench results, 2026-12-15, an unmodified module on USB power, with a PC
+scanning through BlueZ about a metre away:
+
+- With no address set, the node heard a scan request in every slot and
+  lowered its power one level per slot (+7, +6, +5 dBm). The requests it
+  acted on, at -66 to -77 dBm, were not the PC's.
+- A debug build that logs every scan request showed four scanners in one
+  slot: the PC, at -45 to -57 dBm, and three devices with public addresses
+  from one maker, at -64 to -84 dBm, which scan all the time. The address
+  filter is therefore needed in practice, not only for safety.
+- BlueZ sends its scan requests from a random address that changes, so
+  the PC could not be the filtered address. The listener's own scanner
+  uses the public address. On the PC it ran but received nothing, so it
+  has not been tried with the prototype.
+- The PC heard the node at -51 to -55 dBm while the node, at +8 dBm, heard
+  the PC at about -50 dBm. The PC's transmit power is not known.
+- With one of the three fixed scanners set as the address, the log showed
+  requests from that address only. The first slot ended after three
+  requests (-72, -72, -73 dBm) and set +7 dBm. The next heard two in the
+  whole burst (-75 dBm twice) and set +6 dBm. Reports carried the same
+  figures.
+- Flashing used the 1200-baud command three times with no reset, except
+  when leaving a debug build.
 
 ## Security
 

@@ -39,6 +39,12 @@ LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
 #define SLOT_ADV_PARAM                                                                             \
 	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN, 160, 240, NULL)
 
+/* A slot in which only the devices on the filter accept list are answered. */
+#define FILTERED_SLOT_ADV_PARAM                                                                    \
+	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN |                          \
+				BT_LE_ADV_OPT_FILTER_SCAN_REQ | BT_LE_ADV_OPT_FILTER_CONN,         \
+			160, 240, NULL)
+
 /*
  * The module's VCC pin has its own 3.3 V regulator, which draws about 50 uA
  * while on. Nothing uses VCC yet, so it is held off. This needs the module's
@@ -146,7 +152,13 @@ static int send_report(uint8_t packet_id, uint16_t *supply_out)
 		}
 	}
 
-	err = bt_le_adv_start(slot ? SLOT_ADV_PARAM : BURST_ADV_PARAM, ad, ARRAY_SIZE(ad), NULL, 0);
+	if (!slot) {
+		err = bt_le_adv_start(BURST_ADV_PARAM, ad, ARRAY_SIZE(ad), NULL, 0);
+	} else if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL) && power_control_filtered()) {
+		err = bt_le_adv_start(FILTERED_SLOT_ADV_PARAM, ad, ARRAY_SIZE(ad), NULL, 0);
+	} else {
+		err = bt_le_adv_start(SLOT_ADV_PARAM, ad, ARRAY_SIZE(ad), NULL, 0);
+	}
 	if (err) {
 		return err;
 	}
