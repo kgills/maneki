@@ -52,6 +52,7 @@ static bool on_vendor_event(struct net_buf_simple *buf)
 {
 	const struct bt_hci_evt_vs *header;
 	const struct bt_hci_evt_vs_scan_req_rx *event;
+	bool from_neko;
 
 	if (buf->len < sizeof(*header) + sizeof(*event)) {
 		return false;
@@ -62,9 +63,17 @@ static bool on_vendor_event(struct net_buf_simple *buf)
 	}
 	event = (const void *)buf->data;
 
-	if (!neko_address_set || bt_addr_eq(&event->addr.a, &neko_address)) {
+	from_neko = !neko_address_set || bt_addr_eq(&event->addr.a, &neko_address);
+	if (from_neko) {
 		atomic_set(&scan_request_rssi, event->rssi);
 		k_sem_give(&neko_heard);
+	}
+	if (IS_ENABLED(CONFIG_LOG)) {
+		char address[BT_ADDR_LE_STR_LEN];
+
+		bt_addr_le_to_str(&event->addr, address, sizeof(address));
+		LOG_INF("scan request from %s at %d dBm%s", address, event->rssi,
+			from_neko ? "" : ", ignored");
 	}
 
 	return true;
