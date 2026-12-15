@@ -260,6 +260,44 @@ no address set it took scan requests from any device.
 - Flashing used the 1200-baud command three times with no reset, except
   when leaving a debug build.
 
+Bench results with the normal build, 2026-12-15. The same module on USB
+power, built with the address of an nRF5340 DK. The DK stood in for a
+listener: it scanned actively from its random static address at its
+default power, taken as 0 dBm, and printed every advertisement it
+received. The boards were on one desk. 53 minutes, 52 reports.
+
+- Slots are scannable and not connectable. Every one of the 13 slots got
+  three scan requests from the DK and ended after three or four
+  advertisements. Requests from other scanners in the room did not
+  reach the firmware.
+- The node heard the DK at -23 to -28 dBm and stepped down one level per
+  slot, from +8 to -20 dBm, its lowest, in 45 minutes. It then stayed
+  there.
+- The DK received all 52 reports, 9 to 14 advertisements of each normal
+  burst.
+
+| Node power | DK heard the node at |
+|---|---|
+| +7 to +4 dBm | -24 to -28 dBm |
+| +3 dBm | -25 to -31 dBm |
+| +2 dBm | -30 to -32 dBm |
+| 0 dBm | -32 to -33 dBm |
+| -4 dBm | -36 to -38 dBm |
+| -8 dBm | -39 to -40 dBm |
+| -12 dBm | -43 to -44 dBm |
+| -16 dBm | -46 to -49 dBm |
+| -20 dBm | -52 to -56 dBm |
+
+- From 0 dBm down, the DK's reading follows the node's power step for
+  step, so the power really changes. Above +3 dBm it does not move: at
+  this distance the DK's receiver is at the top of its range.
+- With both at 0 dBm the DK heard the node at -33 dBm while the node
+  heard the DK at about -26 dBm. The node's figure is 7 dB the more
+  hopeful, so it would set its power about 7 dB too low. Not explained:
+  the two chips may read signal strength differently, the DK may send
+  above 0 dBm, or the short distance may distort it. It needs checking
+  at a real distance and against a Pi before the target is trusted.
+
 ## Security
 
 Today nobody can send anything to a Whisker. A connectable node can be
