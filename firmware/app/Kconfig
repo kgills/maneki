@@ -53,6 +53,13 @@ config WHISKER_NEKO_ADDRESS
 	  control is off: the node sends every report at full power and
 	  answers no scanner.
 
+config WHISKER_NEKO_ADDRESS_RANDOM
+	bool "The listener's address is a random static address"
+	help
+	  A Raspberry Pi scans from its public address. Set this if the
+	  listener is a device with a random static address instead, such
+	  as a Nordic development board used on the bench.
+
 config WHISKER_POWER_READINGS
 	int "Scan requests to collect before a slot ends"
 	default 3

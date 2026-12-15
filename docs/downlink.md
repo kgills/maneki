@@ -182,7 +182,8 @@ address is set.
   of one path differ by 10 dB or more. A slot that hears fewer runs the
   whole burst and uses what it heard. Other listeners may miss a slot's
   report, as they already may when Neko connects.
-- `CONFIG_WHISKER_NEKO_ADDRESS` is the listener's public address. The
+- `CONFIG_WHISKER_NEKO_ADDRESS` is the listener's public address, or its
+  random static address with `CONFIG_WHISKER_NEKO_ADDRESS_RANDOM=y`. The
   controller answers scan requests from that address only, so phones and
   other scanners cannot change a node's power. If it is empty, power
   control is off: every report is sent as before, at +8 dBm, and the node

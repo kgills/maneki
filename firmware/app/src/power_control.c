@@ -41,7 +41,7 @@ static int8_t last_rssi;
 static bool last_heard;
 
 /* Only this scanner counts as Neko. If unset, power control is off. */
-static bt_addr_t neko_address;
+static bt_addr_le_t neko_address;
 static bool neko_address_set;
 
 /*
@@ -69,7 +69,7 @@ static bool on_vendor_event(struct net_buf_simple *buf)
 	}
 	event = (const void *)buf->data;
 
-	from_neko = neko_address_set && bt_addr_eq(&event->addr.a, &neko_address);
+	from_neko = neko_address_set && bt_addr_le_eq(&event->addr, &neko_address);
 	if (from_neko) {
 		if (atomic_get(&readings) == 0 || event->rssi < atomic_get(&weakest_rssi)) {
 			atomic_set(&weakest_rssi, event->rssi);
@@ -209,7 +209,9 @@ int power_control_init(void)
 	struct net_buf *buf;
 	int err;
 
-	bt_addr_le_t address = {.type = BT_ADDR_LE_PUBLIC};
+	bt_addr_le_t address = {.type = IS_ENABLED(CONFIG_WHISKER_NEKO_ADDRESS_RANDOM)
+						? BT_ADDR_LE_RANDOM
+						: BT_ADDR_LE_PUBLIC};
 
 	if (strlen(CONFIG_WHISKER_NEKO_ADDRESS) == 0) {
 		return 0;
@@ -242,7 +244,7 @@ int power_control_init(void)
 	}
 
 	/* Only now, so that a failure above leaves power control off. */
-	bt_addr_copy(&neko_address, &address.a);
+	bt_addr_le_copy(&neko_address, &address);
 	neko_address_set = true;
 
 	return 0;
