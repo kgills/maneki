@@ -232,7 +232,13 @@ listener stopped. Median signal -92 dBm, so this is a weak link.
 - The raw HCI socket is enough to open and close a connection. The
   kernel's Bluetooth stack also acted on it and sent a request of its own,
   which a real implementation must allow for.
-- Not measured: the charge of a slot burst, and other nodes'
+- A slot burst with nothing connecting took 0.366 and 0.370 mC against
+  0.246 mC for a normal burst, about 50 % more. At one slot in four that
+  adds about 0.5 uA to the average current (`docs/power.md`,
+  2026-12-14). Measured before the core regulator ran as a switching
+  converter (#33), which cut a normal burst to 0.164 mC; the slot burst
+  was not measured again after that.
+- Not measured: the charge of an actual connection, and other nodes'
   reports missed during a connection.
 
 ## Open questions
