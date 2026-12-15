@@ -24,4 +24,13 @@ int power_control_apply(void);
  */
 bool power_control_slot(k_timeout_t timeout);
 
+/* The transmit power the next burst is sent at, in dBm. */
+int8_t power_control_tx_power(void);
+
+/*
+ * How strongly Neko's scan request arrived in the last slot, in dBm. False
+ * if Neko sent none in that slot, or no slot has passed yet.
+ */
+bool power_control_heard(int8_t *rssi);
+
 #endif /* WHISKER_POWER_CONTROL_H_ */

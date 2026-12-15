@@ -109,6 +109,16 @@ static size_t build_report(uint8_t packet_id, uint16_t *supply_out)
 		LOG_WRN("no supply voltage reading");
 	}
 
+	if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL)) {
+		int8_t heard;
+
+		/* Always the power first, then what was heard, if anything. */
+		err = err ?: bthome_add_count_int8(&buf, power_control_tx_power());
+		if (power_control_heard(&heard)) {
+			err = err ?: bthome_add_count_int8(&buf, heard);
+		}
+	}
+
 	err = err
 		      ?: bthome_add_firmware_version(&buf, APP_VERSION_MAJOR, APP_VERSION_MINOR,
 						     APP_PATCHLEVEL);

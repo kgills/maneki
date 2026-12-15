@@ -35,6 +35,10 @@ static const int8_t levels[] = {8, 7, 6, 5, 4, 3, 2, 0, -4, -8, -12, -16, -20};
 /* Index into levels[]. */
 static uint8_t level;
 
+/* The scan request of the last slot, for the report. */
+static int8_t last_rssi;
+static bool last_heard;
+
 /* Only this scanner counts as Neko. If unset, any scanner does. */
 static bt_addr_t neko_address;
 static bool neko_address_set;
@@ -130,6 +134,7 @@ bool power_control_slot(k_timeout_t timeout)
 	k_sem_reset(&neko_heard);
 	atomic_set(&neko_connected, 0);
 
+	last_heard = false;
 	if (k_sem_take(&neko_heard, timeout) != 0) {
 		level = 0;
 		LOG_INF("Neko not heard, next power %d dBm", levels[level]);
@@ -141,11 +146,25 @@ bool power_control_slot(k_timeout_t timeout)
 	} else {
 		const int rssi = (int)atomic_get(&scan_request_rssi);
 
+		last_rssi = (int8_t)rssi;
+		last_heard = true;
 		update_level(rssi);
 		LOG_INF("scan request at %d dBm, next power %d dBm", rssi, levels[level]);
 	}
 
 	return true;
+}
+
+int8_t power_control_tx_power(void)
+{
+	return levels[level];
+}
+
+bool power_control_heard(int8_t *rssi)
+{
+	*rssi = last_rssi;
+
+	return last_heard;
 }
 
 int power_control_init(void)

@@ -71,7 +71,15 @@ node's build and on which readings succeeded; a failed reading is left out.
 | 0x15 | Battery low | 1 | 0 normal, 1 low | No |
 | 0x20 | Moisture | 1 | 0 dry, 1 wet: the leak input | No |
 | 0x22 | Moving | 1 | 0 still, 1 moving | No |
+| 0x59 | Count, used for transmit power | 1, signed | dBm: the power this report was sent at | Only by the power control prototype |
+| 0x59 | Count, used for signal strength | 1, signed | dBm: how strongly the node heard the listener's scan request in its last connection slot. Left out if it heard none | Only by the power control prototype |
 | 0xF2 | Firmware version | 3 | Patch, minor, major, one byte each | Yes |
+
+BTHome has no object for a radio figure in dBm, so the power control
+prototype (`downlink.md`) uses the unit-less signed count, 0x59, twice.
+The order tells the two apart: transmit power is always first. A listener
+that does not know 0x59 stops reading there and misses the firmware
+version.
 
 The temperature sent today is the chip's own, which reads above the air
 around it. It is there to prove the path end to end before the SHT40

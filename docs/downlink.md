@@ -193,9 +193,14 @@ The node then sets its power for the reports up to the next slot:
 
 The wanted power is `target - heard + Neko's power`: the weakest of the
 chip's levels (+8 to -20 dBm) that should still reach Neko at the target
-strength. The defaults are a target of -80 dBm and +4 dBm for Neko's
-power. The second is an assumption: the Pi's transmit power has not been
-measured, and the two receivers are not equally sensitive.
+strength. The defaults are a target of -80 dBm and 0 dBm for Neko's
+power. The second is taken for the Pi Zero 2 W and has not been measured,
+and the two receivers are not equally sensitive.
+
+Each report from this build carries the power it was sent at and, if Neko
+sent a scan request in the last slot, the strength it arrived at
+(`protocol.md`). Neko can then set its own reading of the node beside the
+node's reading of Neko.
 
 Build it with `slot.conf` and `power.conf` (the command is in
 `power.conf`). It is not for a node in use, for the same reason as the
@@ -211,9 +216,6 @@ Limits and open points:
   copy Neko's address and lower a node's power. The node returns to full
   power at the first slot in which it does not hear a scan request.
 - With more than one listener, the node follows whichever answers first.
-- The node does not report the signal strength it measured or the power
-  it chose. Neko sees only its own reading change. Adding both to the
-  report would change `protocol.md`.
 - Not run on hardware yet.
 
 ## Security

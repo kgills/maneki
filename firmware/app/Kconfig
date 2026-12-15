@@ -56,11 +56,11 @@ config WHISKER_POWER_TARGET_RSSI
 
 config WHISKER_NEKO_TX_POWER
 	int "Transmit power of Neko's listener, in dBm"
-	default 4
+	default 0
 	range -20 20
 	help
-	  Used to work out the path loss from a scan request. An assumption:
-	  the Pi's real figure has not been measured.
+	  Used to work out the path loss from a scan request. 0 dBm is
+	  taken for the Pi Zero 2 W; it has not been measured.
 
 endif # WHISKER_POWER_CONTROL
 
