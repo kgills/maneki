@@ -338,3 +338,34 @@ The cycle average is the idle mean plus the burst charge spread over the
 - The USB link to the DMM dropped during the first REG0 run and the first
   +8 dBm run. The figures above are from the repeats. The samples recovered
   from the first REG0 run agree (0.192 mC).
+
+## 2026-12-15: power control prototype with Zephyr's controller
+
+The power control prototype (`downlink.md`) needs Zephyr's own Bluetooth
+controller in place of Nordic's SoftDevice Controller. This run checks
+what that change costs by itself.
+
+Board A, bare module, 3.7 V into B+ and B-, DMM7510 in series, cold boot,
+one run of 330 s and then 75 s of idle. The build is `slot.conf` and
+`power.conf` at commit 56269d0, with the listener address set to one that
+nothing uses. The node therefore answers no scanner, stays at +8 dBm, and
+every slot runs its whole burst.
+
+| Build | Idle mean | Normal burst | Slot burst | Burst peak | Cycle average |
+|---|---|---|---|---|---|
+| +8 dBm, SoftDevice Controller, no slots (2026-12-14) | 3.70 uA | 0.292 mC | - | 17.1 mA | 8.4 uA |
+| +8 dBm, Zephyr's controller, slot unanswered | 3.76 uA | 0.281 to 0.282 mC | 0.330 mC | 17.2 mA | 8.5 uA |
+
+The cycle average of the second row is over four reports, three normal
+and one slot. The normal burst figure is from four bursts and the slot
+figure from one.
+
+- Zephyr's controller costs nothing extra: its normal burst takes
+  slightly less charge than the SoftDevice Controller's, and idle is the
+  same within the spread between runs.
+- An unanswered slot takes 0.05 mC more than a normal burst, which adds
+  about 0.2 uA to the average.
+- Not measured: a slot that the listener answers, which ends early, and
+  bursts at the lower power levels with this controller. With the
+  SoftDevice Controller a burst at 0 dBm took 0.164 mC, so a node that
+  can drop from +8 to 0 dBm would save about 2 uA of the 8.4 uA.
