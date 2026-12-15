@@ -19,6 +19,7 @@
 
 #include "bthome.h"
 #include "readings.h"
+#include "slot.h"
 #include "usb_window.h"
 
 LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
@@ -29,6 +30,13 @@ LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
 
 /* 100 to 150 ms between advertisements within a burst, in 0.625 ms units. */
 #define BURST_ADV_PARAM BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY, 160, 240, NULL)
+
+/*
+ * The same for a connection slot. Advertising stops when Neko connects, so
+ * other listeners may then miss that report.
+ */
+#define SLOT_ADV_PARAM                                                                             \
+	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN, 160, 240, NULL)
 
 /*
  * The module's VCC pin has its own 3.3 V regulator, which draws about 50 uA
@@ -117,9 +125,10 @@ static int send_report(uint8_t packet_id, uint16_t *supply_out)
 		BT_DATA_BYTES(BT_DATA_FLAGS, BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR),
 		BT_DATA(BT_DATA_SVC_DATA16, service_data, len),
 	};
+	const bool slot = IS_ENABLED(CONFIG_WHISKER_CONNECT_SLOT) && slot_is_due(packet_id);
 	int err;
 
-	err = bt_le_adv_start(BURST_ADV_PARAM, ad, ARRAY_SIZE(ad), NULL, 0);
+	err = bt_le_adv_start(slot ? SLOT_ADV_PARAM : BURST_ADV_PARAM, ad, ARRAY_SIZE(ad), NULL, 0);
 	if (err) {
 		return err;
 	}

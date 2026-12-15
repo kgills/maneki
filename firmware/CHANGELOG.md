@@ -4,6 +4,10 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Prototype, off by default: with `slot.conf` every fourth report accepts a
+  connection, to measure how well Neko can connect. Connections are not
+  protected, so it is not for nodes in use. It also turns on long radio
+  packets, to measure the transfer rate.
 - While USB power is present the module shows a USB serial port. Opening it
   at 1200 baud and closing it restarts the module into its UF2 bootloader,
   with no double-tap on reset. USB stays off on battery. Not in the debug

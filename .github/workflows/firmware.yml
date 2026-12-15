@@ -81,6 +81,14 @@ jobs:
           west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/debug \
             -- -DEXTRA_CONF_FILE=debug.conf
 
+      - name: Build with slot.conf
+        run: |
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/slot \
+            -- -DEXTRA_CONF_FILE=slot.conf
+
+      - name: Make the slot prototype's flash file
+        run: python3 maneki/firmware/scripts/make_uf2.py build/slot
+
       - name: Upload build
         uses: actions/upload-artifact@v7
         with:
@@ -92,6 +100,16 @@ jobs:
             build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.elf
             build/${{ env.BUILD_NAME }}/mcuboot/zephyr/zephyr.hex
             build/${{ env.BUILD_NAME }}/mcuboot/zephyr/zephyr.elf
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload slot prototype build
+        uses: actions/upload-artifact@v7
+        with:
+          name: whisker-slot-prototype
+          path: |
+            build/slot/whisker.uf2
+            build/slot/app/zephyr/zephyr.elf
           if-no-files-found: error
           retention-days: 14
 

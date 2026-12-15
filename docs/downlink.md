@@ -76,7 +76,9 @@ The usual Zephyr route: MCUboot checks and swaps signed images, and MCUmgr
 receives them over the connection.
 
 - The image is about 90 KB today and will grow with connection support and
-  MCUmgr. At 5 to 20 KB/s a transfer takes seconds to about a minute.
+  MCUmgr. At a 15 ms connection interval 90 KB takes about 12 s of radio
+  time on a strong link and 16 s on a weak one (see Prototype results).
+  Writing flash and confirming blocks come on top and are not measured.
 - One minute with the radio busy at about 5 mA is under 0.1 mAh
   (estimate), so updates do not matter to battery life.
 - The node refuses an update when its battery is low.
@@ -209,8 +211,101 @@ five minutes.
 `protocol.md` changes in the same pull request as the firmware that first
 sends slots for real use.
 
+## Prototype results
+
+2026-12-13, steps 2 and 3. Firmware built with `slot.conf` on one bare
+module at 0 dBm, on USB power. A Raspberry Pi Zero 2 W ran
+`neko.slot_probe` for an hour from the raw HCI socket, with the normal
+listener stopped. Median signal -92 dBm, so this is a weak link.
+
+| | Count |
+|---|---|
+| Reports sent / heard | 58 / 56 |
+| Slots sent / heard | 14 / 13 |
+| Connected, of the slots heard | 13 |
+| Node answered, of the connections | 13 |
+
+- Connecting took 0.1 to 0.2 s after the first packet heard. The answer to
+  one request arrived 0.4 to 1.5 s after the attempt started.
+- In a one-minute trial before this run, the only attempt, at the first
+  report after a reset, timed out. Cause not found.
+- The raw HCI socket is enough to open and close a connection. The
+  kernel's Bluetooth stack also acted on it and sent a request of its own,
+  which a real implementation must allow for.
+- A slot burst with nothing connecting took 0.366 and 0.370 mC against
+  0.246 mC for a normal burst, about 50 % more. At one slot in four that
+  adds about 0.5 uA to the average current (`docs/power.md`,
+  2026-12-14). Measured before the core regulator ran as a switching
+  converter (#33), which cut a normal burst to 0.164 mC; the slot burst
+  was not measured again after that.
+- Not measured: the charge of an actual connection, and other nodes'
+  reports missed during a connection.
+
 ## Open questions
 
 - BlueZ or the raw HCI socket for connections.
 - How each node gets its key, and how Neko stores it.
 - Whether the slot should stay on when a node's battery is low.
+
+### Transfer rate
+
+2026-12-13, same module, place and Pi, 0 dBm, on USB power. In each slot
+`neko.slot_probe --transfer 20` sent data for 20 s, which the node's radio
+acknowledged and its Bluetooth stack dropped. Radio packets of up to 251
+bytes, 244 bytes of data in each, 1 Mbit/s (the Pi's controller has no
+2 Mbit/s mode). Three transfers per interval, in turn:
+
+| Connection interval | KB/s, each transfer | Mean | 90 KB takes |
+|---|---|---|---|
+| 15 ms | 4.6, 5.8, 6.0 | 5.5 | 16 s |
+| 30 ms | 4.5, 4.8, 4.4 | 4.6 | 20 s |
+| 50 ms | 3.9, 3.9, 3.5 | 3.7 | 24 s |
+
+- All 9 slots were heard and connected, and no connection was lost during
+  a transfer. Median signal -90 dBm; -86 to -99 dBm at the slots.
+- With 27-byte radio packets, in shorter transfers of 2 to 4 s: 4.8 and
+  4.6 KB/s at 15 ms, 1.5 KB/s at 50 ms.
+- The Linux kernel closes a connection after about 2 s when none of its own
+  sockets uses it. The tool holds a raw L2CAP socket open to prevent that.
+- Not measured: +8 dBm, and a real update with MCUmgr, which waits for
+  replies and writes flash.
+
+The same test with the module in the same room as the Pi, median signal
+-72 dBm:
+
+| Connection interval | KB/s, each transfer | Mean | 90 KB takes |
+|---|---|---|---|
+| 15 ms | 7.6, 7.6, 7.7 | 7.6 | 12 s |
+| 30 ms | 5.5, 5.6, 5.6 | 5.6 | 16 s |
+| 50 ms | 4.8, 4.9, 4.8 | 4.8 | 19 s |
+
+- All 36 reports and all 9 slots were heard, and every slot connected.
+- The rate barely changed while the signal varied from -67 to -81 dBm, so
+  the signal is not the limit here. At 50 ms it equals one 251-byte packet
+  per connection event; at 15 ms, one in about every two events. That
+  suggests the Pi's controller sets the limit, which is not confirmed.
+
+At the edge of range: 2026-12-15, the module in another room, median
+signal -95 dBm (-89 to -101), still at 0 dBm and on USB power. The build
+was the rebased prototype, started through MCUboot.
+
+| Connection interval | KB/s, each transfer | Mean | 90 KB takes |
+|---|---|---|---|
+| 15 ms | 5.7, 4.9, 4.7 | 5.1 | 18 s |
+| 30 ms | 4.5, 3.5, 3.6 | 3.9 | 23 s |
+| 50 ms | 2.9, 3.0 | 2.9 | 31 s |
+
+- 33 of 34 reports and all 9 slots were heard. 8 of the 9 connected, and
+  each of those answered and finished its 20 s transfer.
+- One attempt, at 15 ms and -96 dBm, timed out after 2 s without a
+  connection.
+- Two connections ended with a link timeout (0x22) instead of the normal
+  close; both had sent data for the full 20 s. When in the close the link
+  was lost is not known.
+- Connecting took 0.1 to 0.4 s, and the first answer 0.2 to 0.7 s.
+- The rate fell by about a third against the weak link at -90 dBm, most at
+  the longer intervals. For an update, a short interval and retries
+  matter more at this range.
+- With the same module and place, the normal build at +8 dBm was heard
+  about 8 dB stronger than at 0 dBm (#25). The prototype was not tried at
+  +8 dBm.
