@@ -204,8 +204,9 @@ when it reconnects; they are lost if the listener itself restarts.
     Each write costs far more than the bytes in it, because the card
     rewrites whole flash blocks; batching keeps wear negligible.
   - Keep the system log in memory, as Raspberry Pi OS Lite does by default.
-  - Back up the database to another machine regularly, so a failed card
-    costs a re-flash and a restore, not the history.
+  - Back up the database off the Pi, so a failed card costs a re-flash
+    and a restore, not the history. `neko-backup` uploads a copy every
+    night with rclone, to Google Drive by default (`hub/README.md`).
 - Power cuts during a write are a likelier cause of SD card corruption than
   wear. Use a good power supply; a small UPS if outages are common.
 - If the main Neko is down no alerts are sent; the buzzer on each leak
@@ -221,7 +222,6 @@ when it reconnects; they are lost if the listener itself restarts.
   running Whisker around it.
 - Whether Wi-Fi is reliable enough for the main Neko, which every
   satellite depends on as the broker.
-- How and where the main Neko's database is backed up.
 - Pull-up value for reliable detection through the sensing rope.
 - Pushover versus ntfy.
 - Tailscale free-plan limits: not yet confirmed against their site.

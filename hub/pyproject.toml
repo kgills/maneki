@@ -16,6 +16,7 @@ dev = ["pytest>=8", "ruff>=0.6"]
 [project.scripts]
 neko-listen = "neko.listener:main"
 neko-store = "neko.store:main"
+neko-backup = "neko.backup:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

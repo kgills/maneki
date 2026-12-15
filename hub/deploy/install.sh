@@ -2,20 +2,27 @@
 # Install or upgrade Neko's systemd services on a Pi.
 #
 #   sudo hub/deploy/install.sh           # satellite: the listener only
-#   sudo hub/deploy/install.sh --main    # main Neko: the listener and the store
+#   sudo hub/deploy/install.sh --main    # main Neko: also the store and backup
 #
 # Installs the package into a venv in /opt/neko, the service files, and
 # their settings in /etc/default (only if they do not exist yet), then
-# enables and (re)starts the services. Safe to run again to upgrade; a main
-# Neko stays one without repeating --main.
+# enables and (re)starts the services. On the main Neko it also enables the
+# nightly backup timer; the backup needs rclone and its settings, see
+# hub/README.md. Safe to run again to upgrade; a main Neko stays one without
+# repeating --main.
 set -euo pipefail
 
 services=(neko-listener)
+timers=()
 case "${1:-}" in
-    --main) services+=(neko-store) ;;
-    "") if [ -e /etc/systemd/system/neko-store.service ]; then services+=(neko-store); fi ;;
+    --main) main=yes ;;
+    "") main=$([ -e /etc/systemd/system/neko-store.service ] && echo yes || echo no) ;;
     *) echo "usage: $0 [--main]" >&2; exit 2 ;;
 esac
+if [ "$main" = yes ]; then
+    services+=(neko-store)
+    timers+=(neko-backup)
+fi
 
 if [ "$(id -u)" -ne 0 ]; then
     echo "run with sudo" >&2
@@ -38,16 +45,19 @@ python3 -m venv "$prefix/venv"
 "$prefix/venv/bin/pip" install --quiet "$work/hub"
 echo "installed: neko $("$prefix/venv/bin/neko-listen" --version)"
 
-for service in "${services[@]}"; do
+for service in "${services[@]}" "${timers[@]}"; do
     install -m 644 "$here/$service.service" /etc/systemd/system/
     if [ ! -e "/etc/default/$service" ]; then
         install -m 644 "$here/$service.default" "/etc/default/$service"
         echo "created /etc/default/$service"
     fi
 done
+for timer in "${timers[@]}"; do
+    install -m 644 "$here/$timer.timer" /etc/systemd/system/
+done
 
 # The store's files need an owner that stays the same.
-if [[ " ${services[*]} " == *" neko-store "* ]] && ! id neko >/dev/null 2>&1; then
+if [ "$main" = yes ] && ! id neko >/dev/null 2>&1; then
     useradd --system --user-group --no-create-home --home-dir /nonexistent \
         --shell /usr/sbin/nologin neko
     echo "created the system user neko"
@@ -59,3 +69,11 @@ for service in "${services[@]}"; do
     systemctl restart "$service.service"
     systemctl --no-pager --lines=0 status "$service.service" || true
 done
+for timer in "${timers[@]}"; do
+    systemctl enable --quiet --now "$timer.timer"
+    systemctl --no-pager list-timers "$timer.timer"
+done
+if [ "$main" = yes ]; then
+    command -v rclone >/dev/null || echo "note: the backup needs rclone: sudo apt install rclone"
+    [ -e /var/lib/neko/rclone.conf ] || echo "note: the backup needs /var/lib/neko/rclone.conf (hub/README.md)"
+fi

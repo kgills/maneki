@@ -27,7 +27,7 @@ import sqlite3
 import sys
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 
 import paho.mqtt.client as paho
 
@@ -194,10 +194,28 @@ class Store:
         self._db.execute("PRAGMA journal_mode = WAL")
         self._db.execute("PRAGMA synchronous = FULL")
         self._db.execute("PRAGMA foreign_keys = ON")
+        if 0 < version < SCHEMA_VERSION:
+            self._keep_copy(path, version)
         for step in range(version, SCHEMA_VERSION):
             self._db.executescript(
                 f"BEGIN; {MIGRATIONS[step]} PRAGMA user_version = {step + 1}; COMMIT;"
             )
+
+    def _keep_copy(self, path: str, version: int) -> None:
+        """Copy the database before an upgrade, as a way back.
+
+        Kept next to it, as <path>.v<version>-<UTC time>. Not deleted
+        automatically.
+        """
+        when = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        copy_path = f"{path}.v{version}-{when}"
+        copy = sqlite3.connect(copy_path)
+        try:
+            self._db.backup(copy)
+            copy.execute("PRAGMA journal_mode = DELETE")
+        finally:
+            copy.close()
+        log.info("kept a copy of the version %d database: %s", version, copy_path)
 
     def close(self) -> None:
         self._db.close()

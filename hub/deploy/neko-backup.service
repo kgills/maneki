@@ -1,0 +1,38 @@
+[Unit]
+Description=Neko backup: copy the database to the rclone remote
+Documentation=https://github.com/kgills/maneki/blob/develop/hub/README.md
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/neko-backup
+ExecStart=/opt/neko/venv/bin/neko-backup /var/lib/neko/neko.db --rclone-config /var/lib/neko/rclone.conf --work-dir /var/cache/neko-backup $NEKO_BACKUP_ARGS
+Environment=PYTHONUNBUFFERED=1
+# rclone keeps a little state of its own; give it a place to write.
+Environment=HOME=/var/cache/neko-backup
+Environment=RCLONE_CACHE_DIR=/var/cache/neko-backup
+# Below the store, so the store keeps up while a backup runs.
+Nice=10
+IOSchedulingClass=idle
+
+# Reads the database in /var/lib/neko; rclone also rewrites its settings
+# there when it renews the sign-in. The copy is made in /var/cache/neko-backup.
+User=neko
+StateDirectory=neko
+StateDirectoryMode=0750
+CacheDirectory=neko-backup
+CacheDirectoryMode=0700
+UMask=0077
+
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
