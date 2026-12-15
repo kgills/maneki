@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -340,3 +341,22 @@ def test_version_1_database_is_upgraded_with_its_data(path):
     assert Store(path).add([early(30)]) == 1
     assert rows(path, "SELECT count(*) FROM report") == [(2,)]
     assert rows(path, "PRAGMA user_version") == [(2,)]
+
+
+def test_upgrade_keeps_a_copy_of_the_old_database(path):
+    db = sqlite3.connect(path)
+    db.executescript(store.MIGRATIONS[0] + "PRAGMA user_version = 1;")
+    db.execute("INSERT INTO report (time_ms, address, raw) VALUES (1, 'a', x'00')")
+    db.commit()
+    db.close()
+    Store(path).close()
+    copies = list(Path(path).parent.glob("neko.db.v1-*"))
+    assert len(copies) == 1
+    assert rows(copies[0], "PRAGMA user_version") == [(1,)]
+    assert rows(copies[0], "SELECT address FROM report") == [("a",)]
+
+
+def test_new_or_current_database_gets_no_copy(path):
+    Store(path).close()
+    Store(path).close()
+    assert list(Path(path).parent.glob("neko.db.v*")) == []

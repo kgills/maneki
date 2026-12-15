@@ -119,6 +119,76 @@ sudo -u neko sqlite3 -box /var/lib/neko/neko.db "
   ever set. This relies on `systemd-timesyncd`, which Raspberry Pi OS uses.
 - To copy the database while the store runs, use `.backup` in `sqlite3`,
   not `cp`.
+- When a new version of the store upgrades the database, it first keeps a
+  copy next to it, `/var/lib/neko/neko.db.v<old version>-<UTC time>`.
+  These are not deleted automatically.
+
+### Backup
+
+On the main Neko, the `neko-backup.timer` runs `neko-backup` every night at
+03:30 (up to 30 minutes later; at the next start if the Pi was off). It
+copies the database safely while the store runs, checks and compresses the
+copy, and uploads it with [rclone](https://rclone.org) as
+`neko-<UTC time>.db.gz`. It then deletes old copies on the remote, keeping
+the newest 30 (`--keep`) and the first copy of every month. It never
+deletes a file whose name it did not make, and deletes nothing if the
+upload failed. A failed backup shows in `systemctl --failed`; its messages
+are in `journalctl -u neko-backup`.
+
+The remote is set in `/etc/default/neko-backup`; by default the folder
+`maneki-backup` on the rclone remote `gdrive`. The backups are not
+encrypted: anyone with access to that Google account can read the sensor
+history.
+
+**Setting it up**, once:
+
+1. In the Google Cloud console, make an OAuth client of type "Desktop
+   app" in a project with the Google Drive API enabled, and publish the
+   app (in "Testing", Google ends its access after a week). rclone's
+   [Drive instructions](https://rclone.org/drive/#making-your-own-client-id)
+   cover this.
+2. `sudo apt install rclone` on the Pi.
+3. On a computer with a browser, run `rclone config` and make a remote
+   named `gdrive`: storage `drive`, your client id and secret, scope
+   `drive.file` (rclone can then reach only the files it made). Sign in when
+   the browser opens.
+4. Copy that remote's settings to the Pi as `/var/lib/neko/rclone.conf`,
+   readable only by `neko`, and remove them from the computer:
+   ```
+   sudo install -o neko -g neko -m 600 rclone.conf /var/lib/neko/rclone.conf
+   ```
+   The file holds the sign-in. Never commit it or paste it anywhere.
+5. Run a backup now, and check it:
+   ```
+   sudo systemctl start neko-backup
+   journalctl -u neko-backup -n 5
+   ```
+
+Do not run rclone with that file as root: when rclone renews the
+sign-in it rewrites the file, which would then belong to root, and the
+backups would fail.
+
+**Restoring**, on a Pi with Neko installed (`--main`), for example after
+the SD card failed. Reports that came in after the copy are lost, except
+those the broker still holds for the store.
+
+Download the copy you want from the `maneki-backup` folder on Google
+Drive (in a browser, or with rclone on your computer) and copy it to the
+Pi. Then, on the Pi:
+
+```
+gunzip neko-<time>.db.gz
+mv neko-<time>.db neko.db
+sqlite3 neko.db "PRAGMA integrity_check"      # must print: ok
+sudo systemctl stop neko-store
+sudo rm -f /var/lib/neko/neko.db-wal /var/lib/neko/neko.db-shm
+sudo install -o neko -g neko -m 640 neko.db /var/lib/neko/neko.db
+sudo systemctl start neko-store
+```
+
+Remove the old `-wal` and `-shm` files as shown: left in place, they
+would be applied to the restored database and damage it. On a new card,
+set up the backup again from step 2; the Google client stays the same.
 
 ### Bluetooth requirements
 

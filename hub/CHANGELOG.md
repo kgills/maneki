@@ -4,6 +4,11 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `neko-backup`, run every night on the main Neko by `neko-backup.timer`,
+  uploads a checked, compressed copy of the database with rclone (by
+  default to Google Drive) and keeps the newest 30 and one a month. Set up
+  and restore as in `hub/README.md`. The store now also keeps a copy of the
+  database before it upgrades it.
 - `neko.slot_probe`: prototype tool that measures how often a Pi can connect
   to a Whisker in its connection slot, and with `--transfer` how fast it can
   send data (`docs/downlink.md`).
