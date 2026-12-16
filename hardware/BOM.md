@@ -28,7 +28,7 @@ Order from the gerber zip written by `scripts/release-hw.sh carrier`.
 |---|---|---|---|
 | U1 | 1 | Pro Micro nRF52840 module ("SuperMini" / nice!nano-compatible) | The kind measured in `docs/power.md`. Needs the rework below |
 | U1 headers | 2 | 1 x 13 pin header, 2.54 mm | Usually supplied with the module |
-| U2 | 1 | Sensirion SHT40-AD1B | 1.5 x 1.5 mm DFN-4; needs hot air or a hotplate |
+| U2 | 1 | Sensirion SHT40-AD1B | 1.5 x 1.5 mm DFN-4; needs hot air or a hotplate. Orderable as SHT40-AD1B-R2 (Mouser 403-SHT40-AD1B-R2), cut tape. AD is I2C address 0x44, which the design expects |
 | J1 | 1 | JST S2B-PH-K-S | PH 2-pin, side entry, through-hole. Mounted on the underside |
 | J2, J4 | 2 | JST S2B-XH-A | XH 2-pin, side entry, through-hole |
 | J3 | 1 | JST SM04B-SRSS-TB | SH 4-pin, surface mount (Qwiic / STEMMA QT) |
