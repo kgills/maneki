@@ -335,7 +335,12 @@ Pi's figures are the median of all the copies of a report it received.
 - With 20 dBm in the other room the node stayed at +8 dBm through all 13
   slots, hearing the Pi at -73 to -81 dBm. The Pi received all 52 reports,
   at -88 dBm (median).
-- Not tested yet: report loss over an hour or more, and other units.
+- The normal build, with a report every 60 s, ran there for 62 minutes.
+  The Pi received all 62 reports, at -82 dBm (median), and at least three
+  advertisements of each. The node stayed at +8 dBm, hearing the Pi at
+  -70 to -79 dBm.
+- Not tested yet: report loss at lowered power over an hour or more, and
+  other units.
 
 ## Security
 
