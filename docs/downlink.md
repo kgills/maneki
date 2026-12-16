@@ -1,9 +1,9 @@
 # Proposal: a connection slot for Whisker
 
-Status: proposal. Nothing here is built, and every current and time below
+Status: proposal, except transmit power control, which is built (see
+Transmit power). The connection slot exists only as a prototype. Every current and time below
 marked "estimate" comes from typical nRF52840 datasheet figures, not a
-measurement. `protocol.md` describes what the firmware does today: it only
-broadcasts.
+measurement. `protocol.md` describes what the firmware does today.
 
 ## Purpose
 
@@ -155,12 +155,120 @@ a node that is heard strongly, with these rules on the node:
   can no longer be heard therefore returns to full power by itself.
 - Alarms are always sent at full power.
 
-The saving is limited. At 0 dBm the radio accounts for about 4 uA of the
-average; the cost at +8 dBm has not been measured. Do this last, and only
-if that measurement shows it is worthwhile.
+The saving is limited: about 2.7 uA of the 8.5 uA average between +8 and
+-8 dBm (`power.md`).
 
-Scan requests were considered as an acknowledgement and rejected. Any
-phone scanning nearby sends them too, and the listener scans passively.
+Scan requests were first rejected as an acknowledgement, because any phone
+scanning nearby sends them and the listener scanned passively. Accepting
+them from one address only, and an active listener, remove both objections.
+
+#### Power from answered slots
+
+The plan above has Neko decide, and tell the node over a connection. The
+firmware does it without one: the node tests for itself how weakly it can
+send and still be heard. This is in the normal build, and off until the
+listener's address is set.
+
+- Every fourth report is a slot: it is sent 10 dB weaker than the others
+  and is scannable. A listener that scans actively
+  (`neko-listen --active`) answers with scan requests. An answer proves
+  that the listener heard the node at that power, so ordinary reports
+  have at least 10 dB to spare.
+- Two scan requests make a slot answered, and end its burst. Other
+  listeners may therefore miss a slot's report, as they already may when
+  Neko connects.
+- `CONFIG_WHISKER_NEKO_ADDRESS` is the listener's public address, or its
+  random static address with `CONFIG_WHISKER_NEKO_ADDRESS_RANDOM=y`. The
+  controller answers that address only. If it is empty, power control is
+  off: every report is sent at +8 dBm and the node answers no scanner.
+
+| Event | Slots | Other reports |
+|---|---|---|
+| Reset | +8 dBm | +8 dBm |
+| Slot answered | One level weaker | 10 dB above the slot, at most +8 dBm |
+| Slot not answered | At least 4 dB stronger, and no weaker level is tried until 15 slots have been answered | The same rule |
+| Second miss in a row | +8 dBm | +8 dBm |
+
+- A slot that brings no scan request at all, and was not sent at full
+  power, is sent again at once at +8 dBm with the same packet id. Testing
+  a weaker level therefore does not cost a report.
+- The weakest slot is -20 dBm, so reports never go below -8 dBm. Below
+  that there is little to save (`power.md`).
+- At one report a minute a slot comes about every 4 minutes. Stepping all
+  the way down takes about 50 minutes, the wait after a miss is about an
+  hour, and going back to full power takes up to about 8 minutes.
+- The rules are in `firmware/lib/power_policy`, with tests that run on a
+  PC. `CONFIG_WHISKER_POWER_MARGIN_DB`, `CONFIG_WHISKER_POWER_HOLD_SLOTS`
+  and `CONFIG_WHISKER_POWER_READINGS` change the figures above.
+- With `slot.conf` added the slot is connectable as well, and a connection
+  counts as an answer.
+
+With power control on, each report carries the power it was sent at and,
+if Neko sent a scan request in the last slot, how strongly it arrived
+(`protocol.md`). The strength is for information; the node does not use it.
+
+Set the address for a build in a file of your own, for example
+`-- -DEXTRA_CONF_FILE=/path/to/neko.conf` holding
+`CONFIG_WHISKER_NEKO_ADDRESS="B8:27:EB:12:34:56"`.
+
+Limits and open points:
+
+- If the path gets worse suddenly, up to three reports can be lost before
+  the next slot shows it. The 10 dB margin is there for that.
+- A slot missed at full power is not sent again.
+- A scan request's address is not authenticated. Another device could copy
+  Neko's address and hold a node's reports at -8 dBm.
+- One address only, so one listener. The address is fixed when the
+  firmware is built; it should become a setting.
+- It needs Zephyr's own Bluetooth controller, which the SDK marks as
+  experimental on this chip. Nordic's also reports scan requests, but
+  without their strength, which this method does not need. Moving back to
+  it is the next step.
+
+##### Results against a Pi, 2026-12-16
+
+One unmodified module on USB power, a debug build with a report every 5 s
+in place of 60 s to save time, and a Raspberry Pi Zero 2 W running
+`neko-listen --active`. Signal figures are medians at the Pi.
+
+| | About 3 m | Another room, edge of range |
+|---|---|---|
+| Reports received | 495 of 495, 51 minutes | 402 of 404, 42 minutes |
+| Ordinary reports settled at | -8 dBm | +8 dBm |
+| Their signal at the Pi | -79 dBm | -93 dBm |
+| Slots | Settled at -20 dBm, 59 of 59 answered there, at -91 dBm | +8 dBm mostly; tried down to 0 dBm |
+
+- Near the Pi the node stepped down twice, with one miss on the way, at
+  +7 dBm. Just after the period in the table one slot at -20 dBm was not
+  answered, while logs were being copied from the Pi over Wi-Fi. Whether
+  the two are related is not known.
+- When the Pi scanned passively for 4 minutes, the first slot brought no
+  answer and was sent again at full power. The second, 28 s later, put all
+  reports back at +8 dBm. No report was lost. The node stepped down again
+  once active scanning resumed and the wait was over.
+- In the other room both lost reports were sent at +8 dBm, so power
+  control did not cause them. 9 of 88 slots at +8 dBm were not answered.
+  Ordinary reports stayed at +8 dBm throughout. All 13 slots sent at less
+  than that arrived, one of them only as a repeat at full power.
+- Not tested: one report a minute for hours, distances in between, other
+  units, and the current of this version of the method.
+
+##### Tried first: power from signal strength
+
+An earlier version (pull request 36, closed) worked out its power from how
+strongly the listener's scan requests arrived, on the basis that a path
+loses the same both ways. What it showed:
+
+- The two ends do not read alike. Against the Pi the result was 12 to
+  21 dB too hopeful. An nRF5340 DK at 1 m was 7 dB out. Each kind of
+  listener would need its own correction.
+- With 20 dB of correction it stayed between +3 and +8 dBm at about 3 m,
+  where the present method settles at -8 dBm. Overnight the Pi received
+  all 588 of its reports.
+- Three other devices in the house scan all the time, so accepting one
+  address only is needed in practice.
+- BlueZ's own scanner uses a random address that changes.
+  `neko-listen --active` uses the Pi's public address.
 
 ## Security
 
@@ -206,7 +314,7 @@ five minutes.
    a deliberately broken image that must roll back.
 5. Add authentication and settings. No node in use gets connectable
    firmware before this step.
-6. Reconsider transmit power control.
+6. Transmit power control: done without a connection (see Transmit power).
 
 `protocol.md` changes in the same pull request as the firmware that first
 sends slots for real use.

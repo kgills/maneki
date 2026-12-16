@@ -125,6 +125,12 @@ def main(argv: list[str] | None = None) -> int:
         "--device", type=int, default=0, help="HCI device index (default 0: hci0)"
     )
     parser.add_argument(
+        "--active",
+        action="store_true",
+        help="send scan requests, for Whisker transmit power control "
+        "(default: listen only)",
+    )
+    parser.add_argument(
         "--duration",
         type=float,
         help="stop after this many seconds (default: run until interrupted)",
@@ -169,10 +175,14 @@ def main(argv: list[str] | None = None) -> int:
 
     count = 0
     try:
-        with Scanner(args.device) as scanner:
+        with Scanner(args.device, active=args.active) as scanner:
             if publisher is not None:
                 publisher.start()
-            log.info("listening on hci%d", args.device)
+            log.info(
+                "listening on hci%d (%s scan)",
+                args.device,
+                "active" if args.active else "passive",
+            )
             count = run(
                 scanner,
                 Deduplicator(args.dedupe_window),

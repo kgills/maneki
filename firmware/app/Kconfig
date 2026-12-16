@@ -29,4 +29,63 @@ config WHISKER_CONNECT_LIMIT_S
 	  The node closes a connection after this time, so that a fault on
 	  Neko's side cannot drain the battery.
 
+config WHISKER_POWER_CONTROL
+	bool "Lower transmit power while Neko answers"
+	default y
+	depends on BT_CTLR_VS_SCAN_REQ_RX && BT_CTLR_SCAN_REQ_RSSI
+	depends on BT_CTLR_TX_PWR_DYNAMIC_CONTROL && BT_HCI_VS_EVT_USER
+	depends on BT_FILTER_ACCEPT_LIST
+	help
+	  Every fourth report is sent weaker than the others, and so that a
+	  scanner can answer it. The node lowers its transmit power as long
+	  as Neko answers. That burst ends as soon as Neko is heard.
+	  See docs/downlink.md. Does nothing until WHISKER_NEKO_ADDRESS is
+	  set.
+
+if WHISKER_POWER_CONTROL
+
+config WHISKER_NEKO_ADDRESS
+	string "Bluetooth address of Neko's listener"
+	default ""
+	help
+	  The listener's public address, for example "B8:27:EB:12:34:56".
+	  The node answers scan requests from this address only, so phones
+	  and other scanners cannot change its power. If empty, power
+	  control is off: the node sends every report at full power and
+	  answers no scanner.
+
+config WHISKER_NEKO_ADDRESS_RANDOM
+	bool "The listener's address is a random static address"
+	help
+	  A Raspberry Pi scans from its public address. Set this if the
+	  listener is a device with a random static address instead, such
+	  as a Nordic development board used on the bench.
+
+config WHISKER_POWER_READINGS
+	int "Scan requests that make a slot answered"
+	default 2
+	range 1 10
+	help
+	  A slot ends as soon as it has this many. One can come through by
+	  luck on a path that is too weak.
+
+config WHISKER_POWER_MARGIN_DB
+	int "How much weaker a slot is than other reports, in dB"
+	default 10
+	range 4 20
+	help
+	  Reports are sent this much above a power that Neko is known to
+	  hear. Signals in a home change by 10 dB or more as people and
+	  doors move.
+
+config WHISKER_POWER_HOLD_SLOTS
+	int "Answered slots before trying a weaker level again"
+	default 15
+	range 0 255
+	help
+	  After a slot that Neko did not answer. Each miss costs a second
+	  burst at full power. 15 slots are about an hour.
+
+endif # WHISKER_POWER_CONTROL
+
 source "Kconfig.zephyr"

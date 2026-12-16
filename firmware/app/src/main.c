@@ -18,6 +18,7 @@
 #include <app_version.h>
 
 #include "bthome.h"
+#include "power_control.h"
 #include "readings.h"
 #include "slot.h"
 #include "usb_window.h"
@@ -37,6 +38,21 @@ LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
  */
 #define SLOT_ADV_PARAM                                                                             \
 	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN, 160, 240, NULL)
+
+/*
+ * A power control slot: scannable, and only Neko's listener, the one device
+ * on the filter accept list, gets an answer. Not connectable.
+ */
+#define SCAN_SLOT_ADV_PARAM                                                                        \
+	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_SCANNABLE |                     \
+				BT_LE_ADV_OPT_FILTER_SCAN_REQ,                                     \
+			160, 240, NULL)
+
+/* The same, and Neko's listener can also connect (prototype). */
+#define FILTERED_SLOT_ADV_PARAM                                                                    \
+	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN |                          \
+				BT_LE_ADV_OPT_FILTER_SCAN_REQ | BT_LE_ADV_OPT_FILTER_CONN,         \
+			160, 240, NULL)
 
 /*
  * The module's VCC pin has its own 3.3 V regulator, which draws about 50 uA
@@ -108,6 +124,16 @@ static size_t build_report(uint8_t packet_id, uint16_t *supply_out)
 		LOG_WRN("no supply voltage reading");
 	}
 
+	if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL) && power_control_active()) {
+		int8_t heard;
+
+		/* Always the power first, then what was heard, if anything. */
+		err = err ?: bthome_add_count_int8(&buf, power_control_tx_power());
+		if (power_control_heard(&heard)) {
+			err = err ?: bthome_add_count_int8(&buf, heard);
+		}
+	}
+
 	err = err
 		      ?: bthome_add_firmware_version(&buf, APP_VERSION_MAJOR, APP_VERSION_MINOR,
 						     APP_PATCHLEVEL);
@@ -118,23 +144,83 @@ static size_t build_report(uint8_t packet_id, uint16_t *supply_out)
 	return bthome_len(&buf);
 }
 
-static int send_report(uint8_t packet_id, uint16_t *supply_out)
+static bool power_control_on(void)
 {
-	const size_t len = build_report(packet_id, supply_out);
+	return IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL) && power_control_active();
+}
+
+static int start_burst(const struct bt_data *ad, size_t ad_len, bool slot)
+{
+	const bool connectable = IS_ENABLED(CONFIG_WHISKER_CONNECT_SLOT);
+
+	if (!slot) {
+		return bt_le_adv_start(BURST_ADV_PARAM, ad, ad_len, NULL, 0);
+	}
+	if (power_control_on() && connectable) {
+		return bt_le_adv_start(FILTERED_SLOT_ADV_PARAM, ad, ad_len, NULL, 0);
+	}
+	if (power_control_on()) {
+		return bt_le_adv_start(SCAN_SLOT_ADV_PARAM, ad, ad_len, NULL, 0);
+	}
+
+	return bt_le_adv_start(SLOT_ADV_PARAM, ad, ad_len, NULL, 0);
+}
+
+/* Send one burst. Sets *missed if Neko should have answered and did not. */
+static int send_burst(uint8_t packet_id, enum power_control_burst burst, uint16_t *supply_out,
+		      bool *missed)
+{
+	const bool slot = burst == POWER_CONTROL_SLOT;
+	size_t len;
+	int err;
+
+	*missed = false;
+
+	/* Before the report is built, which names the power it is sent at. */
+	if (power_control_on()) {
+		err = power_control_apply(burst);
+		if (err) {
+			LOG_WRN("transmit power not set (err %d)", err);
+		}
+	}
+
+	len = build_report(packet_id, supply_out);
+
 	const struct bt_data ad[] = {
 		BT_DATA_BYTES(BT_DATA_FLAGS, BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR),
 		BT_DATA(BT_DATA_SVC_DATA16, service_data, len),
 	};
-	const bool slot = IS_ENABLED(CONFIG_WHISKER_CONNECT_SLOT) && slot_is_due(packet_id);
-	int err;
 
-	err = bt_le_adv_start(slot ? SLOT_ADV_PARAM : BURST_ADV_PARAM, ad, ARRAY_SIZE(ad), NULL, 0);
+	err = start_burst(ad, ARRAY_SIZE(ad), slot);
 	if (err) {
 		return err;
 	}
-	k_sleep(BURST_DURATION);
+	if (slot && power_control_on()) {
+		/* The burst ends early once Neko has answered. */
+		*missed = !power_control_slot(BURST_DURATION);
+	} else {
+		k_sleep(BURST_DURATION);
+	}
 
 	return bt_le_adv_stop();
+}
+
+static int send_report(uint8_t packet_id, uint16_t *supply_out)
+{
+	const bool slots = power_control_on() || IS_ENABLED(CONFIG_WHISKER_CONNECT_SLOT);
+	const bool slot = slots && slot_is_due(packet_id);
+	bool missed;
+	int err;
+
+	err = send_burst(packet_id, slot ? POWER_CONTROL_SLOT : POWER_CONTROL_REPORT, supply_out,
+			 &missed);
+	if (!err && missed) {
+		/* Same packet id, so Neko drops it if it did hear the first. */
+		LOG_INF("report %u again at full power", packet_id);
+		err = send_burst(packet_id, POWER_CONTROL_RESEND, supply_out, &missed);
+	}
+
+	return err;
 }
 
 int main(void)
@@ -170,6 +256,13 @@ int main(void)
 	if (err) {
 		LOG_ERR("Bluetooth failed to start (err %d)", err);
 		return 0;
+	}
+
+	if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL)) {
+		err = power_control_init();
+		if (err) {
+			LOG_ERR("power control unavailable (err %d)", err);
+		}
 	}
 
 	for (;;) {

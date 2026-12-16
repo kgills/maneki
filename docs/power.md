@@ -338,3 +338,81 @@ The cycle average is the idle mean plus the burst charge spread over the
 - The USB link to the DMM dropped during the first REG0 run and the first
   +8 dBm run. The figures above are from the repeats. The samples recovered
   from the first REG0 run agree (0.192 mC).
+
+## 2026-12-15: power control prototype with Zephyr's controller
+
+Both runs below used an earlier version of power control, which worked
+out its power from signal strength (`downlink.md`). The charge per burst
+at each level still applies. Slots now end after two scan requests instead
+of three and are sent weaker than the other reports, and the averages have
+not been measured again.
+
+The power control prototype (`downlink.md`) needs Zephyr's own Bluetooth
+controller in place of Nordic's SoftDevice Controller. This run checks
+what that change costs by itself.
+
+Board A, bare module, 3.7 V into B+ and B-, DMM7510 in series, cold boot,
+one run of 330 s and then 75 s of idle. The build is `slot.conf` and
+`power.conf` at commit 56269d0 (pull request 36), with the listener
+address set to one that nothing uses. The node therefore answers no scanner, stays at +8 dBm, and
+every slot runs its whole burst.
+
+| Build | Idle mean | Normal burst | Slot burst | Burst peak | Cycle average |
+|---|---|---|---|---|---|
+| +8 dBm, SoftDevice Controller, no slots (2026-12-14) | 3.70 uA | 0.292 mC | - | 17.1 mA | 8.4 uA |
+| +8 dBm, Zephyr's controller, slot unanswered | 3.76 uA | 0.281 to 0.282 mC | 0.330 mC | 17.2 mA | 8.5 uA |
+
+The cycle average of the second row is over four reports, three normal
+and one slot. The normal burst figure is from four bursts and the slot
+figure from one.
+
+- Zephyr's controller costs nothing extra: its normal burst takes
+  slightly less charge than the SoftDevice Controller's, and idle is the
+  same within the spread between runs.
+- An unanswered slot takes 0.05 mC more than a normal burst, which adds
+  about 0.2 uA to the average.
+- The answered slot and the lower power levels are measured in the next
+  section.
+
+### Stepping down with a scanner that answers
+
+Same board and setup, same commit, but the listener address is set to a
+fixed scanner in the room that sends scan requests (a stand-in for the
+Pi; the node heard it at -72 to -75 dBm in the bench test of the same
+day). Cold boot, then seven captures of 330 s back to back, with a gap of
+about 14 s between captures in which nothing is recorded, and 75 s of
+idle at the end. The node starts at +8 dBm and steps down one level per
+answered slot.
+
+The power levels below are not read from the reports; they are the steps
+of the level table in `power_control.c` matched to the burst peaks.
+
+| Level | Normal burst | Burst peak |
+|---|---|---|
+| +7 dBm | 0.269 to 0.270 mC | 15.4 mA |
+| +6 dBm | 0.255 mC | 14.3 mA |
+| +5 dBm | 0.233 mC | 12.7 mA |
+| +4 dBm | 0.222 mC | 11.9 mA |
+| +3 dBm | 0.211 mC | 11.1 mA |
+| +2 dBm | 0.198 mC | 10.2 mA |
+| 0 dBm | 0.161 to 0.165 mC | 7.6 mA |
+| -4 dBm | 0.146 mC | 6.5 mA |
+| -8 dBm | 0.140 to 0.141 mC | 6.1 mA |
+
+- The node reached -8 dBm after 32 minutes and stayed there through the
+  one later slot in the capture. Idle at the end was 3.74 uA.
+- Eight slots were captured (one more fell in a gap). Seven ended early
+  and took 0.067 to 0.190 mC in 0.31 to 0.86 s. One, at +2 dBm, ran the
+  whole 1.5 s and took 0.270 mC, yet the node still stepped down after
+  it, so it had at least one reading.
+- An answered slot costs less than a normal burst at every level seen
+  except that one.
+- Cycle average at -8 dBm, three normal bursts and the 0.082 mC slot of
+  the last capture over 246 s, plus idle: 5.8 uA, against 8.5 uA for the
+  same build held at +8 dBm. That is 2.7 uA or about a third less.
+- At 0 dBm the same sum with a 0.1 mC slot gives about 6.1 uA.
+- Below 0 dBm the gain is small: 0.02 mC per burst between 0 and -8 dBm.
+- Not explained: two pulses of 0.9 mA and 0.002 mC between bursts, at
+  about 9 and 35 minutes after power-on.
+- This is one run with a scanner that is not Neko. The current has not
+  been measured with a Pi.

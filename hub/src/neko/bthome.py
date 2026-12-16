@@ -39,6 +39,12 @@ OBJECTS: dict[int, ObjectSpec] = {
 
 OBJECT_FIRMWARE = 0xF2  # 3 bytes: patch, minor, major
 
+# A signed count, sent only by nodes with power control on. The first one in
+# a report is the node's transmit power, the second the signal strength of
+# the listener's scan request as the node heard it.
+OBJECT_COUNT_INT8 = 0x59
+COUNT_INT8_KEYS = ("tx_power_dbm", "heard_rssi_dbm")
+
 
 class DecodeError(ValueError):
     """The service data is not a BTHome v2 payload this module can read."""
@@ -94,6 +100,7 @@ def decode_service_data(data: bytes) -> Report:
 
     report = Report(trigger_based=bool(info & 0x04))
     i = 1
+    counts = 0
     while i < len(data):
         object_id = data[i]
         i += 1
@@ -104,6 +111,19 @@ def decode_service_data(data: bytes) -> Report:
             patch, minor, major = data[i : i + 3]
             report.values["firmware"] = f"{major}.{minor}.{patch}"
             i += 3
+            continue
+
+        if object_id == OBJECT_COUNT_INT8:
+            if i + 1 > len(data):
+                raise DecodeError("truncated object 0x59")
+            if counts >= len(COUNT_INT8_KEYS):
+                report.unknown_object = object_id
+                break
+            report.values[COUNT_INT8_KEYS[counts]] = int.from_bytes(
+                data[i : i + 1], "little", signed=True
+            )
+            counts += 1
+            i += 1
             continue
 
         spec = OBJECTS.get(object_id)

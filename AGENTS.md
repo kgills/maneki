@@ -67,6 +67,7 @@ they differ.
 ```
 git ls-files 'firmware/*.c' 'firmware/*.h' | xargs clang-format --dry-run --Werror
 firmware/lib/bthome/tests/run.sh
+firmware/lib/power_policy/tests/run.sh
 python3 -m unittest discover firmware/scripts/tests
 scripts/check-commit-format.sh origin/develop..HEAD
 ```

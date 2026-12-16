@@ -55,6 +55,29 @@ def test_all_listed_objects():
     }
 
 
+def test_power_control_objects():
+    # transmit power +8 dBm, scan request heard at -67 dBm, then the version
+    report = decode_service_data(bytes.fromhex("40 0003 5908 59BD F2000100"))
+    assert report.values == {
+        "packet_id": 3,
+        "tx_power_dbm": 8,
+        "heard_rssi_dbm": -67,
+        "firmware": "0.1.0",
+    }
+    assert report.unknown_object is None
+
+
+def test_power_control_without_a_scan_request():
+    report = decode_service_data(bytes.fromhex("40 0003 59FC F2000100"))
+    assert report.values["tx_power_dbm"] == -4
+    assert "heard_rssi_dbm" not in report.values
+
+
+def test_a_third_count_is_not_understood():
+    report = decode_service_data(bytes.fromhex("40 5908 59BD 5901"))
+    assert report.unknown_object == 0x59
+
+
 def test_unknown_object_stops_parsing():
     # 0x2F is not in the protocol; the voltage after it cannot be found.
     report = decode_service_data(bytes.fromhex("40 0003 2F01 0CE40C"))

@@ -1,4 +1,4 @@
-"""Passive Bluetooth LE scanning through a raw Linux HCI socket.
+"""Bluetooth LE scanning through a raw Linux HCI socket.
 
 BlueZ's D-Bus discovery filters repeated advertisements, which would hide
 all but the first report from each Whisker. Talking to the controller
@@ -31,6 +31,9 @@ LE_EXTENDED_ADVERTISING_REPORT = 0x0D
 OGF_LE = 0x08
 OCF_LE_SET_SCAN_PARAMETERS = 0x000B
 OCF_LE_SET_SCAN_ENABLE = 0x000C
+
+SCAN_TYPE_PASSIVE = 0x00
+SCAN_TYPE_ACTIVE = 0x01
 
 # Scan interval and window, in units of 0.625 ms. Equal values scan
 # continuously.
@@ -116,13 +119,18 @@ def _extended_reports(body: bytes) -> Iterator[Advertisement]:
 
 
 class Scanner:
-    """Passive scan on one controller, with duplicate filtering off.
+    """Scan on one controller, with duplicate filtering off.
+
+    The scan is passive unless `active` is set. An active scan also sends a
+    scan request to every scannable advertiser it hears, which tells a
+    Whisker with power control on that it was heard (`docs/downlink.md`).
 
     Use as a context manager; iterate to receive advertisements.
     """
 
-    def __init__(self, device: int = 0):
+    def __init__(self, device: int = 0, active: bool = False):
         self.device = device
+        self.active = active
         self._sock: socket.socket | None = None
 
     def __enter__(self) -> Scanner:
@@ -150,8 +158,15 @@ class Scanner:
             self._command(OCF_LE_SET_SCAN_ENABLE, b"\x00\x00")
             self._check(
                 OCF_LE_SET_SCAN_PARAMETERS,
-                # passive, interval, window, public own address, accept all
-                struct.pack("<BHHBB", 0x00, SCAN_INTERVAL, SCAN_WINDOW, 0x00, 0x00),
+                # type, interval, window, public own address, accept all
+                struct.pack(
+                    "<BHHBB",
+                    SCAN_TYPE_ACTIVE if self.active else SCAN_TYPE_PASSIVE,
+                    SCAN_INTERVAL,
+                    SCAN_WINDOW,
+                    0x00,
+                    0x00,
+                ),
             )
             # enable, duplicates not filtered
             self._check(OCF_LE_SET_SCAN_ENABLE, b"\x01\x00")
