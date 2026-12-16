@@ -1,5 +1,13 @@
 # Whisker application options.
 
+config WHISKER_REPORT_INTERVAL_S
+	int "Time between reports, in seconds"
+	default 60
+	range 1 3600
+	help
+	  The pause after each report. Short intervals are for tests on USB
+	  power; every report costs battery charge (docs/power.md).
+
 config WHISKER_USB_WINDOW
 	bool "USB serial port while USB power is present"
 	default y
