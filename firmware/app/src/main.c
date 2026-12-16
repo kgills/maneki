@@ -26,7 +26,7 @@
 LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
 
 /* How often a report is sent, and how long each burst of advertising lasts. */
-#define REPORT_INTERVAL K_SECONDS(60)
+#define REPORT_INTERVAL K_SECONDS(CONFIG_WHISKER_REPORT_INTERVAL_S)
 #define BURST_DURATION  K_MSEC(1500)
 
 /* 100 to 150 ms between advertisements within a burst, in 0.625 ms units. */
