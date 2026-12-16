@@ -12,6 +12,11 @@ on:
       - "firmware/**"
       - ".github/workflows/firmware.yml"
   workflow_dispatch:
+    inputs:
+      neko_address:
+        description: Listener's public Bluetooth address; also builds power control for it
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -88,6 +93,39 @@ jobs:
 
       - name: Make the slot prototype's flash file
         run: python3 maneki/firmware/scripts/make_uf2.py build/slot
+
+      - name: Build for a listener's address
+        if: inputs.neko_address != ''
+        env:
+          NEKO_ADDRESS: ${{ inputs.neko_address }}
+        run: |
+          if ! [[ "$NEKO_ADDRESS" =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]]; then
+            echo "neko_address is not a Bluetooth address" >&2
+            exit 1
+          fi
+          conf="$PWD/neko.conf"
+          echo "CONFIG_WHISKER_NEKO_ADDRESS=\"$NEKO_ADDRESS\"" > "$conf"
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/neko-debug \
+            -- "-DEXTRA_CONF_FILE=debug.conf;$conf"
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/neko \
+            -- "-DEXTRA_CONF_FILE=$conf"
+          for build in neko-debug neko; do
+            grep "^CONFIG_WHISKER_NEKO_ADDRESS=\"$NEKO_ADDRESS\"$" "build/$build/app/zephyr/.config"
+            python3 maneki/firmware/scripts/make_uf2.py "build/$build"
+          done
+
+      - name: Upload the listener's build
+        if: inputs.neko_address != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: whisker-neko
+          path: |
+            build/neko-debug/whisker.uf2
+            build/neko-debug/app/zephyr/zephyr.elf
+            build/neko/whisker.uf2
+            build/neko/app/zephyr/zephyr.elf
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload build
         uses: actions/upload-artifact@v7
