@@ -2,14 +2,10 @@
  * Transmit power control.
  *
  * Every fourth report is a slot: it is advertised as scannable, which
- * Neko's scanner answers with a scan request. The controller reports each scan request
- * with the signal strength it arrived at. Radio paths lose the same in both
- * directions, so that strength tells the node how strongly Neko hears it.
- *
- * Rules:
- * - Full power after a reset.
- * - Full power again after any slot in which Neko was not heard.
- * - Up at once when more power is wanted, down one level per slot.
+ * Neko's scanner answers with a scan request. An answer proves that Neko
+ * heard the node. Slots are sent weaker than the other reports, so an
+ * answered slot shows how much those have to spare. The rules are in
+ * lib/power_policy. The strength of the scan requests is only reported.
  */
 
 #include "power_control.h"
@@ -28,13 +24,14 @@
 #include <zephyr/sys/byteorder.h>
 #include <zephyr/sys/util.h>
 
+#include "power_policy.h"
+
 LOG_MODULE_REGISTER(power_control, LOG_LEVEL_INF);
 
-/* The nRF52840's power levels in dBm, strongest first. -40 is left out. */
-static const int8_t levels[] = {8, 7, 6, 5, 4, 3, 2, 0, -4, -8, -12, -16, -20};
+static struct power_policy policy;
 
-/* Index into levels[]. */
-static uint8_t level;
+/* The power of the burst being sent, in dBm. */
+static int8_t current_dbm;
 
 /* The scan request of the last slot, for the report. */
 static int8_t last_rssi;
@@ -47,7 +44,7 @@ static bool neko_address_set;
 /*
  * Set by the Bluetooth stack's thread, read by the main thread. Single
  * readings of one path differ by 10 dB or more, so a slot collects a few
- * and the weakest one is used.
+ * and the weakest one is reported.
  */
 static K_SEM_DEFINE(slot_done, 0, 1);
 static atomic_t readings;
@@ -105,41 +102,25 @@ BT_CONN_CB_DEFINE(power_control_callbacks) = {
 };
 #endif /* CONFIG_BT_CONN */
 
-/*
- * The power the node should send at, given how strongly it heard Neko.
- * If both sent at the same power, Neko would hear the node at `rssi`.
- */
-static int wanted_power(int rssi)
-{
-	return CONFIG_WHISKER_POWER_TARGET_RSSI - rssi + CONFIG_WHISKER_NEKO_TX_POWER;
-}
-
-static void update_level(int rssi)
-{
-	const int wanted = wanted_power(rssi);
-	uint8_t lowest = 0;
-
-	/* The weakest level that is still at least the wanted power. */
-	for (uint8_t i = 0; i < ARRAY_SIZE(levels); i++) {
-		if (levels[i] >= wanted) {
-			lowest = i;
-		}
-	}
-
-	if (lowest > level) {
-		level++;
-	} else {
-		level = lowest;
-	}
-}
-
-int power_control_apply(void)
+int power_control_apply(enum power_control_burst burst)
 {
 	struct bt_hci_cp_vs_write_tx_power_level *cp;
 	struct net_buf *buf;
 
 	if (!neko_address_set) {
 		return 0;
+	}
+
+	switch (burst) {
+	case POWER_CONTROL_SLOT:
+		current_dbm = power_policy_slot_dbm(&policy);
+		break;
+	case POWER_CONTROL_RESEND:
+		current_dbm = power_policy_full_dbm();
+		break;
+	default:
+		current_dbm = power_policy_report_dbm(&policy);
+		break;
 	}
 
 	/* Before advertising starts, so that no scan request is missed. */
@@ -154,36 +135,32 @@ int power_control_apply(void)
 	cp = net_buf_add(buf, sizeof(*cp));
 	cp->handle_type = BT_HCI_VS_LL_HANDLE_TYPE_ADV;
 	cp->handle = sys_cpu_to_le16(0);
-	cp->tx_power_level = levels[level];
+	cp->tx_power_level = current_dbm;
 
 	return bt_hci_cmd_send_sync(BT_HCI_OP_VS_WRITE_TX_POWER_LEVEL, buf, NULL);
 }
 
 bool power_control_slot(k_timeout_t timeout)
 {
+	bool connected;
 	int count;
 
 	(void)k_sem_take(&slot_done, timeout);
 	count = (int)atomic_get(&readings);
+	connected = atomic_get(&neko_connected) != 0;
 
-	last_heard = false;
-	if (count > 0) {
-		const int rssi = (int)atomic_get(&weakest_rssi);
-
-		last_rssi = (int8_t)rssi;
-		last_heard = true;
-		update_level(rssi);
-		LOG_INF("%d scan requests, weakest %d dBm, next power %d dBm", count, rssi,
-			levels[level]);
-	} else if (atomic_get(&neko_connected)) {
-		LOG_INF("Neko connected, power stays at %d dBm", levels[level]);
-	} else {
-		level = 0;
-		LOG_INF("Neko not heard, next power %d dBm", levels[level]);
-		return false;
+	last_heard = count > 0;
+	if (last_heard) {
+		last_rssi = (int8_t)atomic_get(&weakest_rssi);
 	}
+	power_policy_slot_done(&policy, connected || count >= CONFIG_WHISKER_POWER_READINGS);
+	LOG_INF("slot at %d dBm: %d scan requests, weakest %d dBm%s; next reports %d dBm, slot %d "
+		"dBm",
+		current_dbm, count, last_heard ? last_rssi : 0, connected ? ", connected" : "",
+		power_policy_report_dbm(&policy), power_policy_slot_dbm(&policy));
 
-	return true;
+	/* Nothing to gain from a resend if this was full power already. */
+	return last_heard || connected || current_dbm == power_policy_full_dbm();
 }
 
 bool power_control_active(void)
@@ -193,7 +170,7 @@ bool power_control_active(void)
 
 int8_t power_control_tx_power(void)
 {
-	return levels[level];
+	return current_dbm;
 }
 
 bool power_control_heard(int8_t *rssi)
@@ -242,6 +219,8 @@ int power_control_init(void)
 	if (err) {
 		return err;
 	}
+
+	power_policy_init(&policy, CONFIG_WHISKER_POWER_MARGIN_DB, CONFIG_WHISKER_POWER_HOLD_SLOTS);
 
 	/* Only now, so that a failure above leaves power control off. */
 	bt_addr_le_copy(&neko_address, &address);

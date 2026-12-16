@@ -44,9 +44,9 @@ config WHISKER_POWER_CONTROL
 	depends on BT_CTLR_TX_PWR_DYNAMIC_CONTROL && BT_HCI_VS_EVT_USER
 	depends on BT_FILTER_ACCEPT_LIST
 	help
-	  Every fourth report is sent so that a scanner can answer it. The
-	  node measures how strongly Neko's scan request arrives and sets its
-	  transmit power from it. That burst ends as soon as Neko is heard.
+	  Every fourth report is sent weaker than the others, and so that a
+	  scanner can answer it. The node lowers its transmit power as long
+	  as Neko answers. That burst ends as soon as Neko is heard.
 	  See docs/downlink.md. Does nothing until WHISKER_NEKO_ADDRESS is
 	  set.
 
@@ -70,28 +70,29 @@ config WHISKER_NEKO_ADDRESS_RANDOM
 	  as a Nordic development board used on the bench.
 
 config WHISKER_POWER_READINGS
-	int "Scan requests to collect before a slot ends"
-	default 3
+	int "Scan requests that make a slot answered"
+	default 2
 	range 1 10
 	help
-	  The weakest of them sets the power. A slot that hears fewer runs
-	  for the whole burst and uses what it heard.
+	  A slot ends as soon as it has this many. One can come through by
+	  luck on a path that is too weak.
 
-config WHISKER_POWER_TARGET_RSSI
-	int "Signal strength Neko should hear the node at, in dBm"
-	default -80
-	range -100 -40
-
-config WHISKER_NEKO_TX_POWER
-	int "Effective transmit power of Neko's listener, in dBm"
-	default 20
-	range -20 40
+config WHISKER_POWER_MARGIN_DB
+	int "How much weaker a slot is than other reports, in dB"
+	default 10
+	range 4 20
 	help
-	  Used to work out the path loss from a scan request. This is not only
-	  the power Neko sends at: it also takes in how differently the two
-	  ends measure signal strength. Too low, and the node sends too weakly
-	  for Neko to hear. 20 fits the one Pi Zero 2 W it was measured on,
-	  where the figure came out between 12 and 21 (docs/downlink.md).
+	  Reports are sent this much above a power that Neko is known to
+	  hear. Signals in a home change by 10 dB or more as people and
+	  doors move.
+
+config WHISKER_POWER_HOLD_SLOTS
+	int "Answered slots before trying a weaker level again"
+	default 15
+	range 0 255
+	help
+	  After a slot that Neko did not answer. Each miss costs a second
+	  burst at full power. 15 slots are about an hour.
 
 endif # WHISKER_POWER_CONTROL
 

@@ -7,8 +7,8 @@
 
 /*
  * Transmit power control (docs/downlink.md). In a slot, every fourth report,
- * the node measures how strongly it hears Neko's scan request, and sets its
- * own transmit power from that.
+ * the node checks that Neko's scanner answers, and sets its own transmit power
+ * from that.
  */
 
 /*
@@ -17,16 +17,23 @@
  */
 int power_control_init(void);
 
+enum power_control_burst {
+	POWER_CONTROL_REPORT, /* an ordinary report */
+	POWER_CONTROL_SLOT,   /* weaker, to test what Neko still hears */
+	POWER_CONTROL_RESEND, /* a slot's report again, at full power */
+};
+
 /*
- * Call before each burst starts: gives the controller the current power
- * level, and clears the readings of the last slot.
+ * Call before each burst is built: gives the controller the power for this
+ * kind of burst, and clears the readings of the last slot.
  */
-int power_control_apply(void);
+int power_control_apply(enum power_control_burst burst);
 
 /*
  * Call in place of the burst delay in a slot. Returns when Neko has sent
  * enough scan requests or connected, or after the timeout, and
- * updates the power level. True if Neko was heard.
+ * updates the power level. False if the report should be sent again at
+ * full power, because Neko did not hear it.
  */
 bool power_control_slot(k_timeout_t timeout);
 
@@ -36,7 +43,7 @@ bool power_control_slot(k_timeout_t timeout);
  */
 bool power_control_active(void);
 
-/* The transmit power the next burst is sent at, in dBm. */
+/* The transmit power of the burst last applied, in dBm. */
 int8_t power_control_tx_power(void);
 
 /*
