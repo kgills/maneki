@@ -17,7 +17,7 @@ A home-built home automation system.
 | `hardware/probe/` | PCB leak-probe strip (KiCad) |
 | `hardware/enclosure/` | Printed enclosure, as a parametric build123d (Python) model |
 | `hub/` | Neko, a Python package; see `hub/README.md` |
-| `docs/` | Architecture, protocol, pinout, power measurements, release procedure |
+| `docs/` | Architecture, protocol, pinout, power measurements, release procedure, and the plan for a light variant |
 | `AGENTS.md` | Instructions for AI coding agents (`CLAUDE.md` imports it) |
 
 ## Tags

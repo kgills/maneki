@@ -72,6 +72,9 @@ measured yet; items under "Open questions" are unresolved.
    reporting when a potted plant needs water (`pinout.md`). Needs a
    firmware driver and a moisture object in `protocol.md`; neither exists
    yet.
+7. Light: a module wired into a bought motion-activated lamp in place of
+   its microcontroller, with no carrier PCB. It runs the lamp and reports
+   motion and light level (`light/README.md`).
 
 ## Neko
 
