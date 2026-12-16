@@ -1,0 +1,121 @@
+# The lamp and its board
+
+Reference for the [light variant](README.md). Directions assume the front of
+the board facing you with USB at the top.
+
+"Confirmed" means checked with a meter by the owner on 2026-12-16. "Photo"
+means a trace was followed by eye in the
+[board photos](https://github.com/kgills/light-rebuild/tree/544a385f0add9e70b76e7263e926d64e14cc152b/photos)
+and still needs checking.
+
+## Product
+
+A 14.7-inch rechargeable under-cabinet light with a motion sensor, three
+colour temperatures, five brightness levels and a magnetic mount, sold in
+pairs.
+
+| | |
+|---|---|
+| Brand | MCGOR |
+| Model | Probably GLS-C010; check the label |
+| Board marking | `C010-CCT-V1.4` |
+| Listing | <https://www.amazon.com/dp/B0FWR635X9> |
+
+Published values, mostly from search summaries for related MCGOR models:
+
+| Item | Published | Measured |
+|---|---|---|
+| On-time after motion | About 20 s | Not yet |
+| Ambient light | Turns on only in low light | Not yet |
+| Detection range | 120 degrees, 10 ft | Not yet; the owner has to be quite close |
+| Battery | 1800, 2200 or 2500 mAh | Capacity not yet; 3.72 V at B+ |
+
+No schematic, teardown or FCC filing was found for this model.
+
+## Controls
+
+The slide switch has three modes: on, off and motion. It signals by
+connecting a pin to ground (confirmed):
+
+| Position | U2 pin 1 | U2 pin 3 | Mode |
+|---|---|---|---|
+| Left | Open | Ground | On or motion |
+| Middle | Open | Open | Probably off |
+| Right | Ground | Open | On or motion |
+
+One button changes the colour and the other the brightness. Which is which
+is not known. Both connect to ground while pressed (confirmed): left is U2
+pin 14, right is U2 pin 13.
+
+## Partial schematic
+
+![Partial schematic of the lamp board](partial-schematic.svg)
+
+Solid black lines were seen in the photos or metered; dashed orange lines
+are inferred. Edit `draw.py` and run it to regenerate the drawing.
+
+- **Light sensor:** LS appears to run from 3.3 V to U2 pin 5, with R9
+  (820 k) from there to ground. Brighter light should then raise the
+  voltage.
+- **Charging does not involve U2:** U3 is wired like a TP4056 charger and
+  drives the two indicator LEDs itself.
+- **The on-time is set by U2:** no external timing parts were seen. The
+  motion sensor could add a fixed pulse of its own.
+
+## U2 pin map
+
+| Pin | Board connection | Status |
+|---|---|---|
+| 1 | Slide switch, grounded in the right position | Confirmed |
+| 1 | R10 | Photo |
+| 2 | R12, 1 M to 3.3 V | Photo |
+| 3 | Slide switch, grounded in the left position | Confirmed |
+| 4 | Supply, 3.3 V | Confirmed |
+| 5 | R9, 820 k to ground | Confirmed |
+| 5 | Light sensor LS | Photo |
+| 6 | Motion sensor, taken to be its output | Confirmed |
+| 7, 9, 12 | No trace seen | - |
+| 8 | R8, probably the Q1 gate resistor | Confirmed to R8 |
+| 10 | R3, probably the Q2 gate resistor | Confirmed to R3 |
+| 11 | Ground | Confirmed |
+| 13 | Right button | Confirmed |
+| 14 | Left button | Confirmed |
+
+With the battery disconnected, B+ to B- measured 138 k: no short.
+
+## Other parts
+
+| Ref | Marking | Likely role |
+|---|---|---|
+| U1 | HT33 | 3.3 V regulator |
+| U3 | HX-001, SOP-8 | Battery charger |
+| R2 | 821 (820 R) | Sets the charge current |
+| Q1, Q2 | 3400 | N-channel MOSFETs, one per LED strip |
+| PIR can | HX-001 | Motion sensor, three legs |
+| LS | - | Ambient light sensor |
+| R3, R8 | 471 (470 R) | Gate resistors for Q2 and Q1 |
+| R4, R7 | 513 (51 k) | Pull resistors for Q2 and Q1 |
+| R9 | 824 (820 k) | Light sensor divider |
+| R10, R11 | 1 M | Switch pull-ups |
+| R12 | 105 (1 M) | U2 pin 2 to pin 4 |
+
+## The original chip
+
+U2 is an unmarked 14-pin SOP. The best match is a Padauk PMS154C, which can
+be programmed once, or a PFS154, which can be reprogrammed. This is
+inferred from the supply pins (4 and 11), the two PWM outputs and the
+board's function; it is not confirmed. Its firmware cannot be changed in
+practice, which is why the variant replaces it.
+
+The candidates compared and the options not taken are in light-rebuild:
+[U2 identification](https://github.com/kgills/light-rebuild/blob/544a385f0add9e70b76e7263e926d64e14cc152b/docs/u2-microcontroller.md)
+and [other options](https://github.com/kgills/light-rebuild/blob/544a385f0add9e70b76e7263e926d64e14cc152b/docs/modification-plan.md).
+
+## Sources
+
+- Padauk datasheets:
+  [PFS154](https://www.padauk.com.cn/upload/doc/PFS154%20datasheet_EN_V107_20240912.pdf),
+  [PMS154C](https://www.padauk.com.cn/upload/doc/PMS154C%20datasheet_EN_V107_20240910.pdf)
+- [Manual for a related 14.7-inch MCGOR light](https://manuals.plus/asin/B0CSJQMVYZ)
+- [Module listing](https://www.amazon.com/dp/B0GSZ4HCH4): the nRF52840 Pro
+  Micro boards bought for this
