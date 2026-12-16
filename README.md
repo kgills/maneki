@@ -60,7 +60,8 @@ stty -f /dev/cu.usbmodemXXXX 1200
 
 The normal build prints nothing there, to keep the idle current low. For log
 output over the USB serial port, add `-- -DEXTRA_CONF_FILE=debug.conf` to
-the `west build` command. Do not run a debug build from a battery.
+the `west build` command. The 1200-baud restart works there too. Do not run a
+debug build from a battery.
 
 ## Continuous integration
 
