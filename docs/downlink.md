@@ -201,9 +201,10 @@ The node then sets its power for the reports up to the next slot:
 
 The wanted power is `target - heard + Neko's power`: the weakest of the
 chip's levels (+8 to -20 dBm) that should still reach Neko at the target
-strength. The defaults are a target of -80 dBm and 0 dBm for Neko's
-power. The second is taken for the Pi Zero 2 W and has not been measured,
-and the two receivers are not equally sensitive.
+strength. The defaults are a target of -80 dBm and 20 dBm for Neko's
+power (`CONFIG_WHISKER_NEKO_TX_POWER`). The second is an effective figure:
+it also takes in how differently the two ends measure signal strength. It
+comes from one Pi Zero 2 W and one node, below.
 
 With power control on, each report carries the power it was sent at and,
 if Neko sent a scan request in the last slot, the strength it arrived at
@@ -230,7 +231,10 @@ Limits and open points:
 - The address is fixed when the firmware is built. It should become a
   setting, given at first setup and changed over an authenticated
   connection.
-- Not run against a Pi yet.
+- Run against one Pi, with one node. Other units may need another value
+  of `CONFIG_WHISKER_NEKO_TX_POWER`.
+- The node cannot tell that Neko misses its ordinary reports, only that a
+  slot brought no scan request.
 - On battery the node stepped from +8 to -8 dBm and its average current
   fell from 8.5 to 5.8 uA (`power.md`).
 
@@ -295,8 +299,43 @@ received. The boards were on one desk. 53 minutes, 52 reports.
   heard the DK at about -26 dBm. The node's figure is 7 dB the more
   hopeful, so it would set its power about 7 dB too low. Not explained:
   the two chips may read signal strength differently, the DK may send
-  above 0 dBm, or the short distance may distort it. It needs checking
-  at a real distance and against a Pi before the target is trusted.
+  above 0 dBm, or the short distance may distort it. Against a Pi the
+  difference was larger, below.
+
+Results against a Pi, 2026-12-15. The same module on USB power, built with
+the address of a Raspberry Pi Zero 2 W that ran `neko-listen --active`. The
+Pi's figures are the median of all the copies of a report it received.
+
+- `neko-listen --active` works on the Pi. Its scan requests come from the
+  Pi's public address. Every slot the node logged while the Pi scanned
+  actively brought two or three of them.
+- With Neko's power taken as 0 dBm, the default until then, the node set
+  its power far too low. In another room, at the edge of the range, it
+  stepped from +8 to 0 dBm, where the Pi heard it at about -97 dBm
+  against a target of -80. All 32 reports up to then still arrived. Moved
+  to about 3 m, it went on down to -16 dBm and about -93 dBm at the Pi.
+- The figure Neko's power should have had, from the 20 slots with a
+  reading at both ends:
+
+  | Place | Slots | Mean | Range |
+  |---|---|---|---|
+  | Another room | 4 | 16 dBm | 12 to 21 dBm |
+  | About 3 m | 16 | 18 dBm | 12 to 21 dBm |
+
+  It is much the same near and far, so one correction serves both. Why it
+  is so large is not known: the Pi may send well above 0 dBm, or read
+  signals as weaker than the node does. The default is now 20 dBm, near
+  the top of the range, because too little power loses reports and too
+  much only costs current.
+- With 20 dBm at about 3 m, and a report every 5 s to save time, the node
+  moved between +3 and +5 dBm. The Pi mostly heard it at -72 to -75 dBm.
+- When the Pi scanned passively for 75 s, the node went back to +8 dBm at
+  the next slot. When active scanning resumed it heard the Pi at the next
+  slot and stepped down again.
+- With 20 dBm in the other room the node stayed at +8 dBm through all 13
+  slots, hearing the Pi at -73 to -81 dBm. The Pi received all 52 reports,
+  at -88 dBm (median).
+- Not tested yet: report loss over an hour or more, and other units.
 
 ## Security
 

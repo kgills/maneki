@@ -74,12 +74,15 @@ config WHISKER_POWER_TARGET_RSSI
 	range -100 -40
 
 config WHISKER_NEKO_TX_POWER
-	int "Transmit power of Neko's listener, in dBm"
-	default 0
-	range -20 20
+	int "Effective transmit power of Neko's listener, in dBm"
+	default 20
+	range -20 40
 	help
-	  Used to work out the path loss from a scan request. 0 dBm is
-	  taken for the Pi Zero 2 W; it has not been measured.
+	  Used to work out the path loss from a scan request. This is not only
+	  the power Neko sends at: it also takes in how differently the two
+	  ends measure signal strength. Too low, and the node sends too weakly
+	  for Neko to hear. 20 fits the one Pi Zero 2 W it was measured on,
+	  where the figure came out between 12 and 21 (docs/downlink.md).
 
 endif # WHISKER_POWER_CONTROL
 

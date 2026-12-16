@@ -408,5 +408,5 @@ of the level table in `power_control.c` matched to the burst peaks.
 - Below 0 dBm the gain is small: 0.02 mC per burst between 0 and -8 dBm.
 - Not explained: two pulses of 0.9 mA and 0.002 mC between bursts, at
   about 9 and 35 minutes after power-on.
-- This is one run with a scanner that is not Neko. It has not been run
-  against a Pi.
+- This is one run with a scanner that is not Neko. The current has not
+  been measured with a Pi.

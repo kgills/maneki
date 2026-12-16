@@ -11,8 +11,10 @@ Newest first. One section per release tag.
   (`docs/downlink.md`). It answers that listener only. Its reports carry
   the power and the strength it measured. On the bench a node stepped
   down to -8 dBm and its average current fell from 8.5 to 5.8 uA. Without
-  the address nothing changes: +8 dBm and no scan requests answered. Not
-  yet run against a Pi.
+  the address nothing changes: +8 dBm and no scan requests answered.
+  `CONFIG_WHISKER_NEKO_TX_POWER` corrects for the listener's power and
+  receiver; its default, 20 dBm, was measured with one Raspberry Pi Zero
+  2 W and one bare module.
 - The firmware now uses Zephyr's own Bluetooth controller in place of
   Nordic's SoftDevice Controller, which power control needs. Measured to
   draw no more current.
