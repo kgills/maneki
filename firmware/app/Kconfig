@@ -8,8 +8,9 @@ config WHISKER_USB_WINDOW
 	help
 	  Show a USB serial port while USB power is present. Opening it at
 	  1200 baud and closing it restarts the module into its UF2
-	  bootloader. The debug build has its own USB serial port, set up by
-	  the SDK, and cannot use this.
+	  bootloader. The debug build writes its log to the same port.
+	  BOARD_SERIAL_BACKEND_CDC_ACM has the SDK set up the port instead,
+	  without the restart.
 
 config WHISKER_CONNECT_SLOT
 	bool "Accept a connection on every fourth report (prototype)"
