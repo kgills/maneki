@@ -339,8 +339,13 @@ Pi's figures are the median of all the copies of a report it received.
   The Pi received all 62 reports, at -82 dBm (median), and at least three
   advertisements of each. The node stayed at +8 dBm, hearing the Pi at
   -70 to -79 dBm.
-- Not tested yet: report loss at lowered power over an hour or more, and
-  other units.
+- The same build ran overnight about 3 m from the Pi, for 10 hours. The Pi
+  received all 588 reports and was heard in all 147 slots, at -67 dBm
+  (median). The node settled at +7 dBm, between +5 and +8. The Pi heard
+  the first copy of each report at -72 dBm (median), 8 dB above the
+  target: at that spot about 12 dBm would have done for Neko's power.
+- Not tested yet: report loss over hours at 0 dBm or less, and other
+  units.
 
 ## Security
 
