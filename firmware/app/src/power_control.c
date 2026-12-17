@@ -4,8 +4,8 @@
  * Every fourth report is a slot: it is advertised as scannable, which
  * Neko's scanner answers with a scan request. An answer proves that Neko
  * heard the node. Slots are sent weaker than the other reports, so an
- * answered slot shows how much those have to spare. The rules are in
- * lib/power_policy. The strength of the scan requests is only reported.
+ * answered slot shows that those have power to spare. The rules are in
+ * lib/power_policy.
  */
 
 #include "power_control.h"
@@ -13,16 +13,12 @@
 #include <errno.h>
 #include <string.h>
 
-#include <zephyr/bluetooth/addr.h>
-#include <zephyr/bluetooth/bluetooth.h>
-#include <zephyr/bluetooth/conn.h>
 #include <zephyr/bluetooth/hci.h>
 #include <zephyr/bluetooth/hci_vs.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/net_buf.h>
 #include <zephyr/sys/atomic.h>
 #include <zephyr/sys/byteorder.h>
-#include <zephyr/sys/util.h>
 
 #include "power_policy.h"
 
@@ -33,79 +29,43 @@ static struct power_policy policy;
 /* The power of the burst being sent, in dBm. */
 static int8_t current_dbm;
 
-/* The scan request of the last slot, for the report. */
-static int8_t last_rssi;
-static bool last_heard;
-
 /* Only this scanner counts as Neko. If unset, power control is off. */
 static bt_addr_le_t neko_address;
 static bool neko_address_set;
 
-/*
- * Set by the Bluetooth stack's thread, read by the main thread. Single
- * readings of one path differ by 10 dB or more, so a slot collects a few
- * and the weakest one is reported.
- */
+/* Set by the Bluetooth stack's thread, read by the main thread. */
 static K_SEM_DEFINE(slot_done, 0, 1);
 static atomic_t readings;
-static atomic_t weakest_rssi;
 static atomic_t neko_connected;
 
-static bool on_vendor_event(struct net_buf_simple *buf)
+void power_control_scanned(const bt_addr_le_t *addr)
 {
-	const struct bt_hci_evt_vs *header;
-	const struct bt_hci_evt_vs_scan_req_rx *event;
-	bool from_neko;
+	/* The controller answers Neko only, but may still report others. */
+	const bool from_neko = neko_address_set && bt_addr_le_eq(addr, &neko_address);
 
-	if (buf->len < sizeof(*header) + sizeof(*event)) {
-		return false;
-	}
-	header = net_buf_simple_pull_mem(buf, sizeof(*header));
-	if (header->subevent != BT_HCI_EVT_VS_SCAN_REQ_RX) {
-		return false;
-	}
-	event = (const void *)buf->data;
-
-	from_neko = neko_address_set && bt_addr_le_eq(&event->addr, &neko_address);
-	if (from_neko) {
-		if (atomic_get(&readings) == 0 || event->rssi < atomic_get(&weakest_rssi)) {
-			atomic_set(&weakest_rssi, event->rssi);
-		}
-		if (atomic_inc(&readings) + 1 >= CONFIG_WHISKER_POWER_READINGS) {
-			k_sem_give(&slot_done);
-		}
+	if (from_neko && atomic_inc(&readings) + 1 >= CONFIG_WHISKER_POWER_READINGS) {
+		k_sem_give(&slot_done);
 	}
 	if (IS_ENABLED(CONFIG_LOG)) {
 		char address[BT_ADDR_LE_STR_LEN];
 
-		bt_addr_le_to_str(&event->addr, address, sizeof(address));
-		LOG_INF("scan request from %s at %d dBm%s", address, event->rssi,
-			from_neko ? "" : ", ignored");
+		bt_addr_le_to_str(addr, address, sizeof(address));
+		LOG_INF("scan request from %s%s", address, from_neko ? "" : ", ignored");
 	}
-
-	return true;
 }
 
-#if defined(CONFIG_BT_CONN)
-static void on_connected(struct bt_conn *conn, uint8_t err)
+void power_control_connected(void)
 {
-	ARG_UNUSED(conn);
-
-	if (!err) {
-		atomic_set(&neko_connected, 1);
-		k_sem_give(&slot_done);
-	}
+	atomic_set(&neko_connected, 1);
+	k_sem_give(&slot_done);
 }
 
-BT_CONN_CB_DEFINE(power_control_callbacks) = {
-	.connected = on_connected,
-};
-#endif /* CONFIG_BT_CONN */
-
-int power_control_apply(enum power_control_burst burst)
+int power_control_apply(struct bt_le_ext_adv *adv, enum power_control_burst burst)
 {
 	struct bt_hci_cp_vs_write_tx_power_level *cp;
 	struct net_buf *buf;
+	uint8_t handle;
+	int err;
 
 	if (!neko_address_set) {
 		return 0;
@@ -128,13 +88,18 @@ int power_control_apply(enum power_control_burst burst)
 	atomic_set(&readings, 0);
 	atomic_set(&neko_connected, 0);
 
+	err = bt_hci_get_adv_handle(adv, &handle);
+	if (err) {
+		return err;
+	}
+
 	buf = bt_hci_cmd_alloc(K_FOREVER);
 	if (!buf) {
 		return -ENOBUFS;
 	}
 	cp = net_buf_add(buf, sizeof(*cp));
 	cp->handle_type = BT_HCI_VS_LL_HANDLE_TYPE_ADV;
-	cp->handle = sys_cpu_to_le16(0);
+	cp->handle = sys_cpu_to_le16(handle);
 	cp->tx_power_level = current_dbm;
 
 	return bt_hci_cmd_send_sync(BT_HCI_OP_VS_WRITE_TX_POWER_LEVEL, buf, NULL);
@@ -149,18 +114,13 @@ bool power_control_slot(k_timeout_t timeout)
 	count = (int)atomic_get(&readings);
 	connected = atomic_get(&neko_connected) != 0;
 
-	last_heard = count > 0;
-	if (last_heard) {
-		last_rssi = (int8_t)atomic_get(&weakest_rssi);
-	}
 	power_policy_slot_done(&policy, connected || count >= CONFIG_WHISKER_POWER_READINGS);
-	LOG_INF("slot at %d dBm: %d scan requests, weakest %d dBm%s; next reports %d dBm, slot %d "
-		"dBm",
-		current_dbm, count, last_heard ? last_rssi : 0, connected ? ", connected" : "",
+	LOG_INF("slot at %d dBm: %d scan requests%s; next reports %d dBm, slot %d dBm",
+		current_dbm, count, connected ? ", connected" : "",
 		power_policy_report_dbm(&policy), power_policy_slot_dbm(&policy));
 
 	/* Nothing to gain from a resend if this was full power already. */
-	return last_heard || connected || current_dbm == power_policy_full_dbm();
+	return count > 0 || connected || current_dbm == power_policy_full_dbm();
 }
 
 bool power_control_active(void)
@@ -173,17 +133,8 @@ int8_t power_control_tx_power(void)
 	return current_dbm;
 }
 
-bool power_control_heard(int8_t *rssi)
-{
-	*rssi = last_rssi;
-
-	return last_heard;
-}
-
 int power_control_init(void)
 {
-	struct bt_hci_cp_vs_set_scan_req_reports *cp;
-	struct net_buf *buf;
 	int err;
 
 	bt_addr_le_t address = {.type = IS_ENABLED(CONFIG_WHISKER_NEKO_ADDRESS_RANDOM)
@@ -200,22 +151,6 @@ int power_control_init(void)
 
 	/* The controller then answers nobody else in a slot. */
 	err = bt_le_filter_accept_list_add(&address);
-	if (err) {
-		return err;
-	}
-
-	err = bt_hci_register_vnd_evt_cb(on_vendor_event);
-	if (err) {
-		return err;
-	}
-
-	buf = bt_hci_cmd_alloc(K_FOREVER);
-	if (!buf) {
-		return -ENOBUFS;
-	}
-	cp = net_buf_add(buf, sizeof(*cp));
-	cp->enable = BT_HCI_VS_SCAN_REQ_REPORTS_ENABLED;
-	err = bt_hci_cmd_send_sync(BT_HCI_OP_VS_SET_SCAN_REQ_REPORTS, buf, NULL);
 	if (err) {
 		return err;
 	}

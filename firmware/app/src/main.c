@@ -29,7 +29,12 @@ LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
 #define REPORT_INTERVAL K_SECONDS(60)
 #define BURST_DURATION  K_MSEC(1500)
 
-/* 100 to 150 ms between advertisements within a burst, in 0.625 ms units. */
+/*
+ * 100 to 150 ms between advertisements within a burst, in 0.625 ms units.
+ * Every burst goes out on one advertising set of the application's own, so
+ * that scan requests can be reported (power control). Its advertisements are
+ * legacy ones, which every listener can receive.
+ */
 #define BURST_ADV_PARAM BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY, 160, 240, NULL)
 
 /*
@@ -45,13 +50,14 @@ LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
  */
 #define SCAN_SLOT_ADV_PARAM                                                                        \
 	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_SCANNABLE |                     \
-				BT_LE_ADV_OPT_FILTER_SCAN_REQ,                                     \
+				BT_LE_ADV_OPT_FILTER_SCAN_REQ | BT_LE_ADV_OPT_NOTIFY_SCAN_REQ,     \
 			160, 240, NULL)
 
 /* The same, and Neko's listener can also connect (prototype). */
 #define FILTERED_SLOT_ADV_PARAM                                                                    \
 	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN |                          \
-				BT_LE_ADV_OPT_FILTER_SCAN_REQ | BT_LE_ADV_OPT_FILTER_CONN,         \
+				BT_LE_ADV_OPT_FILTER_SCAN_REQ | BT_LE_ADV_OPT_FILTER_CONN |        \
+				BT_LE_ADV_OPT_NOTIFY_SCAN_REQ,                                     \
 			160, 240, NULL)
 
 /*
@@ -74,6 +80,8 @@ static const struct gpio_dt_spec vcc_enable =
 #define CUTOFF_REPORTS    3
 
 static uint8_t service_data[BTHOME_MAX_SERVICE_DATA_LEN];
+
+static struct bt_le_ext_adv *adv_set;
 
 /*
  * True once the supply has read low for CUTOFF_REPORTS reports in a row.
@@ -125,13 +133,7 @@ static size_t build_report(uint8_t packet_id, uint16_t *supply_out)
 	}
 
 	if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL) && power_control_active()) {
-		int8_t heard;
-
-		/* Always the power first, then what was heard, if anything. */
 		err = err ?: bthome_add_count_int8(&buf, power_control_tx_power());
-		if (power_control_heard(&heard)) {
-			err = err ?: bthome_add_count_int8(&buf, heard);
-		}
 	}
 
 	err = err
@@ -149,21 +151,45 @@ static bool power_control_on(void)
 	return IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL) && power_control_active();
 }
 
-static int start_burst(const struct bt_data *ad, size_t ad_len, bool slot)
+static void on_scanned(struct bt_le_ext_adv *adv, struct bt_le_ext_adv_scanned_info *info)
+{
+	ARG_UNUSED(adv);
+
+	if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL)) {
+		power_control_scanned(info->addr);
+	}
+}
+
+static void on_connected(struct bt_le_ext_adv *adv, struct bt_le_ext_adv_connected_info *info)
+{
+	ARG_UNUSED(adv);
+	ARG_UNUSED(info);
+
+	if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL)) {
+		power_control_connected();
+	}
+}
+
+static const struct bt_le_ext_adv_cb adv_callbacks = {
+	.scanned = on_scanned,
+	.connected = on_connected,
+};
+
+static const struct bt_le_adv_param *burst_param(bool slot)
 {
 	const bool connectable = IS_ENABLED(CONFIG_WHISKER_CONNECT_SLOT);
 
 	if (!slot) {
-		return bt_le_adv_start(BURST_ADV_PARAM, ad, ad_len, NULL, 0);
+		return BURST_ADV_PARAM;
 	}
 	if (power_control_on() && connectable) {
-		return bt_le_adv_start(FILTERED_SLOT_ADV_PARAM, ad, ad_len, NULL, 0);
+		return FILTERED_SLOT_ADV_PARAM;
 	}
 	if (power_control_on()) {
-		return bt_le_adv_start(SCAN_SLOT_ADV_PARAM, ad, ad_len, NULL, 0);
+		return SCAN_SLOT_ADV_PARAM;
 	}
 
-	return bt_le_adv_start(SLOT_ADV_PARAM, ad, ad_len, NULL, 0);
+	return SLOT_ADV_PARAM;
 }
 
 /* Send one burst. Sets *missed if Neko should have answered and did not. */
@@ -176,9 +202,17 @@ static int send_burst(uint8_t packet_id, enum power_control_burst burst, uint16_
 
 	*missed = false;
 
-	/* Before the report is built, which names the power it is sent at. */
+	err = bt_le_ext_adv_update_param(adv_set, burst_param(slot));
+	if (err) {
+		return err;
+	}
+
+	/*
+	 * After the parameters, which might reset it, and before the report is
+	 * built, which names the power it is sent at.
+	 */
 	if (power_control_on()) {
-		err = power_control_apply(burst);
+		err = power_control_apply(adv_set, burst);
 		if (err) {
 			LOG_WRN("transmit power not set (err %d)", err);
 		}
@@ -191,7 +225,11 @@ static int send_burst(uint8_t packet_id, enum power_control_burst burst, uint16_
 		BT_DATA(BT_DATA_SVC_DATA16, service_data, len),
 	};
 
-	err = start_burst(ad, ARRAY_SIZE(ad), slot);
+	err = bt_le_ext_adv_set_data(adv_set, ad, ARRAY_SIZE(ad), NULL, 0);
+	if (err) {
+		return err;
+	}
+	err = bt_le_ext_adv_start(adv_set, BT_LE_EXT_ADV_START_DEFAULT);
 	if (err) {
 		return err;
 	}
@@ -202,7 +240,7 @@ static int send_burst(uint8_t packet_id, enum power_control_burst burst, uint16_
 		k_sleep(BURST_DURATION);
 	}
 
-	return bt_le_adv_stop();
+	return bt_le_ext_adv_stop(adv_set);
 }
 
 static int send_report(uint8_t packet_id, uint16_t *supply_out)
@@ -255,6 +293,12 @@ int main(void)
 	err = bt_enable(NULL);
 	if (err) {
 		LOG_ERR("Bluetooth failed to start (err %d)", err);
+		return 0;
+	}
+
+	err = bt_le_ext_adv_create(BURST_ADV_PARAM, &adv_callbacks, &adv_set);
+	if (err) {
+		LOG_ERR("advertising set not created (err %d)", err);
 		return 0;
 	}
 
