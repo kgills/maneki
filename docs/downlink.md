@@ -203,9 +203,8 @@ listener's address is set.
 - With `slot.conf` added the slot is connectable as well, and a connection
   counts as an answer.
 
-With power control on, each report carries the power it was sent at and,
-if Neko sent a scan request in the last slot, how strongly it arrived
-(`protocol.md`). The strength is for information; the node does not use it.
+With power control on, each report carries the power it was sent at
+(`protocol.md`).
 
 Set the address for a build in a file of your own, for example
 `-- -DEXTRA_CONF_FILE=/path/to/neko.conf` holding
@@ -220,10 +219,12 @@ Limits and open points:
   Neko's address and hold a node's reports at -8 dBm.
 - One address only, so one listener. The address is fixed when the
   firmware is built; it should become a setting.
-- It needs Zephyr's own Bluetooth controller, which the SDK marks as
-  experimental on this chip. Nordic's also reports scan requests, but
-  without their strength, which this method does not need. Moving back to
-  it is the next step.
+- It uses Nordic's SoftDevice Controller, as the rest of the firmware does.
+  The node sends every burst on one advertising set of its own, because
+  Zephyr reports scan requests only for such a set; its advertisements are
+  still legacy ones. The results below were taken with Zephyr's own
+  controller, which this replaced, and have not been repeated with
+  Nordic's.
 
 ##### Results against a Pi, 2026-12-16
 

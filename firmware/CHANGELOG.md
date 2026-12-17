@@ -14,9 +14,9 @@ Newest first. One section per release tag.
   Without the address nothing changes: +8 dBm and no scan requests
   answered. Supported hardware: none yet. Tested on one bare module with a
   Raspberry Pi Zero 2 W.
-- The firmware now uses Zephyr's own Bluetooth controller in place of
-  Nordic's SoftDevice Controller, which power control needs. Measured to
-  draw no more current.
+- Every burst now goes out on one advertising set of the firmware's own,
+  so that power control can see scan requests. The advertisements are
+  unchanged: legacy ones, on Nordic's SoftDevice Controller.
 - Transmit at +8 dBm instead of the default 0 dBm, for range. With a node
   in another room, the Neko listener's median signal rose from -94 to
   -86 dBm, and it heard 29 of 29 reports against 29 of 30 at 0 dBm. A

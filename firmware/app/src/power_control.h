@@ -2,7 +2,10 @@
 #define WHISKER_POWER_CONTROL_H_
 
 #include <stdbool.h>
+#include <stdint.h>
 
+#include <zephyr/bluetooth/addr.h>
+#include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/kernel.h>
 
 /*
@@ -24,16 +27,23 @@ enum power_control_burst {
 };
 
 /*
- * Call before each burst is built: gives the controller the power for this
- * kind of burst, and clears the readings of the last slot.
+ * Call before each burst, after its advertising parameters are set: gives the
+ * controller the power for this kind of burst on that advertising set, and
+ * clears the scan requests of the last slot.
  */
-int power_control_apply(enum power_control_burst burst);
+int power_control_apply(struct bt_le_ext_adv *adv, enum power_control_burst burst);
+
+/* Call from the advertising set's scanned callback. */
+void power_control_scanned(const bt_addr_le_t *addr);
+
+/* Call from the advertising set's connected callback. */
+void power_control_connected(void);
 
 /*
  * Call in place of the burst delay in a slot. Returns when Neko has sent
- * enough scan requests or connected, or after the timeout, and
- * updates the power level. False if the report should be sent again at
- * full power, because Neko did not hear it.
+ * enough scan requests or connected, or after the timeout, and updates the
+ * power level. False if the report should be sent again at full power,
+ * because Neko did not answer at all.
  */
 bool power_control_slot(k_timeout_t timeout);
 
@@ -45,11 +55,5 @@ bool power_control_active(void);
 
 /* The transmit power of the burst last applied, in dBm. */
 int8_t power_control_tx_power(void);
-
-/*
- * How strongly Neko's scan request arrived in the last slot, in dBm. False
- * if Neko sent none in that slot, or no slot has passed yet.
- */
-bool power_control_heard(int8_t *rssi);
 
 #endif /* WHISKER_POWER_CONTROL_H_ */

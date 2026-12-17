@@ -32,8 +32,7 @@ config WHISKER_CONNECT_LIMIT_S
 config WHISKER_POWER_CONTROL
 	bool "Lower transmit power while Neko answers"
 	default y
-	depends on BT_CTLR_VS_SCAN_REQ_RX && BT_CTLR_SCAN_REQ_RSSI
-	depends on BT_CTLR_TX_PWR_DYNAMIC_CONTROL && BT_HCI_VS_EVT_USER
+	depends on BT_EXT_ADV && BT_CTLR_TX_PWR_DYNAMIC_CONTROL
 	depends on BT_FILTER_ACCEPT_LIST
 	help
 	  Every fourth report is sent weaker than the others, and so that a

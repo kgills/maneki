@@ -15,13 +15,6 @@
 / {
 	chosen {
 		zephyr,code-partition = &slot0_partition;
-		/*
-		 * Zephyr's Bluetooth controller in place of Nordic's SoftDevice
-		 * Controller, for transmit power control (prj.conf). The SDK
-		 * marks its use here as experimental. Measured to cost no more
-		 * (docs/power.md).
-		 */
-		zephyr,bt-hci = &bt_hci_controller;
 	};
 
 	zephyr,user {
@@ -60,12 +53,4 @@
  */
 &reg1 {
 	regulator-initial-mode = <NRF5X_REG_MODE_DCDC>;
-};
-
-&bt_hci_controller {
-	status = "okay";
-};
-
-&bt_hci_sdc {
-	status = "disabled";
 };

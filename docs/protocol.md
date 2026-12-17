@@ -75,14 +75,16 @@ node's build and on which readings succeeded; a failed reading is left out.
 | 0x20 | Moisture | 1 | 0 dry, 1 wet: the leak input | No |
 | 0x22 | Moving | 1 | 0 still, 1 moving | No |
 | 0x59 | Count, used for transmit power | 1, signed | dBm: the power this report was sent at | Only with power control on |
-| 0x59 | Count, used for signal strength | 1, signed | dBm: how strongly the node heard the listener's scan request in its last slot. Left out if it heard none | Only with power control on |
 | 0xF2 | Firmware version | 3 | Patch, minor, major, one byte each | Yes |
 
 BTHome has no object for a radio figure in dBm, so power control uses
-the unit-less signed count, 0x59, twice.
-The order tells the two apart: transmit power is always first. A listener
-that does not know 0x59 stops reading there and misses the firmware
-version.
+the unit-less signed count, 0x59. A listener that does not know 0x59 stops
+reading there and misses the firmware version.
+
+Test builds before Nordic's controller was restored sent a second 0x59
+after the first: how strongly the node heard the listener's last scan
+request. Neko still decodes it as `heard_rssi_dbm`, and no build sends it
+now.
 
 The temperature sent today is the chip's own, which reads above the air
 around it. It is there to prove the path end to end before the SHT40
