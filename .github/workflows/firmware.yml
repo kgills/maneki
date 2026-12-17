@@ -17,10 +17,10 @@ on:
         description: Listener's public Bluetooth address; also builds power control for it
         type: string
         default: ""
-      neko_tx_power:
-        description: Listener's transmit power in dBm, including any correction (-20 to 20)
+      power_margin_db:
+        description: How much weaker a slot is than other reports, in dB (4 to 20)
         type: string
-        default: "0"
+        default: "10"
       debug_interval_s:
         description: Seconds between reports in the debug build; the normal build keeps 60
         type: string
@@ -106,21 +106,21 @@ jobs:
         if: inputs.neko_address != ''
         env:
           NEKO_ADDRESS: ${{ inputs.neko_address }}
-          NEKO_TX_POWER: ${{ inputs.neko_tx_power }}
+          POWER_MARGIN_DB: ${{ inputs.power_margin_db }}
           DEBUG_INTERVAL_S: ${{ inputs.debug_interval_s }}
         run: |
           if ! [[ "$NEKO_ADDRESS" =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]]; then
             echo "neko_address is not a Bluetooth address" >&2
             exit 1
           fi
-          if ! [[ "$NEKO_TX_POWER" =~ ^-?[0-9]+$ && "$DEBUG_INTERVAL_S" =~ ^[0-9]+$ ]]; then
-            echo "neko_tx_power and debug_interval_s must be whole numbers" >&2
+          if ! [[ "$POWER_MARGIN_DB" =~ ^[0-9]+$ && "$DEBUG_INTERVAL_S" =~ ^[0-9]+$ ]]; then
+            echo "power_margin_db and debug_interval_s must be whole numbers" >&2
             exit 1
           fi
           conf="$PWD/neko.conf"
           interval="$PWD/interval.conf"
           echo "CONFIG_WHISKER_NEKO_ADDRESS=\"$NEKO_ADDRESS\"" > "$conf"
-          echo "CONFIG_WHISKER_NEKO_TX_POWER=$NEKO_TX_POWER" >> "$conf"
+          echo "CONFIG_WHISKER_POWER_MARGIN_DB=$POWER_MARGIN_DB" >> "$conf"
           echo "CONFIG_WHISKER_REPORT_INTERVAL_S=$DEBUG_INTERVAL_S" > "$interval"
           west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/neko-debug \
             -- "-DEXTRA_CONF_FILE=debug.conf;$conf;$interval"
@@ -130,7 +130,7 @@ jobs:
           grep "^CONFIG_WHISKER_REPORT_INTERVAL_S=60$" build/neko/app/zephyr/.config
           for build in neko-debug neko; do
             grep "^CONFIG_WHISKER_NEKO_ADDRESS=\"$NEKO_ADDRESS\"$" "build/$build/app/zephyr/.config"
-            grep "^CONFIG_WHISKER_NEKO_TX_POWER=$NEKO_TX_POWER$" "build/$build/app/zephyr/.config"
+            grep "^CONFIG_WHISKER_POWER_MARGIN_DB=$POWER_MARGIN_DB$" "build/$build/app/zephyr/.config"
             python3 maneki/firmware/scripts/make_uf2.py "build/$build"
           done
 
