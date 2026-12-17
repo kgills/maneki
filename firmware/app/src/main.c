@@ -34,31 +34,34 @@ LOG_MODULE_REGISTER(whisker, LOG_LEVEL_INF);
  * Every burst goes out on one advertising set of the application's own, so
  * that scan requests can be reported (power control). Its advertisements are
  * legacy ones, which every listener can receive.
+ *
+ * The parameters live in static storage, because a helper function returns
+ * pointers to them; BT_LE_ADV_PARAM() would make a temporary instead.
  */
-#define BURST_ADV_PARAM BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY, 160, 240, NULL)
+static const struct bt_le_adv_param burst_adv_param =
+	BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, 160, 240, NULL);
 
 /*
  * The same for a connection slot. Advertising stops when Neko connects, so
  * other listeners may then miss that report.
  */
-#define SLOT_ADV_PARAM                                                                             \
-	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN, 160, 240, NULL)
+static const struct bt_le_adv_param slot_adv_param =
+	BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN, 160, 240, NULL);
 
 /*
  * A power control slot: scannable, and only Neko's listener, the one device
  * on the filter accept list, gets an answer. Not connectable.
  */
-#define SCAN_SLOT_ADV_PARAM                                                                        \
-	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_SCANNABLE |                     \
-				BT_LE_ADV_OPT_FILTER_SCAN_REQ | BT_LE_ADV_OPT_NOTIFY_SCAN_REQ,     \
-			160, 240, NULL)
+static const struct bt_le_adv_param scan_slot_adv_param =
+	BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_SCANNABLE |
+				     BT_LE_ADV_OPT_FILTER_SCAN_REQ | BT_LE_ADV_OPT_NOTIFY_SCAN_REQ,
+			     160, 240, NULL);
 
 /* The same, and Neko's listener can also connect (prototype). */
-#define FILTERED_SLOT_ADV_PARAM                                                                    \
-	BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN |                          \
-				BT_LE_ADV_OPT_FILTER_SCAN_REQ | BT_LE_ADV_OPT_FILTER_CONN |        \
-				BT_LE_ADV_OPT_NOTIFY_SCAN_REQ,                                     \
-			160, 240, NULL)
+static const struct bt_le_adv_param filtered_slot_adv_param = BT_LE_ADV_PARAM_INIT(
+	BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN | BT_LE_ADV_OPT_FILTER_SCAN_REQ |
+		BT_LE_ADV_OPT_FILTER_CONN | BT_LE_ADV_OPT_NOTIFY_SCAN_REQ,
+	160, 240, NULL);
 
 /*
  * The module's VCC pin has its own 3.3 V regulator, which draws about 50 uA
@@ -180,16 +183,16 @@ static const struct bt_le_adv_param *burst_param(bool slot)
 	const bool connectable = IS_ENABLED(CONFIG_WHISKER_CONNECT_SLOT);
 
 	if (!slot) {
-		return BURST_ADV_PARAM;
+		return &burst_adv_param;
 	}
 	if (power_control_on() && connectable) {
-		return FILTERED_SLOT_ADV_PARAM;
+		return &filtered_slot_adv_param;
 	}
 	if (power_control_on()) {
-		return SCAN_SLOT_ADV_PARAM;
+		return &scan_slot_adv_param;
 	}
 
-	return SLOT_ADV_PARAM;
+	return &slot_adv_param;
 }
 
 /* Send one burst. Sets *missed if Neko should have answered and did not. */
@@ -296,7 +299,7 @@ int main(void)
 		return 0;
 	}
 
-	err = bt_le_ext_adv_create(BURST_ADV_PARAM, &adv_callbacks, &adv_set);
+	err = bt_le_ext_adv_create(&burst_adv_param, &adv_callbacks, &adv_set);
 	if (err) {
 		LOG_ERR("advertising set not created (err %d)", err);
 		return 0;
