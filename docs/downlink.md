@@ -250,8 +250,23 @@ in place of 60 s to save time, and a Raspberry Pi Zero 2 W running
   control did not cause them. 9 of 88 slots at +8 dBm were not answered.
   Ordinary reports stayed at +8 dBm throughout. All 13 slots sent at less
   than that arrived, one of them only as a repeat at full power.
-- Not tested: one report a minute for hours, distances in between, other
-  units, and the current of this version of the method.
+- Overnight, 2026-12-16 to 17, the normal build with a report a minute,
+  in a spot between the two above (-82 dBm at the Pi at +8 dBm). The Pi,
+  which also ran its normal service, received all 863 reports in 14.7
+  hours, at least two advertisements of each.
+
+  | Ordinary reports at | +8 dBm | +6 dBm | +2 dBm | 0 dBm | -4 dBm |
+  |---|---|---|---|---|---|
+  | Reports | 98 | 324 | 195 | 27 | 3 |
+  | Signal at the Pi | -82 dBm | -85 dBm | -88 dBm | -90 dBm | -93 dBm |
+
+  It reached +2 dBm in about half an hour. After that it tried a weaker
+  level about once an hour; such a test usually went unanswered and put
+  it back to +6 dBm, or twice to +8 dBm, with no report lost.
+- From the burst charges in `power.md`, the reports above averaged about
+  0.24 mC against 0.28 mC at +8 dBm, which saves roughly 0.7 uA of an
+  8.5 uA average. That is an estimate, not a measurement.
+- Not tested: other units, and the current of this version of the method.
 
 ##### Tried first: power from signal strength
 
