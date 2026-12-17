@@ -115,9 +115,9 @@ bool power_control_slot(k_timeout_t timeout)
 	connected = atomic_get(&neko_connected) != 0;
 
 	power_policy_slot_done(&policy, connected || count >= CONFIG_WHISKER_POWER_READINGS);
-	LOG_INF("slot at %d dBm: %d scan requests%s; next reports %d dBm, slot %d dBm",
-		current_dbm, count, connected ? ", connected" : "",
-		power_policy_report_dbm(&policy), power_policy_slot_dbm(&policy));
+	LOG_INF("slot at %d dBm: %d scan requests%s; next reports %d dBm, slot %d dBm", current_dbm,
+		count, connected ? ", connected" : "", power_policy_report_dbm(&policy),
+		power_policy_slot_dbm(&policy));
 
 	/* Nothing to gain from a resend if this was full power already. */
 	return count > 0 || connected || current_dbm == power_policy_full_dbm();
