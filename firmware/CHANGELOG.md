@@ -4,6 +4,19 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Transmit power control. A node built with the address of Neko's
+  listener (`CONFIG_WHISKER_NEKO_ADDRESS`) sends every fourth report
+  10 dB weaker and checks whether the listener answers. While it does, the
+  node lowers its power step by step, from +8 to -8 dBm for ordinary
+  reports. Without an answer it repeats the report at full power and goes
+  back up (`docs/downlink.md`). It answers that listener only, which must
+  run `neko-listen --active`. Reports carry the power they were sent at.
+  Without the address nothing changes: +8 dBm and no scan requests
+  answered. Supported hardware: none yet. Tested on one bare module with a
+  Raspberry Pi Zero 2 W.
+- The firmware now uses Zephyr's own Bluetooth controller in place of
+  Nordic's SoftDevice Controller, which power control needs. Measured to
+  draw no more current.
 - Transmit at +8 dBm instead of the default 0 dBm, for range. With a node
   in another room, the Neko listener's median signal rose from -94 to
   -86 dBm, and it heard 29 of 29 reports against 29 of 30 at 0 dBm. A

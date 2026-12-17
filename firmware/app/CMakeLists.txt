@@ -10,4 +10,8 @@ target_sources(app PRIVATE
 )
 target_sources_ifdef(CONFIG_WHISKER_USB_WINDOW app PRIVATE src/usb_window.c)
 target_sources_ifdef(CONFIG_WHISKER_CONNECT_SLOT app PRIVATE src/slot.c)
-target_include_directories(app PRIVATE ../lib/bthome)
+target_sources_ifdef(CONFIG_WHISKER_POWER_CONTROL app PRIVATE
+  src/power_control.c
+  ../lib/power_policy/power_policy.c
+)
+target_include_directories(app PRIVATE ../lib/bthome ../lib/power_policy)

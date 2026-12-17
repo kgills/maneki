@@ -43,6 +43,7 @@ enum bthome_object_id {
 	BTHOME_ID_BATTERY_LOW = 0x15,
 	BTHOME_ID_MOISTURE = 0x20,
 	BTHOME_ID_MOVING = 0x22,
+	BTHOME_ID_COUNT_INT8 = 0x59,
 	BTHOME_ID_FIRMWARE_VERSION = 0xF2,
 };
 
@@ -90,6 +91,12 @@ int bthome_add_voltage(struct bthome_buf *buf, uint16_t millivolts);
 
 /** A binary sensor: one of the on/off object ids, such as BTHOME_ID_MOISTURE. */
 int bthome_add_binary(struct bthome_buf *buf, enum bthome_object_id id, bool on);
+
+/**
+ * A signed count with no unit. Whisker uses it for radio figures in dBm
+ * (docs/protocol.md); the order of repeats tells them apart.
+ */
+int bthome_add_count_int8(struct bthome_buf *buf, int8_t count);
 
 /** Firmware version as major.minor.patch. */
 int bthome_add_firmware_version(struct bthome_buf *buf, uint8_t major, uint8_t minor,

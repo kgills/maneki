@@ -123,5 +123,8 @@ jobs:
       - name: Run the BTHome encoder tests
         run: firmware/lib/bthome/tests/run.sh
 
+      - name: Run the transmit power policy tests
+        run: firmware/lib/power_policy/tests/run.sh
+
       - name: Run the flash file tests
         run: python3 -m unittest discover firmware/scripts/tests
