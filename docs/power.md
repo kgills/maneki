@@ -342,10 +342,12 @@ The cycle average is the idle mean plus the burst charge spread over the
 ## 2026-12-15: power control prototype with Zephyr's controller
 
 Both runs below used an earlier version of power control, which worked
-out its power from signal strength (`downlink.md`). The charge per burst
-at each level still applies. Slots now end after two scan requests instead
-of three and are sent weaker than the other reports, and the averages have
-not been measured again.
+out its power from signal strength (`downlink.md`), and Zephyr's own
+controller. The firmware is back on Nordic's controller and now sends
+from an advertising set of its own. Slots now end after two scan requests
+instead of three and are sent weaker than the other reports. None of this
+has been measured since, so treat the charge per burst at each level as a
+guide.
 
 The power control prototype (`downlink.md`) needs Zephyr's own Bluetooth
 controller in place of Nordic's SoftDevice Controller. This run checks
