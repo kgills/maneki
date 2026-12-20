@@ -209,6 +209,10 @@ With power control on, each report carries the power it was sent at
 Set the address for a build in a file of your own, for example
 `-- -DEXTRA_CONF_FILE=/path/to/neko.conf` holding
 `CONFIG_WHISKER_NEKO_ADDRESS="B8:27:EB:12:34:56"`.
+Without a local SDK, run the Firmware workflow by hand on GitHub with
+the listener's address (`neko_address`). It builds the normal and debug
+firmware with that address and uploads them as `whisker-neko`. On a Pi,
+`bluetoothctl list` shows the address.
 
 Limits and open points:
 
