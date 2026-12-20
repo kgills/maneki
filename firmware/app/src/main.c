@@ -108,8 +108,12 @@ static void confirm_image(void)
 	err = boot_write_img_confirmed();
 	if (err) {
 		LOG_ERR("image not confirmed (err %d)", err);
-	} else {
-		LOG_INF("image confirmed");
+		return;
+	}
+	LOG_INF("image confirmed");
+	if (IS_ENABLED(CONFIG_WHISKER_USB_WINDOW)) {
+		/* The restart it skipped while the image was on trial. */
+		usb_window_reset_once();
 	}
 }
 

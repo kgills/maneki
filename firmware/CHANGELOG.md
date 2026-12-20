@@ -6,7 +6,8 @@ Newest first. One section per release tag.
 
 - Prototype, in `slot.conf` only: firmware updates over the connection
   slot with MCUmgr, and a build that can receive updates confirms its own
-  image after its first report, so MCUboot keeps it. Images are signed
+  image after its first report, so MCUboot keeps it. On USB power, an
+  update on trial restarts for USB only after confirming, not before. Images are signed
   with MCUboot's public sample key and connections are not protected, so
   it is for the bench only.
 - Transmit power control. A node built with the address of Neko's
