@@ -4,6 +4,11 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Prototype, in `slot.conf` only: firmware updates over the connection
+  slot with MCUmgr, and a build that can receive updates confirms its own
+  image after its first report, so MCUboot keeps it. Images are signed
+  with MCUboot's public sample key and connections are not protected, so
+  it is for the bench only.
 - Transmit power control. A node built with the address of Neko's
   listener (`CONFIG_WHISKER_NEKO_ADDRESS`) sends every fourth report
   10 dB weaker and checks whether the listener answers. While it does, the

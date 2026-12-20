@@ -146,6 +146,7 @@ jobs:
           name: whisker-slot-prototype
           path: |
             build/slot/whisker.uf2
+            build/slot/app/zephyr/zephyr.signed.bin
             build/slot/app/zephyr/zephyr.elf
           if-no-files-found: error
           retention-days: 14

@@ -129,6 +129,13 @@ is added after it.
   rollback, receiving an image over the air, and the idle current with
   MCUboot.
 
+Bench prototype: `slot.conf` adds MCUmgr's image group behind the SMP
+Bluetooth service (the SDK's `CONFIG_NCS_SAMPLE_MCUMGR_BT_OTA_DFU`), so an
+image can be sent in a connection slot. The node confirms a new image after
+its first report. A connection may last up to 180 s. Still on MCUboot's
+public sample key and with no authentication, so it is not for a node in
+use. CI's `whisker-slot-prototype` artifact holds the signed image to send.
+
 The bootloader has a wireless update mode of its own. From its source
 (version 0.6.0, the one on the test module) it is not suitable: it checks
 only a CRC, has no signature or authentication, and erases the application
