@@ -78,11 +78,35 @@ jobs:
           west init -l --mf firmware/west.yml maneki
           west update --narrow -o=--depth=1
 
+      # Pushes to develop, runs started by hand and pull requests from this
+      # repository get the secret. Without it, MCUboot's public sample key is
+      # used: such builds must not go on a node in use (docs/releasing.md).
+      - name: Use the Whisker signing key
+        env:
+          SIGNING_KEY: ${{ secrets.MCUBOOT_SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::No signing key: built with MCUboot's public sample key. Not for nodes in use."
+            echo "SIGNED_WITH=sample" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          key="$RUNNER_TEMP/whisker-signing.pem"
+          (umask 077 && printf '%s\n' "$SIGNING_KEY" > "$key")
+          public=$(python3 bootloader/mcuboot/scripts/imgtool.py getpub -k "$key" -e pem)
+          if [ "$public" != "$(cat maneki/firmware/keys/whisker-signing.pub)" ]; then
+            echo "::error::MCUBOOT_SIGNING_KEY does not match firmware/keys/whisker-signing.pub"
+            exit 1
+          fi
+          echo "SB_CONFIG_BOOT_SIGNATURE_KEY_FILE=\"$key\"" > "$RUNNER_TEMP/signing.conf"
+          echo "SIGN_ARGS=-DSB_EXTRA_CONF_FILE=$RUNNER_TEMP/signing.conf" >> "$GITHUB_ENV"
+          echo "SIGNED_WITH=whisker" >> "$GITHUB_ENV"
+
       - name: Build
         run: |
           name=$(echo "${{ matrix.board }}" | tr '/' '_')
           echo "BUILD_NAME=$name" >> "$GITHUB_ENV"
-          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d "build/$name"
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d "build/$name" \
+            -- $SIGN_ARGS
 
       - name: Make the flash file
         run: python3 maneki/firmware/scripts/make_uf2.py "build/$BUILD_NAME"
@@ -90,12 +114,12 @@ jobs:
       - name: Build with debug.conf
         run: |
           west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/debug \
-            -- -DEXTRA_CONF_FILE=debug.conf
+            -- -DEXTRA_CONF_FILE=debug.conf $SIGN_ARGS
 
       - name: Build with slot.conf
         run: |
           west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/slot \
-            -- -DEXTRA_CONF_FILE=slot.conf
+            -- -DEXTRA_CONF_FILE=slot.conf $SIGN_ARGS
 
       - name: Make the slot prototype's flash file
         run: python3 maneki/firmware/scripts/make_uf2.py build/slot
@@ -117,13 +141,23 @@ jobs:
             echo "CONFIG_WHISKER_NEKO_ADDRESS_RANDOM=y" >> "$conf"
           fi
           west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/neko \
-            -- "-DEXTRA_CONF_FILE=$conf"
+            -- "-DEXTRA_CONF_FILE=$conf" $SIGN_ARGS
           west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/neko-debug \
-            -- "-DEXTRA_CONF_FILE=debug.conf;$conf"
+            -- "-DEXTRA_CONF_FILE=debug.conf;$conf" $SIGN_ARGS
           for build in neko neko-debug; do
             grep -x "CONFIG_WHISKER_NEKO_ADDRESS=\"$NEKO_ADDRESS\"" "build/$build/app/zephyr/.config"
             grep -x "CONFIG_WHISKER_POWER_CONTROL=y" "build/$build/app/zephyr/.config"
             python3 maneki/firmware/scripts/make_uf2.py "build/$build"
+          done
+
+      - name: Check the images carry the Whisker signature
+        if: env.SIGNED_WITH == 'whisker'
+        run: |
+          for build in build/*/; do
+            image="${build}app/zephyr/zephyr.signed.bin"
+            echo "$image"
+            python3 bootloader/mcuboot/scripts/imgtool.py verify \
+              -k maneki/firmware/keys/whisker-signing.pub "$image"
           done
 
       - name: Upload build

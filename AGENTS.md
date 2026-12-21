@@ -23,6 +23,7 @@ not built yet; check what exists before assuming a feature is there.
 | `firmware/boards/` | Board definitions, one per carrier PCB revision |
 | `firmware/lib/` | Shared firmware code |
 | `firmware/scripts/` | `make_uf2.py`, which makes the file to flash |
+| `firmware/keys/` | Public half of the firmware signing key (the private half is a GitHub secret, `docs/releasing.md`) |
 | `firmware/west.yml` | West manifest pinning the nRF Connect SDK |
 | `hardware/` | KiCad projects (`carrier/`, `probe/`), `lib/` KiCad library, and `enclosure/` (build123d Python model) |
 | `hub/` | Neko: Python package `neko` (`pyproject.toml`, `src/neko/`, `tests/`) |

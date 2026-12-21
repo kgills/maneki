@@ -128,10 +128,27 @@ Promote:
    releases without that flag are installed on nodes in use. If either
    fails, leave it as a pre-release and fix forward with a new version.
 
-**Signing**: published images are unsigned. Sign on your own machine when
-installing. The signing key stays outside the repository and outside
-GitHub; losing it means nodes in the field can no longer be updated
-wirelessly, so keep a backup.
+**Signing**: CI signs every firmware build with the Whisker key, an ECDSA
+P-256 key held as the repository secret `MCUBOOT_SIGNING_KEY`. Its public
+half is `firmware/keys/whisker-signing.pub`; MCUboot is built with it and
+accepts only images signed with that key. CI stops if the secret does not
+match the public key, and verifies each image it built against it.
+
+- Builds without the secret (local builds, and pull requests from forks)
+  use MCUboot's public sample key, and CI warns about it. Anyone can sign
+  an image such a node accepts, so only CI builds signed with the Whisker
+  key go on nodes in use.
+- Anyone who can run workflows in this repository can have images signed.
+- Keep an offline backup of the private key. If it is lost, nodes can
+  still be updated over USB, but no longer wirelessly. If it leaks, make a
+  new key, replace the public key and the secret, and reflash every node
+  over USB.
+
+Tested on 2026-12-20 on one module, flashed over USB with a CI build signed
+this way, and then sent images over the connection slot (`downlink.md`):
+an image signed with the sample key was received, refused by MCUboot at the
+restart and erased, and the old image kept running; an image signed with
+the Whisker key was accepted, started and confirmed itself.
 
 The build command and artifact list will be added here, with a
 `scripts/release-fw.sh`, once the application and bootloader exist.
