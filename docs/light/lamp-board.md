@@ -84,14 +84,15 @@ U2 pin 5 to ground, metered by the owner on 2026-12-21 with U2 fitted. A
 
 | Switch | Condition | Pin 5 |
 |---|---|---|
-| Off, on | Any | 3.3 V |
-| Motion | Sensor covered, LEDs off | About 0.8 V |
-| Motion | Sensor covered, LEDs lit | About 2.4 V |
+| Off | Any | 3.3 V |
+| On or motion | Sensor covered, LEDs off | About 0.8 V |
+| On or motion | Sensor covered, LEDs lit | About 2.4 V |
 
-- Outside motion mode the pin sits at 3.3 V whatever the light. The
-  likely reason is that U2 holds the pin high when it is not using the
-  sensor; not confirmed. Readings of the sensor with U2 fitted therefore
-  mean something in motion mode only.
+- With the switch off the pin sits at 3.3 V whatever the light. The
+  likely reason is that U2 holds the pin high while the lamp is off; not
+  confirmed. The pin follows the light in the on position, and was first
+  reported to in the motion position too. Which position the two
+  readings above were taken in is not certain.
 - The reading rose from 0.8 to 2.4 V when the LEDs came on with the
   sensor still covered. Either the lamp's own light reaches the sensor
   past the cover, or U2 does something to the pin while the LEDs are
