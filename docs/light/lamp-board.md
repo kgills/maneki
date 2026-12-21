@@ -141,6 +141,14 @@ pads, by the owner:
   and R11 have not been read again. Resistance read in circuit can also
   be lowered by other parts on the same nets.
 
+With the battery reconnected and USB unplugged:
+
+| Pad | Result |
+|---|---|
+| 4 | 3.3 V |
+| 5 | Swings with the light on the sensor, so the light sensor works without U2 |
+| 6 | Stays high; no response to motion seen. Cause not found yet |
+
 ## U2 pin map
 
 | Pin | Board connection | Status |
