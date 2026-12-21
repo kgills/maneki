@@ -45,9 +45,22 @@ owner on 2026-12-21 with U2 fitted, USB at the top:
 | Right | Ground | Open | Motion |
 
 The left button sets the brightness: each press goes up one of five
-levels, then wraps to the lowest (observed 2026-12-21). The right button
-is then taken to change the colour; not yet observed. Both connect to
-ground while pressed (confirmed): left is U2 pin 14, right is U2 pin 13.
+levels, then wraps to the lowest. The right button changes the colour.
+Both observed on 2026-12-21. Both connect to ground while pressed
+(confirmed): left is U2 pin 14, right is U2 pin 13.
+
+The lamp has two LED strips along its body: the left one is warm white and
+the right one is bright (cool) white. The colour button steps through
+three settings by choosing which strips are lit:
+
+| Press | Left strip (warm) | Right strip (bright white) |
+|---|---|---|
+| First | On | Off |
+| Second | On | On |
+| Third | Off | On |
+
+Which of Q1 and Q2 drives which strip is not known. Whether the brightness
+of each strip changes in the middle setting has not been checked.
 
 ## Partial schematic
 
@@ -80,7 +93,7 @@ are inferred. Edit `draw.py` and run it to regenerate the drawing.
 | 8 | R8, probably the Q1 gate resistor | Confirmed to R8 |
 | 10 | R3, probably the Q2 gate resistor | Confirmed to R3 |
 | 11 | Ground | Confirmed |
-| 13 | Right button (colour, taken) | Confirmed |
+| 13 | Right button (colour) | Confirmed |
 | 14 | Left button (brightness) | Confirmed |
 
 With the battery disconnected, B+ to B- measured 138 k: no short.
