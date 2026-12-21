@@ -148,6 +148,16 @@ With the battery reconnected and USB unplugged:
 | 4 | 3.3 V |
 | 5 | Swings with the light on the sensor, so the light sensor works without U2 |
 | 6 | Swings the full range, 0 to 3.3 V, with motion, so the motion sensor works without U2. It stayed high for the first minutes after the battery was reconnected; taken to be the sensor's settling time after power-up, not timed |
+| 1 | About 1.8 V with the switch in the middle; 0 V with it on the right |
+| 3 | About 1.8 V with the switch in the middle; 0 V with it on the left |
+
+The switch works as traced. The 1.8 V is lower than a pull-up of about
+0.575 M to 3.3 V should give on a 10 M meter (about 3.1 V). Either the
+meter loads the pad much more than that, or each pad also has a path to
+ground of roughly 1.3 M, which with 1 M to 3.3 V would give both the
+1.8 V and the 0.575 M read earlier. Flux left from removing U2 could be
+such a path. Not settled. 1.8 V is not a valid high level for the
+module's inputs, which need about 2.3 V.
 
 ## U2 pin map
 
