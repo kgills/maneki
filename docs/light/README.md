@@ -177,7 +177,9 @@ These need the original chip working. Record the results in
       the brightness.
 - [ ] Which LED channel (R3 or R8) drives the warm strip. Can also be
       found after U2 is removed, by driving one pad at a time.
-- [ ] How long the light stays on after motion.
+- [x] How long the light stays on after motion: 20 s, with no dead time
+      noticed before it responds again.
+- [ ] Whether movement while the light is on restarts the 20 s.
 
 ## Order of work
 

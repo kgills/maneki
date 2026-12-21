@@ -25,7 +25,7 @@ Published values, mostly from search summaries for related MCGOR models:
 
 | Item | Published | Measured |
 |---|---|---|
-| On-time after motion | About 20 s | Not yet |
+| On-time after motion | About 20 s | 20 s (timed by the owner, 2026-12-21). It responded to movement again straight after going out, with no dead time noticed |
 | Ambient light | Turns on only in low light | Not yet |
 | Detection range | 120 degrees, 10 ft | Not yet; the owner has to be quite close |
 | Battery | 1800, 2200 or 2500 mAh | Capacity not yet; 3.72 V at B+ |
