@@ -111,6 +111,19 @@ U2 pin 5 to ground, metered by the owner on 2026-12-21 with U2 fitted. A
 - Not yet read: a dark room, and the level at which the lamp starts to
   respond to motion.
 
+## Motion sensor readings
+
+U2 pin 6 to ground, metered by the owner on 2026-12-21 with U2 fitted.
+
+- The output is digital and active low: high with nothing moving, low
+  while motion is detected. No in-between levels were seen, so the
+  sensor decides for itself what counts as motion.
+- With the switch off the pin does not respond to motion. Pin 5 is held
+  at 3.3 V in the same position, so the likely reason is the same: U2
+  drives both pins itself while the lamp is off. Not confirmed. The
+  3.3 V rail stays on, so the sensor should still be powered.
+- Not timed: how long the output stays low after movement stops.
+
 ## U2 pin map
 
 | Pin | Board connection | Status |
@@ -122,7 +135,7 @@ U2 pin 5 to ground, metered by the owner on 2026-12-21 with U2 fitted. A
 | 4 | Supply, 3.3 V. Stays at 3.3 V in all three switch positions, off included (metered 2026-12-21) | Confirmed |
 | 5 | R9, 820 k to ground | Confirmed |
 | 5 | Light sensor LS | Photo |
-| 6 | Motion sensor, taken to be its output | Confirmed |
+| 6 | Motion sensor output. Digital: high when idle, low while motion is detected. Does not change with the switch off (metered 2026-12-21) | Confirmed |
 | 7, 9, 12 | No trace seen | - |
 | 8 | R8, probably the Q1 gate resistor | Confirmed to R8 |
 | 10 | R3, probably the Q2 gate resistor | Confirmed to R3 |
