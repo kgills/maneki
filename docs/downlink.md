@@ -129,6 +129,34 @@ is added after it.
   rollback, receiving an image over the air, and the idle current with
   MCUboot.
 
+Bench prototype: `slot.conf` adds MCUmgr's image group behind the SMP
+Bluetooth service (the SDK's `CONFIG_NCS_SAMPLE_MCUMGR_BT_OTA_DFU`), so an
+image can be sent in a connection slot. The node confirms a new image after
+its first report. A connection may last up to 180 s. Still on MCUboot's
+public sample key and with no authentication, so it is not for a node in
+use. CI's `whisker-slot-prototype` artifact holds the signed image to send.
+
+Tested on 2026-12-20 on one module on USB power, about 3 m from the Pi
+(signal -60 to -83 dBm), with the normal listener stopped. The Pi ran
+`smpmgr`'s library (smpclient 7.4, through BlueZ) from a bench script that
+reads the packet id from reports and connects about 15 s before the next
+slot. Kernel and BlueZ give up a connection attempt after about 20 s, so
+trying at random mostly misses the 1.5 s slot.
+
+| Case | Result |
+|---|---|
+| Catch a slot | 7 of 7 tries; connected 18 to 20 s after starting |
+| Send the update build (180 KB) | 21.5 and 21.7 s, 8.3 to 8.4 KB/s |
+| Send the normal build (133 KB) | 16.6 s, 8.0 KB/s |
+| Update that confirms itself | Runs, confirms after its first report, stays after a restart |
+| Update with no MCUmgr, so it cannot confirm itself | Runs once; the old image comes back |
+
+- The first try failed: on USB power the application restarts once at
+  start-up, and a new image did so before confirming itself, so MCUboot
+  went back. An image on trial now confirms first and restarts after.
+- Not tested: battery power, edge of range, a connection or swap cut off
+  part way, and the charge of a whole update.
+
 The bootloader has a wireless update mode of its own. From its source
 (version 0.6.0, the one on the test module) it is not suitable: it checks
 only a CRC, has no signature or authentication, and erases the application

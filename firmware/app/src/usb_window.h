@@ -7,6 +7,10 @@
  * After flashing, the UF2 bootloader starts the application without a chip
  * reset. USB then does not start (seen with bootloader 0.6.0; exact cause
  * not known), while it does after a reset.
+ *
+ * Does nothing while the running image is an update on trial: MCUboot would
+ * take a reset before the image confirms itself as a failed update. Call it
+ * again once the image is confirmed.
  */
 void usb_window_reset_once(void);
 

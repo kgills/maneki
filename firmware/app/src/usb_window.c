@@ -1,6 +1,7 @@
 #include "usb_window.h"
 
 #include <zephyr/device.h>
+#include <zephyr/dfu/mcuboot.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/kernel.h>
@@ -106,6 +107,13 @@ void usb_window_reset_once(void)
 {
 	if (NRF_POWER->GPREGRET2 == ALREADY_RESET_MAGIC) {
 		NRF_POWER->GPREGRET2 = 0;
+		return;
+	}
+	/*
+	 * A new image on trial must confirm itself before any reset, or MCUboot
+	 * goes back to the old one. main() calls this again once it has.
+	 */
+	if (IS_ENABLED(CONFIG_MCUBOOT_IMG_MANAGER) && !boot_is_img_confirmed()) {
 		return;
 	}
 	if (!nrf_power_usbregstatus_vbusdet_get(NRF_POWER)) {

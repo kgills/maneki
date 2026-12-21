@@ -7,6 +7,7 @@
 
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/devicetree.h>
+#include <zephyr/dfu/mcuboot.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
@@ -92,6 +93,30 @@ static struct bt_le_ext_adv *adv_set;
  * power do not count: the cell is charging, and on a module without its
  * USB supply diode the chip's supply then sits below the cell.
  */
+/*
+ * A build that can receive updates confirms its own image once it has sent
+ * a report: until then MCUboot treats a new image as on trial, and goes back
+ * to the old one at the next reset (docs/downlink.md).
+ */
+static void confirm_image(void)
+{
+	int err;
+
+	if (!IS_ENABLED(CONFIG_MCUBOOT_IMG_MANAGER) || boot_is_img_confirmed()) {
+		return;
+	}
+	err = boot_write_img_confirmed();
+	if (err) {
+		LOG_ERR("image not confirmed (err %d)", err);
+		return;
+	}
+	LOG_INF("image confirmed");
+	if (IS_ENABLED(CONFIG_WHISKER_USB_WINDOW)) {
+		/* The restart it skipped while the image was on trial. */
+		usb_window_reset_once();
+	}
+}
+
 static bool cell_is_flat(uint16_t supply)
 {
 	static uint8_t low_reports;
@@ -318,6 +343,7 @@ int main(void)
 			LOG_ERR("report %u not sent (err %d)", packet_id, err);
 		} else {
 			LOG_INF("report %u sent", packet_id);
+			confirm_image();
 		}
 		packet_id++;
 
