@@ -131,15 +131,15 @@ pads, by the owner:
 
 | Pads | Condition | Reading |
 |---|---|---|
-| 1 to 4 | Battery disconnected | 1.82 M |
-| 3 to 4 | Battery disconnected | 0.575 M |
+| 1 to 4 | Battery disconnected | About 0.575 M |
+| 3 to 4 | Battery disconnected | About 0.575 M |
 
-- Both switch pads have a path to the 3.3 V pad of the order of 1 M, so
-  both are pulled up. Neither reads the plain 1 M expected of R10 and
-  R11. Resistance read in circuit goes through other parts as well, so
-  the values say little more than that. 1.82 M would fit pad 1 reaching
-  3.3 V through two 1 M resistors in series, for example R10 and R12;
-  not traced.
+- Both switch pads are pulled up to the 3.3 V pad, and equally. That
+  confirms R10 and R11 as the switch pull-ups.
+- The value is not the 1 M listed for them below, which was read from a
+  photo. 0.575 M is close to 560 k (marking `564`). The markings on R10
+  and R11 have not been read again. Resistance read in circuit can also
+  be lowered by other parts on the same nets.
 
 ## U2 pin map
 
