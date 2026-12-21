@@ -171,7 +171,8 @@ marking, `C010-CCT-V1.4`.
       means that the light sensor limits the range, and firmware can fix
       it. Otherwise the limit is the motion sensor or its lens.
 - [ ] U2 pin 5 voltage, in normal room light and with the sensor covered,
-      LEDs off.
+      LEDs off. Covered: about 0.8 V in motion mode. Room light not read
+      yet. See [lamp-board.md](lamp-board.md).
 - [ ] U2 pin 6 voltage, sitting still and then waving, and how long it
       stays high. A clean 0 to 3 V step suggests an on/off sensor, whose
       sensitivity firmware cannot change.
