@@ -160,6 +160,11 @@ proposed in [`downlink.md`](../downlink.md), whose delay of up to about
 These need the original chip working. Record the results in
 [lamp-board.md](lamp-board.md).
 
+The lamps were bought as a pair, and the second one is unmodified. The
+tests still open can be done on it, so they do not hold up fitting the
+module to the first lamp. Check first that its board carries the same
+marking, `C010-CCT-V1.4`.
+
 - [ ] **Tape test.** In motion mode, cover the light sensor with opaque
       tape, leave the dome clear, and walk across its view at different
       distances, with and without the tape. Much better range with the tape
