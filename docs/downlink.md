@@ -132,9 +132,9 @@ is added after it.
 Bench prototype: `slot.conf` adds MCUmgr's image group behind the SMP
 Bluetooth service (the SDK's `CONFIG_NCS_SAMPLE_MCUMGR_BT_OTA_DFU`), so an
 image can be sent in a connection slot. The node confirms a new image after
-its first report. A connection may last up to 180 s. Still on MCUboot's
-public sample key and with no authentication, so it is not for a node in
-use. CI's `whisker-slot-prototype` artifact holds the signed image to send.
+its first report. A connection may last up to 180 s. CI builds are signed
+with the Whisker key (`docs/releasing.md`), but there is no authentication
+yet, so it is not for a node in use. CI's `whisker-slot-prototype` artifact holds the signed image to send.
 
 Tested on 2026-12-20 on one module on USB power, about 3 m from the Pi
 (signal -60 to -83 dBm), with the normal listener stopped. The Pi ran
@@ -324,7 +324,7 @@ Today nobody can send anything to a Whisker. A connectable node can be
 connected to by any Bluetooth device in range, so before this ships:
 
 - Firmware images are signed, and the node accepts only those signed with
-  our key.
+  our key. Done for CI builds: see Signing in `releasing.md`.
 - Settings and update commands need an authenticated, encrypted
   connection, using a key per node set when the node is first flashed or
   paired.

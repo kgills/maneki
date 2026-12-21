@@ -4,12 +4,14 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- CI signs builds with the Whisker key and MCUboot accepts only images
+  signed with it (`docs/releasing.md`). Local builds still use MCUboot's
+  public sample key. A node needs one USB flash of a CI build to switch.
 - Prototype, in `slot.conf` only: firmware updates over the connection
   slot with MCUmgr, and a build that can receive updates confirms its own
   image after its first report, so MCUboot keeps it. On USB power, an
-  update on trial restarts for USB only after confirming, not before. Images are signed
-  with MCUboot's public sample key and connections are not protected, so
-  it is for the bench only.
+  update on trial restarts for USB only after confirming, not before.
+  Connections are not protected, so it is for the bench only.
 - Transmit power control. A node built with the address of Neko's
   listener (`CONFIG_WHISKER_NEKO_ADDRESS`) sends every fourth report
   10 dB weaker and checks whether the listener answers. While it does, the
