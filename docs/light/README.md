@@ -179,7 +179,7 @@ These need the original chip working. Record the results in
       found after U2 is removed, by driving one pad at a time.
 - [x] How long the light stays on after motion: 20 s, with no dead time
       noticed before it responds again.
-- [ ] Whether movement while the light is on restarts the 20 s.
+- [x] Whether movement while the light is on restarts the 20 s: it does.
 
 ## Order of work
 
