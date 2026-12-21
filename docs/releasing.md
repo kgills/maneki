@@ -144,6 +144,12 @@ match the public key, and verifies each image it built against it.
   new key, replace the public key and the secret, and reflash every node
   over USB.
 
+Tested on 2026-12-20 on one module, flashed over USB with a CI build signed
+this way, and then sent images over the connection slot (`downlink.md`):
+an image signed with the sample key was received, refused by MCUboot at the
+restart and erased, and the old image kept running; an image signed with
+the Whisker key was accepted, started and confirmed itself.
+
 The build command and artifact list will be added here, with a
 `scripts/release-fw.sh`, once the application and bootloader exist.
 
