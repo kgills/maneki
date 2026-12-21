@@ -44,8 +44,8 @@ its empty pads. With U2 still fitted, both chips would drive the same nets.
 |---|---|---|---|
 | B+ | Battery positive | B+ | - |
 | U2 pad 11, or B- | Ground | GND | - |
-| U2 pad 1 | Switch, right position | P0.17 | Input, low when selected, no internal pull-up |
-| U2 pad 3 | Switch, left position | P0.20 | Input, low when selected, no internal pull-up |
+| U2 pad 1 | Switch, right position: motion mode | P0.17 | Input, low when selected, no internal pull-up |
+| U2 pad 3 | Switch, left position: on mode | P0.20 | Input, low when selected, no internal pull-up |
 | U2 pad 14 | Left button | P0.22 | Input, internal pull-up |
 | U2 pad 13 | Right button | P0.24 | Input, internal pull-up |
 | U2 pad 10 | LED channel through R3 | P1.00 | PWM, about 1 kHz |
@@ -170,8 +170,9 @@ These need the original chip working. Record the results in
 - [ ] U2 pin 6 voltage, sitting still and then waving, and how long it
       stays high. A clean 0 to 3 V step suggests an on/off sensor, whose
       sensitivity firmware cannot change.
-- [ ] Which switch position is on, off and motion, and whether U2 pin 4
-      keeps 3.3 V in the off position.
+- [x] Which switch position is on, off and motion: left is on, middle is
+      off, right is motion.
+- [ ] Whether U2 pin 4 keeps 3.3 V in the off position.
 - [ ] Which button changes the colour.
 - [ ] How long the light stays on after motion.
 

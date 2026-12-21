@@ -35,13 +35,14 @@ No schematic, teardown or FCC filing was found for this model.
 ## Controls
 
 The slide switch has three modes: on, off and motion. It signals by
-connecting a pin to ground (confirmed):
+connecting a pin to ground (confirmed). The modes were observed by the
+owner on 2026-12-21 with U2 fitted, USB at the top:
 
 | Position | U2 pin 1 | U2 pin 3 | Mode |
 |---|---|---|---|
-| Left | Open | Ground | On or motion |
-| Middle | Open | Open | Probably off |
-| Right | Ground | Open | On or motion |
+| Left | Open | Ground | On |
+| Middle | Open | Open | Off |
+| Right | Ground | Open | Motion |
 
 One button changes the colour and the other the brightness. Which is which
 is not known. Both connect to ground while pressed (confirmed): left is U2
@@ -66,10 +67,10 @@ are inferred. Edit `draw.py` and run it to regenerate the drawing.
 
 | Pin | Board connection | Status |
 |---|---|---|
-| 1 | Slide switch, grounded in the right position | Confirmed |
+| 1 | Slide switch, grounded in the right position (motion) | Confirmed |
 | 1 | R10 | Photo |
 | 2 | R12, 1 M to 3.3 V | Photo |
-| 3 | Slide switch, grounded in the left position | Confirmed |
+| 3 | Slide switch, grounded in the left position (on) | Confirmed |
 | 4 | Supply, 3.3 V | Confirmed |
 | 5 | R9, 820 k to ground | Confirmed |
 | 5 | Light sensor LS | Photo |
