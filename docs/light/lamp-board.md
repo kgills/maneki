@@ -124,6 +124,23 @@ U2 pin 6 to ground, metered by the owner on 2026-12-21 with U2 fitted.
   3.3 V rail stays on, so the sensor should still be powered.
 - Not timed: how long the output stays low after movement stops.
 
+## With U2 removed
+
+U2 was removed with hot air on 2026-12-21 and kept. Readings on its empty
+pads, by the owner:
+
+| Pads | Condition | Reading |
+|---|---|---|
+| 1 to 4 | Battery disconnected | 1.82 M |
+| 3 to 4 | Battery disconnected | 0.575 M |
+
+- Both switch pads have a path to the 3.3 V pad of the order of 1 M, so
+  both are pulled up. Neither reads the plain 1 M expected of R10 and
+  R11. Resistance read in circuit goes through other parts as well, so
+  the values say little more than that. 1.82 M would fit pad 1 reaching
+  3.3 V through two 1 M resistors in series, for example R10 and R12;
+  not traced.
+
 ## U2 pin map
 
 | Pin | Board connection | Status |
