@@ -46,8 +46,8 @@ its empty pads. With U2 still fitted, both chips would drive the same nets.
 | U2 pad 11, or B- | Ground | GND | - |
 | U2 pad 1 | Switch, right position: motion mode | P0.17 | Input, low when selected, no internal pull-up |
 | U2 pad 3 | Switch, left position: on mode | P0.20 | Input, low when selected, no internal pull-up |
-| U2 pad 14 | Left button | P0.22 | Input, internal pull-up |
-| U2 pad 13 | Right button | P0.24 | Input, internal pull-up |
+| U2 pad 14 | Left button: brightness | P0.22 | Input, internal pull-up |
+| U2 pad 13 | Right button: colour (taken, not yet observed) | P0.24 | Input, internal pull-up |
 | U2 pad 10 | LED channel through R3 | P1.00 | PWM, about 1 kHz |
 | U2 pad 8 | LED channel through R8 | P0.11 | PWM, about 1 kHz |
 | U2 pad 5 | Light sensor | P0.02 (AIN0) | ADC |
@@ -117,7 +117,7 @@ One application with per-variant configuration, as in
 | Feature | Behaviour |
 |---|---|
 | Colour button | Each press steps through the three colours |
-| Brightness button | Each press steps through five levels, then wraps |
+| Brightness button | Each press goes up one of five levels, then wraps to the lowest, as the original does |
 | On mode | Lit until the switch is moved |
 | Motion mode | When it is dark, motion turns the light on; each new movement restarts the timer |
 | Off mode | LEDs off |
@@ -173,7 +173,8 @@ These need the original chip working. Record the results in
 - [x] Which switch position is on, off and motion: left is on, middle is
       off, right is motion.
 - [ ] Whether U2 pin 4 keeps 3.3 V in the off position.
-- [ ] Which button changes the colour.
+- [ ] Which button changes the colour. The left one sets the brightness,
+      so it should be the right one.
 - [ ] How long the light stays on after motion.
 
 ## Order of work
