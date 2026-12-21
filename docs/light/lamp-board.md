@@ -59,8 +59,9 @@ three settings by choosing which strips are lit:
 | Second | On | On |
 | Third | Off | On |
 
-Which of Q1 and Q2 drives which strip is not known. Whether the brightness
-of each strip changes in the middle setting has not been checked.
+U2 pad 10 (through R3) drives the warm strip and pad 8 (through R8) the
+bright white strip (below). Whether the brightness of each strip changes
+in the middle setting has not been checked.
 
 ## Partial schematic
 
@@ -152,6 +153,8 @@ With the battery reconnected and USB unplugged:
 | 3 | About 3 V with the switch in the middle; 0 V with it on the left |
 | 14 | Left button: 0 V while pressed. A small voltage when not pressed, so the pad has no pull-up on the board |
 | 13 | Right button: 0 V while pressed, a small voltage when not, as for pad 14 |
+| 8 | 3.3 V on the pad lights the bright white strip (right) |
+| 10 | 3.3 V on the pad lights the warm strip (left) |
 
 The switch works as traced, and the unselected level is a valid high for
 the module's inputs. About 3 V is what a pull-up of 0.575 M to 3.3 V
@@ -170,8 +173,8 @@ gives on a 10 M meter.
 | 5 | Light sensor LS | Photo |
 | 6 | Motion sensor output. Digital: high when idle, low while motion is detected. Does not change with the switch off (metered 2026-12-21) | Confirmed |
 | 7, 9, 12 | No trace seen | - |
-| 8 | R8, probably the Q1 gate resistor | Confirmed to R8 |
-| 10 | R3, probably the Q2 gate resistor | Confirmed to R3 |
+| 8 | R8, probably the Q1 gate resistor. Bright white strip | Confirmed to R8 |
+| 10 | R3, probably the Q2 gate resistor. Warm strip | Confirmed to R3 |
 | 11 | Ground | Confirmed |
 | 13 | Right button (colour) | Confirmed |
 | 14 | Left button (brightness) | Confirmed |

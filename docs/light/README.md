@@ -48,8 +48,8 @@ its empty pads. With U2 still fitted, both chips would drive the same nets.
 | U2 pad 3 | Switch, left position: on mode | P0.20 | Input, low when selected, no internal pull-up |
 | U2 pad 14 | Left button: brightness | P0.22 | Input, internal pull-up |
 | U2 pad 13 | Right button: colour | P0.24 | Input, internal pull-up |
-| U2 pad 10 | LED channel through R3 | P1.00 | PWM, about 1 kHz |
-| U2 pad 8 | LED channel through R8 | P0.11 | PWM, about 1 kHz |
+| U2 pad 10 | Warm strip (left), through R3. High is on | P1.00 | PWM, about 1 kHz |
+| U2 pad 8 | Bright white strip (right), through R8. High is on | P0.11 | PWM, about 1 kHz |
 | U2 pad 5 | Light sensor | P0.02 (AIN0) | ADC |
 | U2 pad 6 | Motion sensor, low while motion is detected | P0.29 (AIN5) | Digital input, no internal pull |
 | U2 pad 4 | 3.3 V from the lamp's U1 | Not connected | The module makes its own 3.3 V |
@@ -184,8 +184,8 @@ marking, `C010-CCT-V1.4`.
       lamp's regulator, and whatever it feeds, runs all the time.
 - [x] Which button changes the colour: the right one. The left one sets
       the brightness.
-- [ ] Which LED channel (R3 or R8) drives the warm strip. Can also be
-      found after U2 is removed, by driving one pad at a time.
+- [x] Which LED channel drives the warm strip: pad 10, through R3. Pad 8,
+      through R8, drives the bright white strip.
 - [x] How long the light stays on after motion: 20 s, with no dead time
       noticed before it responds again.
 - [x] Whether movement while the light is on restarts the 20 s: it does.
