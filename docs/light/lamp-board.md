@@ -150,6 +150,8 @@ With the battery reconnected and USB unplugged:
 | 6 | Swings the full range, 0 to 3.3 V, with motion, so the motion sensor works without U2. It stayed high for the first minutes after the battery was reconnected; taken to be the sensor's settling time after power-up, not timed |
 | 1 | About 3 V with the switch in the middle; 0 V with it on the right |
 | 3 | About 3 V with the switch in the middle; 0 V with it on the left |
+| 14 | Left button: 0 V while pressed. A small voltage when not pressed, so the pad has no pull-up on the board |
+| 13 or 12 | Right button: 0 V while pressed, a small voltage when not. Earlier metered as pin 13, reported as pad 12 with U2 removed. To be counted again before wiring |
 
 The switch works as traced, and the unselected level is a valid high for
 the module's inputs. About 3 V is what a pull-up of 0.575 M to 3.3 V
