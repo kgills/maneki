@@ -120,8 +120,8 @@ U2 pin 6 to ground, metered by the owner on 2026-12-21 with U2 fitted.
   sensor decides for itself what counts as motion.
 - With the switch off the pin does not respond to motion. Pin 5 is held
   at 3.3 V in the same position, so the likely reason is the same: U2
-  drives both pins itself while the lamp is off. Not confirmed. The
-  3.3 V rail stays on, so the sensor should still be powered.
+  drives both pins itself while the lamp is off. Both sensors work with
+  U2 removed (below), which fits.
 - Not timed: how long the output stays low after movement stops.
 
 ## With U2 removed
@@ -147,7 +147,7 @@ With the battery reconnected and USB unplugged:
 |---|---|
 | 4 | 3.3 V |
 | 5 | Swings with the light on the sensor, so the light sensor works without U2 |
-| 6 | Stays high; no response to motion seen. Cause not found yet |
+| 6 | Swings the full range, 0 to 3.3 V, with motion, so the motion sensor works without U2. It stayed high for the first minutes after the battery was reconnected; taken to be the sensor's settling time after power-up, not timed |
 
 ## U2 pin map
 

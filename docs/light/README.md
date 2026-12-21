@@ -78,7 +78,9 @@ current stays on the lamp board.
   (about 100 mA) on the same battery as the lamp's.
 - **Switch inputs:** leave the internal pull-ups off. A switch held to
   ground would draw about 250 uA through one all the time (estimate). R10
-  and R11 (1 M) should do the job; confirm that they go to 3.3 V.
+  and R11 do the job: each switch pad read about 0.575 M to 3.3 V.
+- **Motion sensor:** it reports nothing for a while after power is
+  applied. Firmware should not act on it straight after a battery change.
 - **Battery:** lithium, measured at 3.72 V. The listings disagree on its
   capacity (1800 to 2500 mAh). Whether it has a protection circuit is not
   known, and Maneki requires one.
@@ -202,6 +204,5 @@ marking, `C010-CCT-V1.4`.
 - Standby current of the lamp board without U2.
 - How the node wakes after the low-battery cut-off.
 - Whether the battery has a protection circuit.
-- Whether R10 and R11 are pull-ups to 3.3 V.
 - How to update the firmware once the case is closed.
 - Whether the radio reaches Neko from inside the metal case.
