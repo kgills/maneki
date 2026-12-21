@@ -89,6 +89,7 @@ U2 pin 5 to ground, metered by the owner on 2026-12-21 with U2 fitted. A
 | On or motion | Sensor covered, LEDs lit | About 2.4 V |
 | On | Uncovered, LEDs lit, room light | 3.17 V |
 | On | Sensor covered, LEDs lit | 1.33 V |
+| Motion | Uncovered, LEDs off, room light | 3.17 V |
 
 - With the switch off the pin sits at 3.3 V whatever the light. The
   likely reason is that U2 holds the pin high while the lamp is off; not
@@ -99,13 +100,16 @@ U2 pin 5 to ground, metered by the owner on 2026-12-21 with U2 fitted. A
   sensor still covered. Either the lamp's own light reaches the sensor
   past the cover, or U2 does something to the pin while the LEDs are
   lit. Not separated yet.
-- Uncovered with the LEDs lit the pin is close to the 3.3 V rail, so
-  the sensor has little range left above room light plus the lamp's own.
+- Uncovered in room light the pin reads 3.17 V with the LEDs off and
+  the same with them lit. That is within about 0.1 V of the rail, so
+  ordinary room light alone drives the sensor to the top of its range.
+  With 820 k below it, all of its range is in dim light. It can tell
+  dark from not dark, but not how bright a lit room is.
 - The covered readings differ from one try to the next (0.8, 1.33 and
   2.4 V). How well the cover blocks the light, and the brightness level
   set, were not controlled.
-- Not yet read: motion mode with the LEDs off, uncovered in room light;
-  a dark room; and under a bright light.
+- Not yet read: a dark room, and the level at which the lamp starts to
+  respond to motion.
 
 ## U2 pin map
 

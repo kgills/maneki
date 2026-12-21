@@ -136,7 +136,7 @@ already has objects that fit; none of these is in
 
 | Id | Object | Use |
 |---|---|---|
-| 0x05 | Illuminance, 3 bytes, 0.01 lx | Needs the sensor calibrated |
+| 0x05 | Illuminance, 3 bytes, 0.01 lx | Needs the sensor calibrated. Probably not worth it: the sensor is at the top of its range in ordinary room light (`lamp-board.md`) |
 | 0x10 | Power, on or off | Whether the LEDs are on |
 | 0x1E | Light, yes or no | Whether it is above the threshold |
 | 0x21 | Motion, yes or no | The motion sensor. Not 0x22 (moving), which is for the node itself being moved |
@@ -170,9 +170,9 @@ marking, `C010-CCT-V1.4`.
       distances, with and without the tape. Much better range with the tape
       means that the light sensor limits the range, and firmware can fix
       it. Otherwise the limit is the motion sensor or its lens.
-- [ ] U2 pin 5 voltage, in normal room light and with the sensor covered,
-      LEDs off. Covered: about 0.8 V in motion mode. Room light not read
-      yet. See [lamp-board.md](lamp-board.md).
+- [x] U2 pin 5 voltage, in normal room light and with the sensor covered,
+      LEDs off: 3.17 V in room light, about 0.8 V covered. See
+      [lamp-board.md](lamp-board.md).
 - [ ] U2 pin 6 voltage, sitting still and then waving, and how long it
       stays high. A clean 0 to 3 V step suggests an on/off sensor, whose
       sensitivity firmware cannot change.
