@@ -177,7 +177,8 @@ marking, `C010-CCT-V1.4`.
       sensitivity firmware cannot change.
 - [x] Which switch position is on, off and motion: left is on, middle is
       off, right is motion.
-- [ ] Whether U2 pin 4 keeps 3.3 V in the off position.
+- [x] Whether U2 pin 4 keeps 3.3 V in the off position: it does. The
+      lamp's regulator, and whatever it feeds, runs all the time.
 - [x] Which button changes the colour: the right one. The left one sets
       the brightness.
 - [ ] Which LED channel (R3 or R8) drives the warm strip. Can also be

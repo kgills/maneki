@@ -85,7 +85,7 @@ are inferred. Edit `draw.py` and run it to regenerate the drawing.
 | 1 | R10 | Photo |
 | 2 | R12, 1 M to 3.3 V | Photo |
 | 3 | Slide switch, grounded in the left position (on) | Confirmed |
-| 4 | Supply, 3.3 V | Confirmed |
+| 4 | Supply, 3.3 V. Stays at 3.3 V in all three switch positions, off included (metered 2026-12-21) | Confirmed |
 | 5 | R9, 820 k to ground | Confirmed |
 | 5 | Light sensor LS | Photo |
 | 6 | Motion sensor, taken to be its output | Confirmed |
