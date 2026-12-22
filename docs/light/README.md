@@ -31,7 +31,7 @@ original). New work on the lamp's firmware is recorded here.
 |---|---|
 | Light threshold | Adjustable: the light sensor is read by the ADC |
 | On-time | Any |
-| Motion range | Only if the light sensor is what limits it, or if the motion sensor sends raw readings. See the tape test below |
+| Motion range | Only if the light sensor is what limits it. The motion sensor's output is on/off, so firmware cannot change its sensitivity. See the tape test below |
 
 ## Wiring
 
@@ -44,14 +44,14 @@ its empty pads. With U2 still fitted, both chips would drive the same nets.
 |---|---|---|---|
 | B+ | Battery positive | B+ | - |
 | U2 pad 11, or B- | Ground | GND | - |
-| U2 pad 1 | Switch, right position | P0.17 | Input, low when selected, no internal pull-up |
-| U2 pad 3 | Switch, left position | P0.20 | Input, low when selected, no internal pull-up |
-| U2 pad 14 | Left button | P0.22 | Input, internal pull-up |
-| U2 pad 13 | Right button | P0.24 | Input, internal pull-up |
-| U2 pad 10 | LED channel through R3 | P1.00 | PWM, about 1 kHz |
-| U2 pad 8 | LED channel through R8 | P0.11 | PWM, about 1 kHz |
+| U2 pad 1 | Switch, right position: motion mode | P0.17 | Input, low when selected, no internal pull-up |
+| U2 pad 3 | Switch, left position: on mode | P0.20 | Input, low when selected, no internal pull-up |
+| U2 pad 14 | Left button: brightness | P0.22 | Input, internal pull-up |
+| U2 pad 13 | Right button: colour | P0.24 | Input, internal pull-up |
+| U2 pad 10 | Warm strip (left), through R3. High is on | P1.00 | PWM, about 1 kHz |
+| U2 pad 8 | Bright white strip (right), through R8. High is on | P0.11 | PWM, about 1 kHz |
 | U2 pad 5 | Light sensor | P0.02 (AIN0) | ADC |
-| U2 pad 6 | Motion sensor | P0.29 (AIN5) | Input; analogue-capable in case it sends raw readings |
+| U2 pad 6 | Motion sensor, high for about 4 s per detection | P0.29 (AIN5) | Digital input, no internal pull |
 | U2 pad 4 | 3.3 V from the lamp's U1 | Not connected | The module makes its own 3.3 V |
 
 Leave the module's VCC and RAW pins unconnected.
@@ -78,7 +78,9 @@ current stays on the lamp board.
   (about 100 mA) on the same battery as the lamp's.
 - **Switch inputs:** leave the internal pull-ups off. A switch held to
   ground would draw about 250 uA through one all the time (estimate). R10
-  and R11 (1 M) should do the job; confirm that they go to 3.3 V.
+  and R11 do the job: each switch pad read about 0.575 M to 3.3 V.
+- **Motion sensor:** it reports nothing for a while after power is
+  applied. Firmware should not act on it straight after a battery change.
 - **Battery:** lithium, measured at 3.72 V. The listings disagree on its
   capacity (1800 to 2500 mAh). Whether it has a protection circuit is not
   known, and Maneki requires one.
@@ -116,8 +118,8 @@ One application with per-variant configuration, as in
 
 | Feature | Behaviour |
 |---|---|
-| Colour button | Each press steps through the three colours |
-| Brightness button | Each press steps through five levels, then wraps |
+| Colour button | Each press steps through three settings: warm strip only, both strips, bright white strip only |
+| Brightness button | Each press goes up one of five levels, then wraps to the lowest, as the original does |
 | On mode | Lit until the switch is moved |
 | Motion mode | When it is dark, motion turns the light on; each new movement restarts the timer |
 | Off mode | LEDs off |
@@ -136,7 +138,7 @@ already has objects that fit; none of these is in
 
 | Id | Object | Use |
 |---|---|---|
-| 0x05 | Illuminance, 3 bytes, 0.01 lx | Needs the sensor calibrated |
+| 0x05 | Illuminance, 3 bytes, 0.01 lx | Needs the sensor calibrated. Probably not worth it: the sensor is at the top of its range in ordinary room light (`lamp-board.md`) |
 | 0x10 | Power, on or off | Whether the LEDs are on |
 | 0x1E | Light, yes or no | Whether it is above the threshold |
 | 0x21 | Motion, yes or no | The motion sensor. Not 0x22 (moving), which is for the node itself being moved |
@@ -160,20 +162,36 @@ proposed in [`downlink.md`](../downlink.md), whose delay of up to about
 These need the original chip working. Record the results in
 [lamp-board.md](lamp-board.md).
 
+The lamps were bought as a pair, and the second one is unmodified. The
+tests still open can be done on it, so they do not hold up fitting the
+module to the first lamp. Check first that its board carries the same
+marking, `C010-CCT-V1.4`.
+
 - [ ] **Tape test.** In motion mode, cover the light sensor with opaque
       tape, leave the dome clear, and walk across its view at different
       distances, with and without the tape. Much better range with the tape
       means that the light sensor limits the range, and firmware can fix
       it. Otherwise the limit is the motion sensor or its lens.
-- [ ] U2 pin 5 voltage, in normal room light and with the sensor covered,
-      LEDs off.
-- [ ] U2 pin 6 voltage, sitting still and then waving, and how long it
-      stays high. A clean 0 to 3 V step suggests an on/off sensor, whose
-      sensitivity firmware cannot change.
-- [ ] Which switch position is on, off and motion, and whether U2 pin 4
-      keeps 3.3 V in the off position.
-- [ ] Which button changes the colour.
-- [ ] How long the light stays on after motion.
+- [x] U2 pin 5 voltage, in normal room light and with the sensor covered,
+      LEDs off: 3.17 V in room light, about 0.8 V covered. See
+      [lamp-board.md](lamp-board.md).
+- [x] U2 pin 6 voltage, sitting still and then waving: an on/off output,
+      low when still and high on motion (first recorded the other way
+      round; corrected from the module's log). Not active with the
+      switch off while U2 was fitted.
+- [x] How long pin 6 stays active after movement stops: about 4 s per
+      detection, longer while movement continues.
+- [x] Which switch position is on, off and motion: left is on, middle is
+      off, right is motion.
+- [x] Whether U2 pin 4 keeps 3.3 V in the off position: it does. The
+      lamp's regulator, and whatever it feeds, runs all the time.
+- [x] Which button changes the colour: the right one. The left one sets
+      the brightness.
+- [x] Which LED channel drives the warm strip: pad 10, through R3. Pad 8,
+      through R8, drives the bright white strip.
+- [x] How long the light stays on after motion: 20 s, with no dead time
+      noticed before it responds again.
+- [x] Whether movement while the light is on restarts the 20 s: it does.
 
 ## Order of work
 
@@ -184,11 +202,14 @@ These need the original chip working. Record the results in
 4. Check for shorts between its pads, then wire the module.
 5. Reconnect the battery and test everything before closing the case.
 
+Steps 3 and 4 were done before the firmware, and the wiring was proved
+with a bring-up test instead (`lamp-board.md`, "With the module wired
+in"). Step 2 is what remains.
+
 ## Open questions
 
 - Standby current of the lamp board without U2.
 - How the node wakes after the low-battery cut-off.
 - Whether the battery has a protection circuit.
-- Whether R10 and R11 are pull-ups to 3.3 V.
 - How to update the firmware once the case is closed.
 - Whether the radio reaches Neko from inside the metal case.
