@@ -4,6 +4,10 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Fixed, in `slot.conf` only: the connection could drop a few seconds
+  into an update over Bluetooth (error 0x28). Flash is now erased a few
+  milliseconds at a time, so the radio is not silent for a whole page
+  erase.
 - Lamp variant (`light.conf` with `light.overlay`, `docs/light/README.md`):
   the module runs a motion-activated lamp in place of its controller. On,
   off and motion modes, five brightness levels, three colour settings
