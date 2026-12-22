@@ -4,6 +4,13 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Lamp variant (`light.conf` with `light.overlay`, `docs/light/README.md`):
+  the module runs a motion-activated lamp in place of its controller. On,
+  off and motion modes, five brightness levels, three colour settings
+  saved in flash, and a 60 s on-time after motion in the dark. After the
+  low-battery cut-off a button press or a move of the switch starts it
+  again. It reports like any other Whisker; the lamp's state is not in
+  the reports yet. Other builds do not change.
 - CI signs builds with the Whisker key and MCUboot accepts only images
   signed with it (`docs/releasing.md`). Local builds still use MCUboot's
   public sample key. A node needs one USB flash of a CI build to switch.

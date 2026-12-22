@@ -19,6 +19,7 @@
 #include <app_version.h>
 
 #include "bthome.h"
+#include "light.h"
 #include "power_control.h"
 #include "readings.h"
 #include "slot.h"
@@ -311,6 +312,14 @@ int main(void)
 		LOG_ERR("readings unavailable (err %d)", err);
 	}
 
+	if (IS_ENABLED(CONFIG_WHISKER_LIGHT)) {
+		/* Before the radio: the lamp must work whatever happens to it. */
+		err = light_init();
+		if (err) {
+			LOG_ERR("lamp unavailable (err %d)", err);
+		}
+	}
+
 	if (IS_ENABLED(CONFIG_WHISKER_USB_WINDOW)) {
 		err = usb_window_init();
 		if (err) {
@@ -349,6 +358,9 @@ int main(void)
 
 		if (cell_is_flat(supply)) {
 			LOG_WRN("supply %u mV, switching off", supply);
+			if (IS_ENABLED(CONFIG_WHISKER_LIGHT)) {
+				light_prepare_poweroff();
+			}
 			sys_poweroff();
 		}
 		k_sleep(REPORT_INTERVAL);

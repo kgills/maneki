@@ -87,4 +87,30 @@ config WHISKER_POWER_HOLD_SLOTS
 
 endif # WHISKER_POWER_CONTROL
 
+config WHISKER_LIGHT
+	bool "Lamp variant: run a motion-activated lamp"
+	depends on PWM && ADC && GPIO && SETTINGS
+	help
+	  The module is wired into a lamp in place of its controller, and
+	  runs its switch, buttons, sensors and LED strips. Needs
+	  light.overlay for the pins. See docs/light/README.md.
+
+if WHISKER_LIGHT
+
+config WHISKER_LIGHT_ON_TIME_S
+	int "Seconds the light stays on after motion stops"
+	default 60
+	range 1 3600
+
+config WHISKER_LIGHT_DARK_MILLIVOLTS
+	int "Light sensor voltage below which motion turns the light on"
+	default 1500
+	range 0 3600
+	help
+	  The sensor reads about 3200 mV in ordinary room light and under
+	  100 mV in the dark. 3600 lights the lamp on motion whatever the
+	  light.
+
+endif # WHISKER_LIGHT
+
 source "Kconfig.zephyr"

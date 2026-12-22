@@ -106,8 +106,12 @@ reaches the module or it is reset. In this lamp that is not enough:
 - Readings taken on USB power do not count towards the cut-off, but the
   module cannot tell that the lamp is charging.
 
-The variant needs another way back, for example waking from System OFF
-when a button is pressed or the switch is moved. Not designed yet.
+So the variant has another way back: before switching off it turns the
+LEDs off and arms both buttons and the switch. Pressing a button or moving
+the switch starts the chip again. The motion sensor does not, or a flat
+battery would be woken by everyone who walks past. If the battery is still
+low, the chip switches off again after three reports. Not yet tested on a
+low battery.
 
 ## Firmware
 
@@ -127,6 +131,35 @@ One application with per-variant configuration, as in
   not react to its own light.
 - Ignore short glitches on the motion, switch and button inputs.
 - The light must work with no Neko in range. The radio only reports.
+
+The lamp's rules are in `firmware/lib/light_policy/`, which is tested on a
+PC. `firmware/app/src/light.c` connects them to the pins. Details that
+the table leaves open:
+
+- Motion counts from the moment the sensor's output goes high. The light
+  stays on while it is high, and for the on-time after it goes low.
+- An output that is already high at power-up is ignored until it has been
+  low once, because the sensor is not reliable just after power-up.
+- The light sensor is read at that moment only, with the LEDs off. Below
+  `CONFIG_WHISKER_LIGHT_DARK_MILLIVOLTS` (default 1500, a first guess)
+  counts as dark.
+- The on-time is `CONFIG_WHISKER_LIGHT_ON_TIME_S`, default 60.
+- Moving the switch from on to motion leaves the light on for one on-time.
+- The buttons act only while the light is on. The five levels are 5, 15,
+  35, 65 and 100 % duty at 1 kHz; "both" drives each strip at the level.
+- Settings are written to flash 5 s after the last press.
+- The inputs are read 20 ms after their last edge.
+
+Build it by adding the variant's two files to the usual command
+(`README.md`), and `slot.conf` for updates over Bluetooth:
+
+```
+west build -p -b promicro_nrf52840/nrf52840/uf2 maneki/firmware/app -d maneki/build/light \
+  -- "-DEXTRA_CONF_FILE=light.conf;slot.conf" -DEXTRA_DTC_OVERLAY_FILE=light.overlay
+```
+
+`slot.conf` is still a bench prototype: anyone in range can connect and
+send an image, though MCUboot only starts one with the right signature.
 
 ### Reports
 
