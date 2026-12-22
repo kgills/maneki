@@ -162,8 +162,11 @@ Tested on 2026-12-22 on one module in the lamp, on USB with the debug
 log: the three switch positions, both buttons, motion in the dark (lit
 for the movement and 60 s more), no light on motion in room light, and
 settings kept across a reset. It also ran on the battery alone, with
-USB unplugged. Not tested: the low-battery restart and an update over
-Bluetooth.
+USB unplugged. With the module's USB supply diode refitted
+([`power.md`](../power.md), 2026-12-22), the module was restarted into
+the bootloader over USB three times and reflashed, with and without the
+debug log, and came back each time. Not
+tested: the low-battery restart and an update over Bluetooth.
 
 `slot.conf` is still a bench prototype: anyone in range can connect and
 send an image, though MCUboot only starts one with the right signature.
