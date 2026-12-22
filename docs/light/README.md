@@ -165,8 +165,21 @@ settings kept across a reset. It also ran on the battery alone, with
 USB unplugged. With the module's USB supply diode refitted
 ([`power.md`](../power.md), 2026-12-22), the module was restarted into
 the bootloader over USB three times and reflashed, with and without the
-debug log, and came back each time. Not
-tested: the low-battery restart and an update over Bluetooth.
+debug log, and came back each time.
+
+Two updates were sent over Bluetooth from a PC's adapter, about 1 m
+away, with a bench script using `smpclient`:
+
+| Update | Result |
+|---|---|
+| Debug build, 215 KB, into an empty slot | One connection, 20.9 s, 10 KB/s. Started and confirmed itself |
+| Build with every report connectable, 189 KB, over the old image | Three connections. The first two dropped after about 3 s with link error 0x28 (instant passed), at 41 KB and 93 KB; each new connection carried on from there. Started and confirmed itself |
+
+The PC then connected on a report whose packet id was 1, which shows
+that every report is connectable. Why the second update dropped is not
+known; the first wrote to an erased slot and the second did not.
+
+Not tested: the low-battery restart.
 
 In this variant every report is connectable
 (`CONFIG_WHISKER_CONNECT_EVERY=1`), so Neko waits a minute at most, not
