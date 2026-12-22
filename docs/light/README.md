@@ -1,8 +1,8 @@
 # Light: a Whisker inside a motion-activated lamp
 
-Status: plan. The lamp board has been traced and partly metered. No firmware
-is written, no module is wired in, and the pin choices have not been tried
-on hardware.
+Status: one lamp built and working on the bench (2026-12-22). A module
+is wired in and runs the firmware described below. Not done: the lamp's
+state in the reports, tuning in real use, and current measurements.
 
 A Whisker variant that replaces the microcontroller of a bought,
 rechargeable under-cabinet light. The lamp's own board keeps its LED
@@ -217,8 +217,10 @@ proposed in [`downlink.md`](../downlink.md), whose delay of up to about
 
 - The metal case will weaken the radio signal. Measure reception with the
   case closed, before choosing where the module sits.
-- The module's USB port may be out of reach once it is inside. Until there
-  are wireless updates, keep the port reachable or expect to open the case.
+- The module's USB port may be out of reach once it is inside. Updates
+  over Bluetooth work on the bench (`slot.conf`, below), but they are
+  not yet protected, so keep the port reachable or expect to open the
+  case.
 
 ## Tests before removing U2
 
@@ -267,12 +269,15 @@ marking, `C010-CCT-V1.4`.
 
 Steps 3 and 4 were done before the firmware, and the wiring was proved
 with a bring-up test instead (`lamp-board.md`, "With the module wired
-in"). Step 2 is what remains.
+in"). The firmware was then written and tested in the lamp itself. The
+case is not closed yet.
 
 ## Open questions
 
 - Standby current of the lamp board without U2.
-- How the node wakes after the low-battery cut-off.
+- Whether the restart after the low-battery cut-off works (written, not
+  tested).
+- The right dark threshold, in evening light.
 - Whether the battery has a protection circuit.
-- How to update the firmware once the case is closed.
+- Why an update over Bluetooth sometimes drops its connection part way.
 - Whether the radio reaches Neko from inside the metal case.
