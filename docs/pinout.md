@@ -73,9 +73,14 @@ Notes from the module's schematic (SuperMini / "Pro Micro nRF52840 V1.2"):
   to under 4 uA (`docs/power.md`). With it removed, USB flashing and
   running from USB still work, but the chip's supply on USB is about
   0.8 V lower, so the reported supply voltage reads low while plugged in.
-  Charging still works. Because the 3.3 V rails sag on USB without it,
-  the plan is to fit a low-leakage silicon diode in its place (not yet
-  done or measured).
+  Charging still works.
+- **Do not leave the diode position empty.** Without it the chip's 3.3 V
+  rail has no headroom on USB, and a restart asked for by the firmware
+  browns the chip out. The firmware then restarts without end after
+  every flash, and the restart into the bootloader fails
+  (`docs/power.md`, 2026-12-22). The plan is a low-leakage silicon diode
+  in that position. Until one is chosen and measured, board A has its
+  original diode back, with its 50 uA leak.
 - The LED colours are swapped relative to the module schematic: the
   charge indicator is blue and the user LED on P0.15 is red.
 - The charger is a TP4054 set to about 100 mA; the BOOST jumper raises it.

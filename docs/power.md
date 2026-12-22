@@ -418,3 +418,38 @@ of the level table in `power_control.c` matched to the burst peaks.
   about 9 and 35 minutes after power-on.
 - This is one run with a scanner that is not Neko. The current has not
   been measured with a Pi.
+
+## 2026-12-22: restarts brown out on USB without the supply diode
+
+Board A (pull-up and USB supply diode removed), wired into the lamp of
+`docs/light/README.md`, cell at 3.94 V, USB plugged into a computer.
+Tektronix MSO2014, 10x probe. No current was measured.
+
+| Probe point | At each restart asked for by firmware |
+|---|---|
+| B+ | Flat: 3.94 V mean, 3.84 V minimum (noise at 1 V/div), over more than 12 restarts |
+| RST pad, which the chip pulls up to its 3.3 V rail | Ramps from 3.3 V to 1.6 V in about 0.45 ms, then jumps back. Below 1.7 V for about 30 us. Seen on 6 of 6 captures |
+
+- The dip is the chip's brown-out reset. It clears the registers that
+  are meant to survive a restart (GPREGRET, GPREGRET2, RESETREAS). RAM
+  kept its contents every time.
+- A test image that only restarts itself lost those registers on most
+  restarts on board A (7 of 7 in one run, 3 of 5 and 7 of 8 in others).
+  The same image on an unmodified module, on USB with no battery, kept
+  them on 6 of 6.
+- Switching the VCC regulator on before the restart made no difference.
+- Cause: with the diode removed the chip is fed through a transistor's
+  body diode on USB, about 0.6 V below the cell (2026-12-08 above). At
+  3.94 V that leaves about 3.3 V in for 3.3 V out.
+- Effect on the firmware: `usb_window_reset_once()` keeps its "already
+  restarted" mark in GPREGRET2. With the mark cleared it restarts without
+  end whenever it starts with USB plugged in, which is after every flash.
+  The request to restart into the bootloader is lost the same way.
+- On the battery alone the module runs normally. So does one that starts
+  on the battery and is plugged in afterwards, since it never restarts
+  itself.
+- Not measured: how low the cell can be before this happens with the
+  diode fitted, and whether it happens outside the lamp.
+
+Decision: the original diode goes back on board A. It leaks about 50 uA,
+so it is to be replaced by a low-leakage part, which is not chosen yet.
