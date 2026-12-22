@@ -11,6 +11,9 @@ Newest first. One section per release tag.
   low-battery cut-off a button press or a move of the switch starts it
   again. It reports like any other Whisker; the lamp's state is not in
   the reports yet. Other builds do not change.
+- `CONFIG_WHISKER_CONNECT_EVERY` sets how often a report is connectable
+  in builds with `slot.conf`: every fourth as before, every report in the
+  lamp variant. Power control slots stay at every fourth report.
 - CI signs builds with the Whisker key and MCUboot accepts only images
   signed with it (`docs/releasing.md`). Local builds still use MCUboot's
   public sample key. A node needs one USB flash of a CI build to switch.

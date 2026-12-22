@@ -168,6 +168,13 @@ the bootloader over USB three times and reflashed, with and without the
 debug log, and came back each time. Not
 tested: the low-battery restart and an update over Bluetooth.
 
+In this variant every report is connectable
+(`CONFIG_WHISKER_CONNECT_EVERY=1`), so Neko waits a minute at most, not
+four. A connectable burst that nobody connects to costs about 0.12 mC
+more than a plain one ([`power.md`](../power.md), 2026-12-14), so three
+more of them in four minutes add about 1.5 uA on average (calculated,
+not measured).
+
 `slot.conf` is still a bench prototype: anyone in range can connect and
 send an image, though MCUboot only starts one with the right signature.
 

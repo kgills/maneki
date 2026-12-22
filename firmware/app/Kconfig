@@ -13,13 +13,26 @@ config WHISKER_USB_WINDOW
 	  without the restart.
 
 config WHISKER_CONNECT_SLOT
-	bool "Accept a connection on every fourth report (prototype)"
+	bool "Accept a connection on some reports (prototype)"
 	depends on BT_PERIPHERAL
 	help
-	  Send every fourth report as a connectable advertisement, so that
-	  Neko can connect. See docs/downlink.md. Nothing protects the
+	  Send every WHISKER_CONNECT_EVERY-th report as a connectable
+	  advertisement, so that Neko can connect. See docs/downlink.md. Nothing protects the
 	  connection yet: any Bluetooth device in range can connect. For
 	  measurements only, not for a node in use.
+
+config WHISKER_CONNECT_EVERY
+	int "Reports between connectable ones"
+	depends on WHISKER_CONNECT_SLOT
+	default 1 if WHISKER_LIGHT
+	default 4
+	range 1 256
+	help
+	  1 makes every report connectable, 4 every fourth. Must divide
+	  256. A connectable burst that nobody connects to takes about
+	  half as much charge again as a plain one (docs/power.md). The
+	  lamp variant has a large battery and uses 1, so that Neko waits
+	  a minute at most.
 
 config WHISKER_CONNECT_LIMIT_S
 	int "Longest connection, in seconds"
