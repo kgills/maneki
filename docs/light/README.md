@@ -51,7 +51,7 @@ its empty pads. With U2 still fitted, both chips would drive the same nets.
 | U2 pad 10 | Warm strip (left), through R3. High is on | P1.00 | PWM, about 1 kHz |
 | U2 pad 8 | Bright white strip (right), through R8. High is on | P0.11 | PWM, about 1 kHz |
 | U2 pad 5 | Light sensor | P0.02 (AIN0) | ADC |
-| U2 pad 6 | Motion sensor, low while motion is detected | P0.29 (AIN5) | Digital input, no internal pull |
+| U2 pad 6 | Motion sensor, high for about 4 s per detection | P0.29 (AIN5) | Digital input, no internal pull |
 | U2 pad 4 | 3.3 V from the lamp's U1 | Not connected | The module makes its own 3.3 V |
 
 Leave the module's VCC and RAW pins unconnected.
@@ -176,8 +176,11 @@ marking, `C010-CCT-V1.4`.
       LEDs off: 3.17 V in room light, about 0.8 V covered. See
       [lamp-board.md](lamp-board.md).
 - [x] U2 pin 6 voltage, sitting still and then waving: an on/off output,
-      high when still and low on motion. Not active with the switch off.
-- [ ] How long pin 6 stays low after movement stops.
+      low when still and high on motion (first recorded the other way
+      round; corrected from the module's log). Not active with the
+      switch off while U2 was fitted.
+- [x] How long pin 6 stays active after movement stops: about 4 s per
+      detection, longer while movement continues.
 - [x] Which switch position is on, off and motion: left is on, middle is
       off, right is motion.
 - [x] Whether U2 pin 4 keeps 3.3 V in the off position: it does. The

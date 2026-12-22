@@ -124,6 +124,9 @@ U2 pin 6 to ground, metered by the owner on 2026-12-21 with U2 fitted.
   drives both pins itself while the lamp is off. Both sensors work with
   U2 removed (below), which fits.
 - Not timed: how long the output stays low after movement stops.
+- **Superseded.** With the module wired in (below) the output is active
+  high: low with nothing moving, high for about 4 s per detection. Why
+  the meter reading came out the other way round is not known.
 
 ## With U2 removed
 
@@ -176,14 +179,18 @@ its own battery with USB connected.
 | Warm strip | P1.00 | Off at 0 %; stepped 2, 10, 40 and 100 % |
 | White strip | P0.11 | Changed with the right button: warm, both, white |
 | Light sensor | P0.02 | About 3.2 V uncovered, down to 1.59 V covered, read by the ADC with 100 nF to ground at the pin |
-| Motion sensor | P0.29 | Toggles with movement, no pull |
+| Motion sensor | P0.29 | Low when still, high for about 4 s per detection, no pull |
 
 - Both strips stayed dark when the firmware started, so a high level on
   the pad lights a strip and a low level turns it off.
 - The ADC reading uncovered agrees with the 3.17 V read by meter with U2
   fitted.
-- Not yet checked: how long the motion input stays active after movement
-  stops, and the current drawn.
+- The motion output is active high. With a mouse pad over the sensor it
+  stayed low for more than a minute. Each detection gives a high pulse
+  of 3.7 to 4.0 s; continued movement stretches it (8 to 24 s seen).
+- Under the mouse pad the light sensor read 51 to 75 mV, so its range
+  is nearly the whole 0 to 3.3 V. A hand over it only reached 1.6 V.
+- Not yet checked: the current drawn.
 
 ## U2 pin map
 
@@ -196,7 +203,7 @@ its own battery with USB connected.
 | 4 | Supply, 3.3 V. Stays at 3.3 V in all three switch positions, off included (metered 2026-12-21) | Confirmed |
 | 5 | R9, 820 k to ground | Confirmed |
 | 5 | Light sensor LS | Photo |
-| 6 | Motion sensor output. Digital: high when idle, low while motion is detected. Does not change with the switch off (metered 2026-12-21) | Confirmed |
+| 6 | Motion sensor output. Digital: low when idle, high for about 4 s per detection (logged through the module 2026-12-22; the meter reading of 2026-12-21 had it the other way round). Did not change with the switch off while U2 was fitted | Confirmed |
 | 7, 9, 12 | No trace seen | - |
 | 8 | R8, probably the Q1 gate resistor. Bright white strip | Confirmed to R8 |
 | 10 | R3, probably the Q2 gate resistor. Warm strip | Confirmed to R3 |
