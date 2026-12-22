@@ -13,13 +13,26 @@ config WHISKER_USB_WINDOW
 	  without the restart.
 
 config WHISKER_CONNECT_SLOT
-	bool "Accept a connection on every fourth report (prototype)"
+	bool "Accept a connection on some reports (prototype)"
 	depends on BT_PERIPHERAL
 	help
-	  Send every fourth report as a connectable advertisement, so that
-	  Neko can connect. See docs/downlink.md. Nothing protects the
+	  Send every WHISKER_CONNECT_EVERY-th report as a connectable
+	  advertisement, so that Neko can connect. See docs/downlink.md. Nothing protects the
 	  connection yet: any Bluetooth device in range can connect. For
 	  measurements only, not for a node in use.
+
+config WHISKER_CONNECT_EVERY
+	int "Reports between connectable ones"
+	depends on WHISKER_CONNECT_SLOT
+	default 1 if WHISKER_LIGHT
+	default 4
+	range 1 256
+	help
+	  1 makes every report connectable, 4 every fourth. Must divide
+	  256. A connectable burst that nobody connects to takes about
+	  half as much charge again as a plain one (docs/power.md). The
+	  lamp variant has a large battery and uses 1, so that Neko waits
+	  a minute at most.
 
 config WHISKER_CONNECT_LIMIT_S
 	int "Longest connection, in seconds"
@@ -86,5 +99,31 @@ config WHISKER_POWER_HOLD_SLOTS
 	  burst at full power. 15 slots are about an hour.
 
 endif # WHISKER_POWER_CONTROL
+
+config WHISKER_LIGHT
+	bool "Lamp variant: run a motion-activated lamp"
+	depends on PWM && ADC && GPIO && SETTINGS
+	help
+	  The module is wired into a lamp in place of its controller, and
+	  runs its switch, buttons, sensors and LED strips. Needs
+	  light.overlay for the pins. See docs/light/README.md.
+
+if WHISKER_LIGHT
+
+config WHISKER_LIGHT_ON_TIME_S
+	int "Seconds the light stays on after motion stops"
+	default 60
+	range 1 3600
+
+config WHISKER_LIGHT_DARK_MILLIVOLTS
+	int "Light sensor voltage below which motion turns the light on"
+	default 1500
+	range 0 3600
+	help
+	  The sensor reads about 3200 mV in ordinary room light and under
+	  100 mV in the dark. 3600 lights the lamp on motion whatever the
+	  light.
+
+endif # WHISKER_LIGHT
 
 source "Kconfig.zephyr"

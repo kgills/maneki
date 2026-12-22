@@ -14,4 +14,8 @@ target_sources_ifdef(CONFIG_WHISKER_POWER_CONTROL app PRIVATE
   src/power_control.c
   ../lib/power_policy/power_policy.c
 )
-target_include_directories(app PRIVATE ../lib/bthome ../lib/power_policy)
+target_sources_ifdef(CONFIG_WHISKER_LIGHT app PRIVATE
+  src/light.c
+  ../lib/light_policy/light_policy.c
+)
+target_include_directories(app PRIVATE ../lib/bthome ../lib/power_policy ../lib/light_policy)

@@ -1,8 +1,8 @@
 # Light: a Whisker inside a motion-activated lamp
 
-Status: plan. The lamp board has been traced and partly metered. No firmware
-is written, no module is wired in, and the pin choices have not been tried
-on hardware.
+Status: one lamp built and working on the bench (2026-12-22). A module
+is wired in and runs the firmware described below. Not done: the lamp's
+state in the reports, tuning in real use, and current measurements.
 
 A Whisker variant that replaces the microcontroller of a bought,
 rechargeable under-cabinet light. The lamp's own board keeps its LED
@@ -108,8 +108,12 @@ reaches the module or it is reset. In this lamp that is not enough:
 - Readings taken on USB power do not count towards the cut-off, but the
   module cannot tell that the lamp is charging.
 
-The variant needs another way back, for example waking from System OFF
-when a button is pressed or the switch is moved. Not designed yet.
+So the variant has another way back: before switching off it turns the
+LEDs off and arms both buttons and the switch. Pressing a button or moving
+the switch starts the chip again. The motion sensor does not, or a flat
+battery would be woken by everyone who walks past. If the battery is still
+low, the chip switches off again after three reports. Not yet tested on a
+low battery.
 
 ## Firmware
 
@@ -129,6 +133,65 @@ One application with per-variant configuration, as in
   not react to its own light.
 - Ignore short glitches on the motion, switch and button inputs.
 - The light must work with no Neko in range. The radio only reports.
+
+The lamp's rules are in `firmware/lib/light_policy/`, which is tested on a
+PC. `firmware/app/src/light.c` connects them to the pins. Details that
+the table leaves open:
+
+- Motion counts from the moment the sensor's output goes high. The light
+  stays on while it is high, and for the on-time after it goes low.
+- An output that is already high at power-up is ignored until it has been
+  low once, because the sensor is not reliable just after power-up.
+- The light sensor is read at that moment only, with the LEDs off. Below
+  `CONFIG_WHISKER_LIGHT_DARK_MILLIVOLTS` (default 1500, a first guess)
+  counts as dark.
+- The on-time is `CONFIG_WHISKER_LIGHT_ON_TIME_S`, default 60.
+- Moving the switch from on to motion leaves the light on for one on-time.
+- The buttons act only while the light is on. The five levels are 5, 15,
+  35, 65 and 100 % duty at 1 kHz; "both" drives each strip at the level.
+- Settings are written to flash 5 s after the last press.
+- The inputs are read 20 ms after their last edge.
+
+Build it by adding the variant's two files to the usual command
+(`README.md`), and `slot.conf` for updates over Bluetooth:
+
+```
+west build -p -b promicro_nrf52840/nrf52840/uf2 maneki/firmware/app -d maneki/build/light \
+  -- "-DEXTRA_CONF_FILE=light.conf;slot.conf" -DEXTRA_DTC_OVERLAY_FILE=light.overlay
+```
+
+Tested on 2026-12-22 on one module in the lamp, on USB with the debug
+log: the three switch positions, both buttons, motion in the dark (lit
+for the movement and 60 s more), no light on motion in room light, and
+settings kept across a reset. It also ran on the battery alone, with
+USB unplugged. With the module's USB supply diode refitted
+([`power.md`](../power.md), 2026-12-22), the module was restarted into
+the bootloader over USB three times and reflashed, with and without the
+debug log, and came back each time.
+
+Two updates were sent over Bluetooth from a PC's adapter, about 1 m
+away, with a bench script using `smpclient`:
+
+| Update | Result |
+|---|---|
+| Debug build, 215 KB, into an empty slot | One connection, 20.9 s, 10 KB/s. Started and confirmed itself |
+| Build with every report connectable, 189 KB, over the old image | Three connections. The first two dropped after about 3 s with link error 0x28 (instant passed), at 41 KB and 93 KB; each new connection carried on from there. Started and confirmed itself |
+
+The PC then connected on a report whose packet id was 1, which shows
+that every report is connectable. Why the second update dropped is not
+known; the first wrote to an erased slot and the second did not.
+
+Not tested: the low-battery restart.
+
+In this variant every report is connectable
+(`CONFIG_WHISKER_CONNECT_EVERY=1`), so Neko waits a minute at most, not
+four. A connectable burst that nobody connects to costs about 0.12 mC
+more than a plain one ([`power.md`](../power.md), 2026-12-14), so three
+more of them in four minutes add about 1.5 uA on average (calculated,
+not measured).
+
+`slot.conf` is still a bench prototype: anyone in range can connect and
+send an image, though MCUboot only starts one with the right signature.
 
 ### Reports
 
@@ -154,8 +217,10 @@ proposed in [`downlink.md`](../downlink.md), whose delay of up to about
 
 - The metal case will weaken the radio signal. Measure reception with the
   case closed, before choosing where the module sits.
-- The module's USB port may be out of reach once it is inside. Until there
-  are wireless updates, keep the port reachable or expect to open the case.
+- The module's USB port may be out of reach once it is inside. Updates
+  over Bluetooth work on the bench (`slot.conf`, below), but they are
+  not yet protected, so keep the port reachable or expect to open the
+  case.
 
 ## Tests before removing U2
 
@@ -204,12 +269,15 @@ marking, `C010-CCT-V1.4`.
 
 Steps 3 and 4 were done before the firmware, and the wiring was proved
 with a bring-up test instead (`lamp-board.md`, "With the module wired
-in"). Step 2 is what remains.
+in"). The firmware was then written and tested in the lamp itself. The
+case is not closed yet.
 
 ## Open questions
 
 - Standby current of the lamp board without U2.
-- How the node wakes after the low-battery cut-off.
+- Whether the restart after the low-battery cut-off works (written, not
+  tested).
+- The right dark threshold, in evening light.
 - Whether the battery has a protection circuit.
-- How to update the firmware once the case is closed.
+- Why an update over Bluetooth sometimes drops its connection part way.
 - Whether the radio reaches Neko from inside the metal case.

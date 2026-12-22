@@ -19,6 +19,7 @@
 #include <app_version.h>
 
 #include "bthome.h"
+#include "light.h"
 #include "power_control.h"
 #include "readings.h"
 #include "slot.h"
@@ -58,7 +59,16 @@ static const struct bt_le_adv_param scan_slot_adv_param =
 				     BT_LE_ADV_OPT_FILTER_SCAN_REQ | BT_LE_ADV_OPT_NOTIFY_SCAN_REQ,
 			     160, 240, NULL);
 
-/* The same, and Neko's listener can also connect (prototype). */
+/*
+ * A report between power control slots that Neko's listener can connect to
+ * (prototype). Scan requests are not reported: they count in slots only.
+ */
+static const struct bt_le_adv_param filtered_connect_adv_param =
+	BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN |
+				     BT_LE_ADV_OPT_FILTER_SCAN_REQ | BT_LE_ADV_OPT_FILTER_CONN,
+			     160, 240, NULL);
+
+/* A power control slot that Neko's listener can also connect to (prototype). */
 static const struct bt_le_adv_param filtered_slot_adv_param = BT_LE_ADV_PARAM_INIT(
 	BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_CONN | BT_LE_ADV_OPT_FILTER_SCAN_REQ |
 		BT_LE_ADV_OPT_FILTER_CONN | BT_LE_ADV_OPT_NOTIFY_SCAN_REQ,
@@ -86,6 +96,9 @@ static const struct gpio_dt_spec vcc_enable =
 static uint8_t service_data[BTHOME_MAX_SERVICE_DATA_LEN];
 
 static struct bt_le_ext_adv *adv_set;
+
+/* True while the burst on air is a power control slot. */
+static atomic_t in_power_slot;
 
 /*
  * True once the supply has read low for CUTOFF_REPORTS reports in a row.
@@ -193,7 +206,8 @@ static void on_connected(struct bt_le_ext_adv *adv, struct bt_le_ext_adv_connect
 	ARG_UNUSED(adv);
 	ARG_UNUSED(info);
 
-	if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL)) {
+	/* Between slots a connection says nothing about the slot's power. */
+	if (IS_ENABLED(CONFIG_WHISKER_POWER_CONTROL) && atomic_get(&in_power_slot)) {
 		power_control_connected();
 	}
 }
@@ -203,34 +217,48 @@ static const struct bt_le_ext_adv_cb adv_callbacks = {
 	.connected = on_connected,
 };
 
-static const struct bt_le_adv_param *burst_param(bool slot)
+/*
+ * slot: a power control slot. connectable: Neko may connect to this report.
+ * Without power control anyone may connect; with it, Neko's listener only.
+ */
+static const struct bt_le_adv_param *burst_param(bool slot, bool connectable)
 {
-	const bool connectable = IS_ENABLED(CONFIG_WHISKER_CONNECT_SLOT);
-
-	if (!slot) {
+	if (slot) {
+		return connectable ? &filtered_slot_adv_param : &scan_slot_adv_param;
+	}
+	if (!connectable) {
 		return &burst_adv_param;
 	}
-	if (power_control_on() && connectable) {
-		return &filtered_slot_adv_param;
-	}
-	if (power_control_on()) {
-		return &scan_slot_adv_param;
-	}
 
-	return &slot_adv_param;
+	return power_control_on() ? &filtered_connect_adv_param : &slot_adv_param;
+}
+
+/* True if Neko may connect to the report with this packet id. */
+static bool connect_is_due(uint8_t packet_id)
+{
+#ifdef CONFIG_WHISKER_CONNECT_SLOT
+	/* The packet id wraps at 256, so the spacing must divide it. */
+	BUILD_ASSERT(256 % CONFIG_WHISKER_CONNECT_EVERY == 0);
+
+	return packet_id % CONFIG_WHISKER_CONNECT_EVERY == 0;
+#else
+	ARG_UNUSED(packet_id);
+
+	return false;
+#endif
 }
 
 /* Send one burst. Sets *missed if Neko should have answered and did not. */
-static int send_burst(uint8_t packet_id, enum power_control_burst burst, uint16_t *supply_out,
-		      bool *missed)
+static int send_burst(uint8_t packet_id, enum power_control_burst burst, bool connectable,
+		      uint16_t *supply_out, bool *missed)
 {
-	const bool slot = burst == POWER_CONTROL_SLOT;
+	const bool slot = burst == POWER_CONTROL_SLOT && power_control_on();
 	size_t len;
 	int err;
 
 	*missed = false;
 
-	err = bt_le_ext_adv_update_param(adv_set, burst_param(slot));
+	err = bt_le_ext_adv_update_param(adv_set, burst_param(slot, connectable));
 	if (err) {
 		return err;
 	}
@@ -261,9 +289,11 @@ static int send_burst(uint8_t packet_id, enum power_control_burst burst, uint16_
 	if (err) {
 		return err;
 	}
-	if (slot && power_control_on()) {
+	if (slot) {
 		/* The burst ends early once Neko has answered. */
+		atomic_set(&in_power_slot, 1);
 		*missed = !power_control_slot(BURST_DURATION);
+		atomic_set(&in_power_slot, 0);
 	} else {
 		k_sleep(BURST_DURATION);
 	}
@@ -273,17 +303,16 @@ static int send_burst(uint8_t packet_id, enum power_control_burst burst, uint16_
 
 static int send_report(uint8_t packet_id, uint16_t *supply_out)
 {
-	const bool slots = power_control_on() || IS_ENABLED(CONFIG_WHISKER_CONNECT_SLOT);
-	const bool slot = slots && slot_is_due(packet_id);
+	const bool slot = power_control_on() && slot_is_due(packet_id);
 	bool missed;
 	int err;
 
-	err = send_burst(packet_id, slot ? POWER_CONTROL_SLOT : POWER_CONTROL_REPORT, supply_out,
-			 &missed);
+	err = send_burst(packet_id, slot ? POWER_CONTROL_SLOT : POWER_CONTROL_REPORT,
+			 connect_is_due(packet_id), supply_out, &missed);
 	if (!err && missed) {
 		/* Same packet id, so Neko drops it if it did hear the first. */
 		LOG_INF("report %u again at full power", packet_id);
-		err = send_burst(packet_id, POWER_CONTROL_RESEND, supply_out, &missed);
+		err = send_burst(packet_id, POWER_CONTROL_RESEND, false, supply_out, &missed);
 	}
 
 	return err;
@@ -309,6 +338,14 @@ int main(void)
 	err = readings_init();
 	if (err) {
 		LOG_ERR("readings unavailable (err %d)", err);
+	}
+
+	if (IS_ENABLED(CONFIG_WHISKER_LIGHT)) {
+		/* Before the radio: the lamp must work whatever happens to it. */
+		err = light_init();
+		if (err) {
+			LOG_ERR("lamp unavailable (err %d)", err);
+		}
 	}
 
 	if (IS_ENABLED(CONFIG_WHISKER_USB_WINDOW)) {
@@ -349,6 +386,9 @@ int main(void)
 
 		if (cell_is_flat(supply)) {
 			LOG_WRN("supply %u mV, switching off", supply);
+			if (IS_ENABLED(CONFIG_WHISKER_LIGHT)) {
+				light_prepare_poweroff();
+			}
 			sys_poweroff();
 		}
 		k_sleep(REPORT_INTERVAL);

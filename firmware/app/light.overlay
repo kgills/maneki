@@ -1,0 +1,85 @@
+/*
+ * Lamp variant (docs/light/README.md): the module's pins as wired to the
+ * pads of the lamp's removed controller. Added on top of app.overlay.
+ */
+
+#include <zephyr/dt-bindings/pwm/pwm.h>
+
+/ {
+	zephyr,user {
+		/* 0: supply voltage, as in app.overlay. 1: the light sensor. */
+		io-channels = <&adc 0>, <&adc 1>;
+
+		/* 0: warm strip (left). 1: bright white strip (right). High is on. */
+		pwms = <&pwm0 0 PWM_USEC(1000) PWM_POLARITY_NORMAL>,
+		       <&pwm0 1 PWM_USEC(1000) PWM_POLARITY_NORMAL>;
+
+		/*
+		 * The switch grounds one pad or neither. The lamp board has
+		 * the pull-ups; one in the chip would draw current all the
+		 * time the switch is in that position.
+		 */
+		switch-on-gpios = <&gpio0 20 GPIO_ACTIVE_LOW>;
+		switch-motion-gpios = <&gpio0 17 GPIO_ACTIVE_LOW>;
+
+		/* The buttons have no pull-up on the lamp board. */
+		brightness-gpios = <&gpio0 22 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		colour-gpios = <&gpio0 24 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+
+		/* High for about 4 s per detection. Driven both ways by the sensor. */
+		motion-gpios = <&gpio0 29 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+/*
+ * Edges on the five inputs are found with the pins' sense feature, which
+ * costs no current while waiting. The default, one GPIOTE channel per pin,
+ * is not needed for inputs this slow.
+ */
+&gpio0 {
+	sense-edge-mask = <0x21520000>;
+};
+
+/* The board files give P1.00 and P0.11 to i2c0. Here they drive the LEDs. */
+&i2c0 {
+	status = "disabled";
+};
+
+&pinctrl {
+	light_pwm_default: light_pwm_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 1, 0)>,
+				<NRF_PSEL(PWM_OUT1, 0, 11)>;
+		};
+	};
+
+	light_pwm_sleep: light_pwm_sleep {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 1, 0)>,
+				<NRF_PSEL(PWM_OUT1, 0, 11)>;
+			low-power-enable;
+		};
+	};
+};
+
+&pwm0 {
+	status = "okay";
+	pinctrl-0 = <&light_pwm_default>;
+	pinctrl-1 = <&light_pwm_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&adc {
+	/*
+	 * Light sensor on P0.02: 0 V in the dark to about 3.2 V in room
+	 * light. Gain 1/6 with the 0.6 V reference spans 0 to 3.6 V.
+	 */
+	channel@1 {
+		reg = <1>;
+		zephyr,gain = "ADC_GAIN_1_6";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 40)>;
+		zephyr,input-positive = <NRF_SAADC_AIN0>;
+		zephyr,resolution = <12>;
+	};
+};
