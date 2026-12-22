@@ -124,6 +124,14 @@ jobs:
       - name: Make the slot prototype's flash file
         run: python3 maneki/firmware/scripts/make_uf2.py build/slot
 
+      # The lamp variant, with updates over Bluetooth (docs/light/README.md).
+      - name: Build the lamp variant
+        run: |
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/light \
+            -- "-DEXTRA_CONF_FILE=light.conf;slot.conf" \
+            -DEXTRA_DTC_OVERLAY_FILE=light.overlay $SIGN_ARGS
+          python3 maneki/firmware/scripts/make_uf2.py build/light
+
       # Only when run by hand with a listener's address (docs/downlink.md).
       - name: Build for a listener's address
         if: inputs.neko_address != ''
@@ -210,6 +218,9 @@ jobs:
 
       - name: Run the transmit power policy tests
         run: firmware/lib/power_policy/tests/run.sh
+
+      - name: Run the lamp policy tests
+        run: firmware/lib/light_policy/tests/run.sh
 
       - name: Run the flash file tests
         run: python3 -m unittest discover firmware/scripts/tests

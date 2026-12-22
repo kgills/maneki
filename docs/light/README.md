@@ -158,6 +158,12 @@ west build -p -b promicro_nrf52840/nrf52840/uf2 maneki/firmware/app -d maneki/bu
   -- "-DEXTRA_CONF_FILE=light.conf;slot.conf" -DEXTRA_DTC_OVERLAY_FILE=light.overlay
 ```
 
+Tested on 2026-12-22 on one module in the lamp, on USB with the debug
+log: the three switch positions, both buttons, motion in the dark (lit
+for the movement and 60 s more), no light on motion in room light, and
+settings kept across a reset. Not tested: the low-battery restart, an
+update over Bluetooth, and running on the battery alone.
+
 `slot.conf` is still a bench prototype: anyone in range can connect and
 send an image, though MCUboot only starts one with the right signature.
 
