@@ -160,6 +160,31 @@ The switch works as traced, and the unselected level is a valid high for
 the module's inputs. About 3 V is what a pull-up of 0.575 M to 3.3 V
 gives on a 10 M meter.
 
+## With the module wired in
+
+A module (board A, with the USB diode and the P0.13 pull-up removed) was
+wired to U2's pads on 2026-12-22, following the table in `README.md`. A
+bring-up test firmware, not kept in this repository, read every input
+over USB serial and drove the two strips at 1 kHz PWM. The lamp ran from
+its own battery with USB connected.
+
+| Function | Module pin | Result |
+|---|---|---|
+| Switch | P0.20, P0.17 | Read on, off and motion correctly, with the board's pull-ups alone |
+| Left button | P0.22 | Each press seen once, with the chip's internal pull-up |
+| Right button | P0.24 | Each press seen, with the internal pull-up, after a bad joint at the module was resoldered |
+| Warm strip | P1.00 | Off at 0 %; stepped 2, 10, 40 and 100 % |
+| White strip | P0.11 | Changed with the right button: warm, both, white |
+| Light sensor | P0.02 | About 3.2 V uncovered, down to 1.59 V covered, read by the ADC with 100 nF to ground at the pin |
+| Motion sensor | P0.29 | Toggles with movement, no pull |
+
+- Both strips stayed dark when the firmware started, so a high level on
+  the pad lights a strip and a low level turns it off.
+- The ADC reading uncovered agrees with the 3.17 V read by meter with U2
+  fitted.
+- Not yet checked: how long the motion input stays active after movement
+  stops, and the current drawn.
+
 ## U2 pin map
 
 | Pin | Board connection | Status |

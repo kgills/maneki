@@ -199,6 +199,10 @@ marking, `C010-CCT-V1.4`.
 4. Check for shorts between its pads, then wire the module.
 5. Reconnect the battery and test everything before closing the case.
 
+Steps 3 and 4 were done before the firmware, and the wiring was proved
+with a bring-up test instead (`lamp-board.md`, "With the module wired
+in"). Step 2 is what remains.
+
 ## Open questions
 
 - Standby current of the lamp board without U2.
