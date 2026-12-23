@@ -157,6 +157,28 @@ trying at random mostly misses the 1.5 s slot.
 - Not tested: battery power, edge of range, a connection or swap cut off
   part way, and the charge of a whole update.
 
+Dropped connections, 2026-12-22. One module in the lamp of
+`docs/light/README.md`, about 1 m from a PC's Bluetooth adapter (Intel,
+BlueZ, smpclient 7.5), each update written over the previous image:
+
+| Build receiving the update | Connections | Dropped |
+|---|---|---|
+| With `debug.conf`, before the fix | 9 | 6 |
+| Without `debug.conf`, before the fix | 2 | 0 |
+| With `debug.conf`, with the fix | 3 | 0 |
+| Without `debug.conf`, with the fix | 1 | 0 |
+
+- Each drop came about 3 s into the transfer, and the node logged
+  disconnect reason 0x28 (instant passed) on the two that were logged.
+  The next connection carried on from where the last one stopped, so
+  every update did arrive.
+- The fix is `CONFIG_SOC_FLASH_NRF_PARTIAL_ERASE`: a page erase is split
+  into steps of a few milliseconds, so the radio is never silent for the
+  85 ms of a whole page. An update of 189 to 215 KB took 16.9 to 19.1 s
+  with it (about 11 KB/s).
+- Why only the debug build dropped is not known. The numbers are small,
+  and the Pi was not tried.
+
 The bootloader has a wireless update mode of its own. From its source
 (version 0.6.0, the one on the test module) it is not suitable: it checks
 only a CRC, has no signature or authentication, and erases the application
