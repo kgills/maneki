@@ -160,6 +160,14 @@ west build -p -b promicro_nrf52840/nrf52840/uf2 maneki/firmware/app -d maneki/bu
   -- "-DEXTRA_CONF_FILE=light.conf;slot.conf" -DEXTRA_DTC_OVERLAY_FILE=light.overlay
 ```
 
+A build made this way is signed with MCUboot's public sample key. CI
+builds the same variant signed with the Whisker key and uploads it as
+the `whisker-lamp` artifact: `whisker.uf2` to flash over USB and
+`zephyr.signed.bin` to send over Bluetooth. A lamp's MCUboot accepts
+only images signed with the key it was built with, and MCUboot itself
+can only be replaced over USB. So flash the CI file before closing a
+lamp, or every later update has to be a local build.
+
 Tested on 2026-12-22 on one module in the lamp, on USB with the debug
 log: the three switch positions, both buttons, motion in the dark (lit
 for the movement and 60 s more), no light on motion in room light, and
