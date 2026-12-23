@@ -185,6 +185,20 @@ away, with a bench script using `smpclient`:
 | Debug build, 215 KB, into an empty slot | One connection, 20.9 s, 10 KB/s. Started and confirmed itself |
 | Build with every report connectable, 189 KB, over the old image | Three connections. The first two dropped after about 3 s with link error 0x28 (instant passed), at 41 KB and 93 KB; each new connection carried on from there. Started and confirmed itself |
 
+On 2026-12-23 the lamp was flashed over USB with CI's `whisker-lamp`
+file from develop (f7bfea1), so its MCUboot now accepts only images
+signed with the Whisker key. Two CI images were then sent over
+Bluetooth, each in one connection, and each started and confirmed
+itself:
+
+| Update | Result |
+|---|---|
+| CI lamp build from #48, 189 KB, without partial erase | 17.1 s, 10.8 KB/s |
+| CI lamp build from develop (f7bfea1), 189 KB, with partial erase | 13.7 s, 13.5 KB/s |
+
+A locally built image was not sent afterwards, so its rejection is
+expected but not seen.
+
 The PC then connected on a report whose packet id was 1, which shows
 that every report is connectable. Why the second update dropped is not
 known; the first wrote to an erased slot and the second did not.
