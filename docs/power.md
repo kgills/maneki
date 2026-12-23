@@ -453,3 +453,51 @@ Tektronix MSO2014, 10x probe. No current was measured.
 
 Decision: the original diode goes back on board A. It leaks about 50 uA,
 so it is to be replaced by a low-leakage part, which is not chosen yet.
+
+## 2026-12-23: the lamp's standby current and low-battery restart
+
+The whole lamp of `docs/light/README.md`: lamp board with U2 removed,
+board A (P0.13 pull-up removed, original USB supply diode refitted)
+wired in, battery disconnected. Fed on the lamp board's B+ and B- from
+the Agilent E3640A, 0.5 A limit, DMM7510 in series on the 100 mA range,
+digitized at 5 kS/s. CI's lamp build from develop (f7bfea1), every
+report connectable. Room light, both USB ports unplugged, strips dark.
+The pack's protection circuit was not in the path.
+
+### Standby at 3.8 V
+
+| Switch | At rest (median) | Mean over 100 s |
+|---|---|---|
+| Motion | 73 uA | 85 uA |
+| Off (middle) | 72 uA | 82 uA |
+
+- A report is 1.5 s of radio with a 17 mA peak and about 390 uC, every
+  61.5 s: about 6 uA on average.
+- Small events of about 2 uC came every few seconds, in both switch
+  positions, with someone near the lamp. Taken to be the chip waking on
+  the motion sensor's output. Under 1 uA in total.
+- A second capture on the 1 mA range, 75 s, gave the same resting level
+  (73 uA median).
+- About 50 uA of the resting level is taken to be the diode's leak
+  (2026-12-08 above). The split between module and lamp board was not
+  measured.
+
+### Low-battery restart
+
+Switch in the middle throughout.
+
+| Step | Result |
+|---|---|
+| Supply to 3.3 V | Three reports, 61.5 s apart, then no more activity |
+| At rest at 3.3 V, before switching off | About 488 uA |
+| Switched off, at 3.3 V | 98 uA |
+| Supply back to 3.8 V | No activity for about five minutes; 71 uA |
+| One press of the left button | Started at once and reported; next report 63 s later |
+
+- The cut-off and the restart on a button work as designed.
+- The 488 uA at 3.3 V matches the sweep of 2026-12-08 (about 450 uA
+  below 3.3 V on the bare module).
+- Switching the chip off saves under 2 uA at 3.8 V in this lamp: the
+  diode and the lamp board draw the rest in any state.
+- Not tried: waking with the right button or the switch, and a cut-off
+  with the strips lit.
