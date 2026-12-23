@@ -2,7 +2,7 @@
 
 Status: one lamp built and working on the bench (2026-12-22). A module
 is wired in and runs the firmware described below. Not done: the lamp's
-state in the reports, tuning in real use, and current measurements.
+state in the reports and tuning in real use.
 
 A Whisker variant that replaces the microcontroller of a bought,
 rechargeable under-cabinet light. The lamp's own board keeps its LED
@@ -82,8 +82,9 @@ current stays on the lamp board.
 - **Motion sensor:** it reports nothing for a while after power is
   applied. Firmware should not act on it straight after a battery change.
 - **Battery:** lithium, measured at 3.72 V. The listings disagree on its
-  capacity (1800 to 2500 mAh). Whether it has a protection circuit is not
-  known, and Maneki requires one.
+  capacity (1800 to 2500 mAh). The pack appears to have a protection
+  circuit, which Maneki requires (seen by eye on 2026-12-23, not
+  tested).
 
 ### P0.13 on an unmodified module
 
@@ -94,8 +95,13 @@ pull-up that draws about 700 uA; without driving the pin low it is about
 low.
 
 At 105 uA an 1800 mAh battery would last about two years (estimate). That
-counts the module only. The lamp's regulator and motion sensor draw more,
-and have not been measured.
+counts the module only.
+
+Measured on 2026-12-23 ([`power.md`](../power.md)): the whole lamp, with
+board A and its original USB diode, draws 72 to 73 uA at rest and 82 to
+85 uA on average with the reports, at 3.8 V. It is the same with the
+switch off or on motion. That is about 2 mAh a day. About 50 uA of it is
+taken to be the diode's leak, which a low-leakage diode would remove.
 
 ### Low-battery cut-off
 
@@ -112,8 +118,14 @@ So the variant has another way back: before switching off it turns the
 LEDs off and arms both buttons and the switch. Pressing a button or moving
 the switch starts the chip again. The motion sensor does not, or a flat
 battery would be woken by everyone who walks past. If the battery is still
-low, the chip switches off again after three reports. Not yet tested on a
-low battery.
+low, the chip switches off again after three reports.
+
+Tested on 2026-12-23 from a bench supply ([`power.md`](../power.md)): at
+3.3 V the lamp sent three reports and switched off, stayed off for
+about five minutes after the supply went back to 3.8 V, and started
+again on a press of the left button. Switched off, the lamp still draws
+71 uA at 3.8 V and 98 uA at 3.3 V, so the battery's own protection
+circuit is what protects a flat cell in the end.
 
 ## Firmware
 
@@ -189,7 +201,7 @@ The PC then connected on a report whose packet id was 1, which shows
 that every report is connectable. Why the second update dropped is not
 known; the first wrote to an erased slot and the second did not.
 
-Not tested: the low-battery restart.
+The low-battery restart was tested on 2026-12-23 (see Power above).
 
 In this variant every report is connectable
 (`CONFIG_WHISKER_CONNECT_EVERY=1`), so Neko waits a minute at most, not
@@ -282,10 +294,12 @@ case is not closed yet.
 
 ## Open questions
 
-- Standby current of the lamp board without U2.
-- Whether the restart after the low-battery cut-off works (written, not
-  tested).
+- How the standby current divides between the module and the lamp
+  board. Only the total is measured.
+- Whether the right button and the switch also wake the lamp after a
+  cut-off. Only the left button was tried.
 - The right dark threshold, in evening light.
-- Whether the battery has a protection circuit.
-- Why an update over Bluetooth sometimes drops its connection part way.
+- Why only a debug build dropped its connection during updates over
+  Bluetooth before partial erase was switched on
+  ([`downlink.md`](../downlink.md)).
 - Whether the radio reaches Neko from inside the metal case.
