@@ -193,6 +193,18 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # The lamp's flash file and the image to send to it over Bluetooth.
+      - name: Upload the lamp build
+        uses: actions/upload-artifact@v7
+        with:
+          name: whisker-lamp
+          path: |
+            build/light/whisker.uf2
+            build/light/app/zephyr/zephyr.signed.bin
+            build/light/app/zephyr/zephyr.elf
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload the listener's build
         if: inputs.neko_address != ''
         uses: actions/upload-artifact@v7
