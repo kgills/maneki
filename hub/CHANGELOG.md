@@ -4,6 +4,9 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `install.sh --main` installs `sqlite3`, which the README's steps for
+  looking at the database and restoring a backup use. The test Pi's
+  Raspberry Pi OS image did not include it.
 - `neko-listen --active` scans actively, so the listener sends scan
   requests. Needed for Whisker transmit power control (`docs/downlink.md`);
   the default is still a passive scan. Reports from nodes that use it gain

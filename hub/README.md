@@ -89,7 +89,7 @@ The `neko-store` service writes every report to the SQLite database
 `/var/lib/neko/neko.db`, as the system user `neko`. Reports are written in
 batches, after at most 5 minutes (`--flush-seconds`) or 20 reports, to
 spare the SD card, so the newest ones are not there yet. To look at them
-(`sudo apt install sqlite3` first):
+(`install.sh --main` installs `sqlite3`):
 
 ```
 sudo -u neko sqlite3 -box /var/lib/neko/neko.db "
