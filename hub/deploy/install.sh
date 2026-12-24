@@ -7,7 +7,8 @@
 # Installs the package into a venv in /opt/neko, the service files, and
 # their settings in /etc/default (only if they do not exist yet), then
 # enables and (re)starts the services. On the main Neko it also enables the
-# nightly backup timer; the backup needs rclone and its settings, see
+# nightly backup timer, and installs sqlite3, which the README's database
+# and restore steps use; the backup needs rclone and its settings, see
 # hub/README.md. Safe to run again to upgrade; a main Neko stays one without
 # repeating --main.
 set -euo pipefail
@@ -27,6 +28,17 @@ fi
 if [ "$(id -u)" -ne 0 ]; then
     echo "run with sudo" >&2
     exit 1
+fi
+
+# For looking at the database and checking a backup (hub/README.md). The
+# services do not need it, so a failed install only warns.
+if [ "$main" = yes ] && ! command -v sqlite3 >/dev/null; then
+    if apt-get install --yes --quiet sqlite3 >/dev/null ||
+        { apt-get update --quiet >/dev/null && apt-get install --yes --quiet sqlite3 >/dev/null; }; then
+        echo "installed sqlite3"
+    else
+        echo "warning: sqlite3 not installed; install it with: sudo apt install sqlite3" >&2
+    fi
 fi
 
 here=$(cd "$(dirname "$0")" && pwd)
