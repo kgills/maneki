@@ -20,6 +20,8 @@
 
 #include "bthome.h"
 #include "light.h"
+#include "pairing.h"
+#include "usb_command.h"
 #include "power_control.h"
 #include "readings.h"
 #include "slot.h"
@@ -359,6 +361,15 @@ int main(void)
 	if (err) {
 		LOG_ERR("Bluetooth failed to start (err %d)", err);
 		return 0;
+	}
+
+	/* Before advertising: it loads the identity the advertisements use. */
+	if (IS_ENABLED(CONFIG_WHISKER_PAIRING)) {
+		err = pairing_init();
+		err = err ?: usb_command_init();
+		if (err) {
+			LOG_ERR("pairing unavailable (err %d)", err);
+		}
 	}
 
 	err = bt_le_ext_adv_create(&burst_adv_param, &adv_callbacks, &adv_set);

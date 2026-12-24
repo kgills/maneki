@@ -224,8 +224,13 @@ more than a plain one ([`power.md`](../power.md), 2026-12-14), so three
 more of them in four minutes add about 1.5 uA on average (calculated,
 not measured).
 
-`slot.conf` is still a bench prototype: anyone in range can connect and
-send an image, though MCUboot only starts one with the right signature.
+`slot.conf` also brings pairing with out-of-band data from USB
+([`downlink.md`](../downlink.md), Pairing): updates are accepted only over
+an authenticated link from the paired device, and pairing needs the
+module's USB port once. A lamp running an earlier build still accepts an
+update from any device, so the first build with pairing can be sent the
+old way; after that, pair before sending updates. Pairing has not been
+tried on the lamp yet.
 
 ### Reports
 
@@ -252,9 +257,9 @@ proposed in [`downlink.md`](../downlink.md), whose delay of up to about
 - The metal case will weaken the radio signal. Measure reception with the
   case closed, before choosing where the module sits.
 - The module's USB port may be out of reach once it is inside. Updates
-  over Bluetooth work on the bench (`slot.conf`, below), but they are
-  not yet protected, so keep the port reachable or expect to open the
-  case.
+  over Bluetooth work (`slot.conf`, below) and need the paired device,
+  and pairing needs USB, so pair before closing the case, or keep the
+  port reachable.
 
 ## Tests before removing U2
 
