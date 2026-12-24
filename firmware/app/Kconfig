@@ -42,6 +42,18 @@ config WHISKER_CONNECT_LIMIT_S
 	  The node closes a connection after this time, so that a fault on
 	  Neko's side cannot drain the battery.
 
+config WHISKER_PAIRING
+	bool "Pair with Neko using out-of-band data from USB"
+	default y
+	depends on WHISKER_CONNECT_SLOT && WHISKER_USB_WINDOW
+	depends on BT_SMP && BT_SMP_APP_PAIRING_ACCEPT && BT_SETTINGS
+	depends on UART_INTERRUPT_DRIVEN
+	help
+	  Accept LE Secure Connections pairing only with out-of-band data
+	  that the node gave over its USB serial port, and keep one bond.
+	  Services that need an authenticated link, such as firmware
+	  updates, then work only for the paired Neko. See docs/downlink.md.
+
 config WHISKER_POWER_CONTROL
 	bool "Lower transmit power while Neko answers"
 	default y

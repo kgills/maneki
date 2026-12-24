@@ -4,6 +4,12 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Pairing with Neko, in builds with `slot.conf`, the lamp variant
+  included. LE Secure Connections with out-of-band data read from the
+  node's USB serial port (`oob` command), so pairing is authenticated and
+  needs physical access. One bond, kept across USB flashing. Updates then
+  need an authenticated link, so only the paired device can send one
+  (`docs/downlink.md`).
 - Fixed, in `slot.conf` only: the connection could drop a few seconds
   into an update over Bluetooth (error 0x28). Flash is now erased a few
   milliseconds at a time, so the radio is not silent for a whole page

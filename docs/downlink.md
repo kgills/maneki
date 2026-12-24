@@ -349,10 +349,58 @@ connected to by any Bluetooth device in range, so before this ships:
   our key. Done for CI builds: see Signing in `releasing.md`.
 - Settings and update commands need an authenticated, encrypted
   connection, using a key per node set when the node is first flashed or
-  paired.
+  paired. Prototype in `slot.conf`, see Pairing.
 - A connection that does not authenticate within a few seconds is dropped,
   and repeated failures close the slots for a while. Someone nearby could
   otherwise drain the battery by connecting repeatedly.
+
+## Pairing
+
+Prototype in `slot.conf` (`src/pairing.c`, `src/usb_command.c`): LE Secure
+Connections with out-of-band (OOB) data passed over USB.
+
+1. The node is plugged into a computer by USB. Sending `oob` on its USB
+   serial port makes new OOB data, answered as one line:
+   `oob <address> <public|random> <random value> <confirm value>`.
+2. The line goes to Neko, over SSH when the computer is not Neko.
+3. Neko loads it as the node's remote OOB data and pairs in the node's
+   next slot. Neko has to be the one to start the pairing.
+
+- The pairing is authenticated (security level 4): a device in radio
+  range cannot take part without the OOB data. The node refuses any
+  pairing without it (Secure Connections Only), and any pairing at all
+  without USB power.
+- The OOB data is good for one pairing, and is lost at a reset.
+- One bond, kept in the storage partition, which flashing over USB does
+  not touch. A new pairing replaces it.
+- MCUmgr answers only over an authenticated link
+  (`BT_PERM_RW_AUTHEN`), so only the paired Neko can send an update. Its
+  group that would erase the storage partition is off.
+- The OOB data crosses the computer and the network; anyone who can read
+  it before the pairing could pair instead. Use SSH, and pair at once.
+
+Tested on 2026-12-24 on one module on USB power, plugged into a Mac, with
+the Pi on the same network about 3 m away. The Mac read the OOB data over
+USB and sent it to the Pi over SSH. The Pi loaded it through the kernel's
+management socket (`btmgmt remote-oob` hung when run from a script) and
+paired through BlueZ, with the adapter pairable only for the pairing.
+
+| Case | Result |
+|---|---|
+| Pair with the OOB data | Paired and bonded within a second of connecting |
+| Read MCUmgr's image list, next slot | Works; encrypted with the bond, no new pairing |
+| Send an update (219 KB) over the paired link | 25.7 s; the new image runs and confirms itself |
+| Read after the update's two restarts | Works with the same bond |
+| Remove the bond on the Pi only, then read | Refused: Insufficient Encryption, then Pairing Failed "OOB not available" |
+| Pair again with new OOB data | Replaces the node's bond; reading works |
+
+- Two faults found on the way, both fixed: the node claimed to hold Neko's
+  OOB data, so Zephyr asked it for both sides' data and the pairing
+  stalled; and making OOB data on the system work queue blocked the
+  Bluetooth stack.
+- BlueZ asks for "No bonding" unless the adapter is pairable, and then
+  nothing is kept.
+- Not tested yet: pairing refused on battery power.
 
 ## Effect on Neko
 
