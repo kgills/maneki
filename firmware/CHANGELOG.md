@@ -4,6 +4,29 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+## fw-v0.1.0 (2026-12-24)
+
+First firmware release. A Whisker broadcasts a BTHome report every 60 s:
+packet id, die temperature, supply voltage and firmware version.
+
+Supported hardware: the bare nRF52840 Pro Micro module
+(`promicro_nrf52840/nrf52840/uf2`) with its P0.13 pull-up removed
+(`docs/pinout.md`). No carrier board revision is supported yet.
+
+The release has three variants (`docs/releasing.md`):
+
+- `plain`: reports only. Updates over USB.
+- `slot`: also a connection slot in every fourth report, pairing with
+  Neko and updates over Bluetooth from the paired Neko. A bench prototype:
+  it costs power, measured in `docs/power.md`.
+- `lamp`: the lamp variant, with `slot`'s updates and a slot in every
+  report.
+
+Flash the `.uf2` of the chosen variant once over USB; after that, `slot`
+and `lamp` nodes can be updated with `neko-update rollout` (`hub/README.md`).
+
+Changes since the start of the firmware:
+
 - Pairing with Neko, in builds with `slot.conf`, the lamp variant
   included. LE Secure Connections with out-of-band data read from the
   node's USB serial port (`oob` command), so pairing is authenticated and
@@ -31,7 +54,7 @@ Newest first. One section per release tag.
   slot with MCUmgr, and a build that can receive updates confirms its own
   image after its first report, so MCUboot keeps it. On USB power, an
   update on trial restarts for USB only after confirming, not before.
-  Connections are not protected, so it is for the bench only.
+  Only the paired Neko can send an update (pairing, above).
 - Transmit power control. A node built with the address of Neko's
   listener (`CONFIG_WHISKER_NEKO_ADDRESS`) sends every fourth report
   10 dB weaker and checks whether the listener answers. While it does, the
@@ -53,17 +76,16 @@ Newest first. One section per release tag.
   8.4 uA (`docs/power.md`). Supported hardware: none yet. Tested on a bare
   module.
 - Prototype, off by default: with `slot.conf` every fourth report accepts a
-  connection, to measure how well Neko can connect. Connections are not
-  protected, so it is not for nodes in use. It also turns on long radio
-  packets, to measure the transfer rate.
+  connection, to measure how well Neko can connect. It also turns on long
+  radio packets, to measure the transfer rate. MCUmgr answers only the
+  paired Neko (pairing, above).
 - While USB power is present the module shows a USB serial port. Opening it
   at 1200 baud and closing it restarts the module into its UF2 bootloader,
   with no double-tap on reset. USB stays off on battery. The debug build
   does the same on the port that carries its log.
-- MCUboot now starts the application, after the module's own UF2 bootloader.
-  This prepares for wireless updates; there is no way to send one yet. The
-  file to flash is now `whisker.uf2`. Images are signed with MCUboot's public
-  sample key, which gives no protection.
+- MCUboot now starts the application, after the module's own UF2 bootloader,
+  for updates over Bluetooth. The file to flash is now `whisker.uf2`. Images
+  are signed with the Whisker key (above).
 - BTHome v2 encoder library (`firmware/lib/bthome`) with tests that run on
   a PC.
 - The application now broadcasts a report every 60 s as a short burst of
