@@ -6,7 +6,8 @@
 #   scripts/check-commit-format.sh origin/develop..HEAD
 #
 # If PR_TITLE is set in the environment, it is checked too. Merge commits
-# are skipped.
+# are skipped. The " (#N)" that GitHub adds to a squash-merged pull
+# request's title is not counted: the title was checked without it.
 set -euo pipefail
 
 types='feat|fix|docs|ci|build|refactor|test|chore'
@@ -17,13 +18,17 @@ max_len=72
 fail=0
 check() {
     local kind=$1 text=$2
+    local counted=$text
+    if [[ $kind == commit && $text =~ ^(.*)\ \(#[0-9]+\)$ ]]; then
+        counted=${BASH_REMATCH[1]}
+    fi
     if [[ ! $text =~ $pattern ]]; then
         echo "FAIL $kind: $text"
         echo "     expected: type(scope): summary"
         fail=1
-    elif (( ${#text} > max_len )); then
+    elif (( ${#counted} > max_len )); then
         echo "FAIL $kind: $text"
-        echo "     ${#text} characters; the limit is $max_len"
+        echo "     ${#counted} characters; the limit is $max_len"
         fail=1
     else
         echo "ok   $kind: $text"
