@@ -4,6 +4,11 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `neko-update`: pair with a Whisker (`pair`, with
+  `scripts/pair-whisker.sh`), list its firmware images (`info`) and send
+  it an update (`send`), in its connection slots. Needs firmware with
+  `slot.conf`. Stops the listener for each connection. Adds `smpclient`
+  (with `bleak`) to the dependencies.
 - `install.sh --main` installs `sqlite3`, which the README's steps for
   looking at the database and restoring a backup use. The test Pi's
   Raspberry Pi OS image did not include it.

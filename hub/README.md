@@ -190,6 +190,38 @@ Remove the old `-wal` and `-shm` files as shown: left in place, they
 would be applied to the restored database and damage it. On a new card,
 set up the backup again from step 2; the Google client stays the same.
 
+### Pairing and firmware updates
+
+`neko-update` pairs with a Whisker and sends it new firmware, in the
+node's connection slots (`docs/downlink.md`). It needs firmware built with
+`slot.conf`, and runs as root on the Pi whose controller hears the node,
+with the listener and the MQTT broker running: it times the slots from
+the node's reports. For each connection it stops the listener and starts
+it again, so other nodes' reports are missed for about a minute.
+
+Pair once, with the node plugged by USB into a computer that can reach
+Neko over SSH (Neko itself works too). The node gives one-use pairing
+data on its USB serial port, and the script passes it to Neko on stdin:
+
+```
+scripts/pair-whisker.sh /dev/ttyACM0 neko-0.local
+```
+
+Then, on Neko, list a node's images or send it an update. `send` takes
+the `zephyr.signed.bin` from CI's build (signed with the Whisker key),
+waits for the next slot to check that the new image runs and confirmed
+itself, and does nothing if the node already runs it:
+
+```
+sudo /opt/neko/venv/bin/neko-update info E6:F2:F5:CF:46:18
+sudo /opt/neko/venv/bin/neko-update send E6:F2:F5:CF:46:18 zephyr.signed.bin
+```
+
+Each command takes up to about 5 minutes per slot it uses: one for
+`info` and `pair`, two for `send`. A failed connection is tried again in
+the next slot (`--tries`). The lamp variant has a slot in every report:
+add `--every 1`, here and after `pair-whisker.sh`'s host.
+
 ### Bluetooth requirements
 
 - The controller must be on and unblocked:
@@ -201,7 +233,8 @@ set up the backup again from step 2; the Google client stays the same.
   normal scanning would hide every report after a node's first.
 - Nothing else may scan on the same controller while it runs (for example
   `bluetoothctl scan on`); the listener exits with an error if the
-  controller refuses its scan settings.
+  controller refuses its scan settings. `neko-update` stops it while
+  connected.
 
 ## Develop
 
