@@ -96,8 +96,8 @@ For each part, the release step compares its version with the existing tags:
 Publishing is not deploying. Nothing is installed on a Whisker, and no
 boards are ordered, by this step.
 
-The release step is not automated yet. Until the CI workflows exist, do it
-by hand after the merge:
+For firmware this is automated (Firmware release, below). Hardware and
+hub releases are not yet; do those by hand after the merge:
 
 ```
 git checkout main && git pull
@@ -117,7 +117,7 @@ On `develop`:
 
 Release:
 4. Open a pull request from `develop` to `main` and merge it. The firmware
-   is built and published as a pre-release.
+   is built and published as a pre-release (below).
 
 Promote:
 5. Flash one physical node over USB and check: boots, advertises, reports
@@ -150,8 +150,48 @@ an image signed with the sample key was received, refused by MCUboot at the
 restart and erased, and the old image kept running; an image signed with
 the Whisker key was accepted, started and confirmed itself.
 
-The build command and artifact list will be added here, with a
-`scripts/release-fw.sh`, once the application and bootloader exist.
+### Firmware release workflow
+
+`.github/workflows/release-fw.yml` runs on every push to `main`:
+
+- If `firmware/app/VERSION` has a version with no `fw-vX.Y.Z` tag yet, it
+  builds every variant with the Whisker key (through `firmware.yml`),
+  tags the merge commit and publishes a GitHub pre-release. The notes are
+  the changelog section headed `## fw-vX.Y.Z (date)`; the run stops
+  before building if there is none.
+- If the version is tagged and nothing under `firmware/` changed since,
+  it does nothing.
+- If the version is tagged but `firmware/` changed, it fails: bump the
+  version on `develop`.
+
+Run by hand on another branch (Actions, Firmware release, Run workflow),
+or on a pull request that changes the workflow or `release_files.py`, it
+builds the same files as the artifact `whisker-release` and publishes
+nothing.
+
+Each release carries, for each variant (`firmware/scripts/release_files.py`):
+
+| File | Use |
+|---|---|
+| `whisker-fw-vX.Y.Z-<variant>.uf2` | Flash over USB (MCUboot and the application) |
+| `whisker-fw-vX.Y.Z-<variant>.bin` | The signed image, to send over Bluetooth (`neko-update send`) |
+| `whisker-fw-vX.Y.Z-<variant>.elf` | Symbols, for debugging that version |
+
+| Variant | Build | Updates over Bluetooth |
+|---|---|---|
+| `plain` | The default: no connection slot | No, USB only |
+| `slot` | `slot.conf`: slot in every fourth report, pairing | Yes, from the paired Neko |
+| `lamp` | `light.conf;slot.conf` and `light.overlay` | Yes, slot in every report |
+
+Never send one variant's image to a node running another: a lamp given
+`slot` loses its lamp, and a node given `plain` can no longer be updated
+over Bluetooth.
+
+`manifest.json` lists the variants for Neko: for each, its files, the
+image's size, its SHA-256 (as MCUmgr reports it for the image on a node,
+so Neko can tell whether a node already runs it) and `slot_every`, every
+how many reports the variant has a slot (`null` without one).
+`SOURCE_COMMIT` holds the commit built.
 
 ## Hardware release
 
