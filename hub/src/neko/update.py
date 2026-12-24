@@ -228,6 +228,22 @@ def running_image(images):
     return next((img for img in images if getattr(img, "active", False)), None)
 
 
+def version_key(version: str) -> tuple[int, ...]:
+    """(major, minor, patch) of "1.2.3" or "1.2.3+4"; build numbers ignored."""
+    try:
+        return tuple(int(part) for part in version.split("+")[0].split("."))
+    except ValueError:
+        raise UpdateError(f"not a version: {version}") from None
+
+
+def check_not_older(running: str, new: str) -> None:
+    if version_key(new) < version_key(running):
+        raise UpdateError(
+            f"the node runs {running}, newer than {new}: "
+            "refused (--allow-downgrade to send it anyway)"
+        )
+
+
 # --- Slot timing --------------------------------------------------------------
 
 
@@ -373,11 +389,13 @@ async def read_images(address: str):
         await _disconnect(client)
 
 
-async def upload(address: str, data: bytes, image: ImageInfo):
+async def upload(
+    address: str, data: bytes, image: ImageInfo, allow_downgrade: bool = False
+):
     """Send the image, mark it for a test run and restart the node.
 
     Returns the images before the upload. If the node already runs this
-    image, nothing is sent.
+    image, nothing is sent; nor, unless allowed, if it runs a newer version.
     """
     from smpclient.generics import success
     from smpclient.requests.image_management import ImageStatesWrite
@@ -389,6 +407,8 @@ async def upload(address: str, data: bytes, image: ImageInfo):
         running = running_image(before)
         if running is not None and bytes(running.hash) == image.sha256:
             return before
+        if running is not None and not allow_downgrade:
+            check_not_older(str(running.version), image.version)
         started = time.monotonic()
         reported = 0
         async for offset in client.upload(data, subsequent_timeout_s=10):
@@ -429,12 +449,22 @@ async def pair(address: str) -> None:
 # --- Commands -----------------------------------------------------------------
 
 
-def in_slots(watcher, args, action: Callable[[], object], tries: int):
+@dataclass(frozen=True)
+class Slots:
+    """How to reach a node in its slots."""
+
+    every: int = DEFAULT_EVERY
+    listener: str = LISTENER_SERVICE
+    tries: int = DEFAULT_TRIES
+
+
+def in_slots(watcher, slots: Slots, action: Callable[[], object]):
     """Run action in the node's next slot, retrying in later ones."""
+    tries = slots.tries
     for attempt in range(1, tries + 1):
-        wait_for_slot(watcher, args.every)
+        wait_for_slot(watcher, slots.every)
         try:
-            with listener_paused(args.listener):
+            with listener_paused(slots.listener):
                 return action()
         except UpdateError:
             raise
@@ -447,51 +477,85 @@ def in_slots(watcher, args, action: Callable[[], object], tries: int):
 
 def command_info(args, watcher) -> int:
     images = in_slots(
-        watcher, args, lambda: asyncio.run(read_images(args.address)), args.tries
+        watcher, slots_from(args), lambda: asyncio.run(read_images(args.address))
     )
     for line in describe_images(images):
         print(line)
     return 0
 
 
-def command_send(args, watcher) -> int:
-    data = args.image.read_bytes()
+ALREADY = "already"
+SENT = "sent"
+UPDATED = "updated"
+
+
+def send_image(
+    watcher,
+    address: str,
+    data: bytes,
+    slots: Slots,
+    check: bool = True,
+    allow_downgrade: bool = False,
+    images_read: Callable[[str], object] | None = None,
+    sender: Callable[..., object] | None = None,
+) -> str:
+    """Send a signed image to a node and, unless check is False, check it runs.
+
+    Returns ALREADY if the node ran it, SENT if not checked, else UPDATED.
+    Raises UpdateError if the node refuses it or does not end up running it.
+    """
     image = image_info(data)
     log.info(
-        "image %s, %d bytes, sha256 %s",
+        "%s: image %s, %d bytes, sha256 %s",
+        address,
         image.version,
         image.size,
         image.sha256.hex()[:16],
     )
+    read = images_read or (lambda a: asyncio.run(read_images(a)))
+    send = sender or (lambda *a: asyncio.run(upload(*a)))
     before = in_slots(
-        watcher,
-        args,
-        lambda: asyncio.run(upload(args.address, data, image)),
-        args.tries,
+        watcher, slots, lambda: send(address, data, image, allow_downgrade)
     )
     running = running_image(before)
     if running is not None and bytes(running.hash) == image.sha256:
-        print(f"the node already runs this image ({image.version})")
-        return 0
-    if args.no_check:
-        print("sent; the node restarts to try it")
-        return 0
+        log.info("%s already runs this image (%s)", address, image.version)
+        return ALREADY
+    if not check:
+        return SENT
     # The node restarts, so its packet ids start again.
     watcher.forget()
-    after = in_slots(
-        watcher, args, lambda: asyncio.run(read_images(args.address)), args.tries
-    )
+    after = in_slots(watcher, slots, lambda: read(address))
     for line in describe_images(after):
-        print(line)
+        log.info("%s %s", address, line)
     running = running_image(after)
     if running is None or bytes(running.hash) != image.sha256:
-        print("the update did not take: the node runs its old image", file=sys.stderr)
-        return 1
+        raise UpdateError(f"{address}: the update did not take: old image runs")
     if not getattr(running, "confirmed", False):
-        print("the new image runs but has not confirmed itself", file=sys.stderr)
-        return 1
-    print(f"updated to {image.version}")
+        raise UpdateError(f"{address}: the new image runs but is not confirmed")
+    return UPDATED
+
+
+def command_send(args, watcher) -> int:
+    result = send_image(
+        watcher,
+        args.address,
+        args.image.read_bytes(),
+        slots_from(args),
+        check=not args.no_check,
+        allow_downgrade=args.allow_downgrade,
+    )
+    messages = {
+        ALREADY: "the node already runs this image",
+        SENT: "sent; the node restarts to try it",
+        UPDATED: "updated",
+    }
+    print(messages[result])
     return 0
+
+
+def slots_from(args) -> Slots:
+    return Slots(args.every, args.listener, args.tries)
 
 
 def command_pair(args, watcher_for: Callable[[str], object]) -> int:
@@ -549,14 +613,38 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="do not wait for the next slot to check the new image",
     )
+    send.add_argument(
+        "--allow-downgrade",
+        action="store_true",
+        help="send it even if the node runs a newer version",
+    )
     commands.add_parser(
         "pair", help="pair, with the node's oob line on stdin (scripts/pair-whisker.sh)"
+    )
+    rollout = commands.add_parser(
+        "rollout", help="send a firmware release to the listed nodes"
+    )
+    rollout.add_argument("tag", nargs="?", help="fw-vX.Y.Z (default: the newest)")
+    rollout.add_argument(
+        "--nodes", default="/etc/neko/nodes.toml", help="the node list"
+    )
+    rollout.add_argument(
+        "--repo", default="kgills/maneki", help="GitHub repository of the releases"
+    )
+    rollout.add_argument(
+        "--dry-run", action="store_true", help="show what would happen, send nothing"
+    )
+    rollout.add_argument(
+        "--allow-downgrade",
+        action="store_true",
+        help="send it even to nodes running a newer version",
     )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     if args.tries < 1:
         parser.error("--tries must be at least 1")
-    if os.geteuid() != 0:
+    dry_run = args.command == "rollout" and args.dry_run
+    if os.geteuid() != 0 and not dry_run:
         print(
             "run with sudo: it stops the listener and loads pairing data",
             file=sys.stderr,
@@ -569,12 +657,16 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "pair":
             return command_pair(args, watcher_for)
+        if args.command == "rollout":
+            from .rollout import command_rollout
+
+            return command_rollout(args, watcher_for)
         args.address = check_address(args.address)
         with watcher_for(args.address) as watcher:
             if args.command == "info":
                 return command_info(args, watcher)
             return command_send(args, watcher)
-    except (UpdateError, OSError) as e:
+    except (UpdateError, OSError, ValueError) as e:
         log.error("%s", e)
         return 1
 

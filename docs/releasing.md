@@ -119,14 +119,30 @@ Release:
 4. Open a pull request from `develop` to `main` and merge it. The firmware
    is built and published as a pre-release (below).
 
-Promote:
-5. Flash one physical node over USB and check: boots, advertises, reports
-   the new version, sleep current matches `docs/power.md`.
-6. Update a second node wirelessly from the previous release and confirm it
-   comes back reporting the new version.
-7. If both pass, clear the pre-release flag on the GitHub Release. Only
-   releases without that flag are installed on nodes in use. If either
-   fails, leave it as a pre-release and fix forward with a new version.
+Promote, on one Neko and its test nodes (`neko-update rollout`,
+`hub/README.md`). Test nodes are marked `test = true` in Neko's node list:
+at least one of each variant in use, running the previous release, with
+their USB port within reach so that a bad image can be replaced over USB.
+
+5. On Neko, `sudo /opt/neko/venv/bin/neko-update rollout --dry-run`, then
+   without `--dry-run`. A pre-release goes to the test nodes only; each
+   must come back running the new image, confirmed.
+6. Leave them a day. Their reports keep arriving every minute, the values
+   are plausible, and `neko-update info <address>` still reaches each one:
+   a release that breaks the slot could not be replaced over Bluetooth.
+7. Flash one test node over USB with the new `.uf2` and check: boots,
+   advertises, reports, sleep current matches `docs/power.md`. Then flash
+   it with the previous release's `.uf2`, to show it can be recovered, and
+   roll the pre-release out to it again.
+8. If all pass, clear the pre-release flag:
+   `gh release edit fw-vX.Y.Z --prerelease=false`. Only releases without
+   that flag go to nodes in use. If any fails, leave it as a pre-release
+   and fix forward with a new version.
+9. On Neko, `sudo /opt/neko/venv/bin/neko-update rollout`: every listed
+   node, test nodes first (they already run it, so they are skipped). It
+   stops at the first node that fails; that node keeps its old image if
+   the new one did not confirm itself. Find out why before rolling out
+   again.
 
 **Signing**: CI signs every firmware build with the Whisker key, an ECDSA
 P-256 key held as the repository secret `MCUBOOT_SIGNING_KEY`. Its public

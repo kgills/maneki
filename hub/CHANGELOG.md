@@ -4,6 +4,11 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `neko-update rollout`: send a firmware release from GitHub to the nodes
+  in `/etc/neko/nodes.toml`, each its own variant. Pre-releases go only to
+  nodes marked `test`. One node at a time, test nodes first; stops at the
+  first failure. `send` and `rollout` refuse to put an older version on a
+  node unless `--allow-downgrade` is given.
 - `neko-update`: pair with a Whisker (`pair`, with
   `scripts/pair-whisker.sh`), list its firmware images (`info`) and send
   it an update (`send`), in its connection slots. Needs firmware with

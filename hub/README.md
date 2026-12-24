@@ -222,6 +222,42 @@ Each command takes up to about 5 minutes per slot it uses: one for
 the next slot (`--tries`). The lamp variant has a slot in every report:
 add `--every 1`, here and after `pair-whisker.sh`'s host.
 
+#### Rolling out a release
+
+`neko-update rollout` sends a firmware release from GitHub
+(`docs/releasing.md`) to the nodes in Neko's node list,
+`/etc/neko/nodes.toml` (`--nodes`), each node its own variant's image:
+
+```
+[[node]]
+address = "E6:F2:F5:CF:46:18"
+name = "desk"           # optional
+variant = "slot"        # slot or lamp, as in the release
+test = true             # gets pre-releases; keep its USB port in reach
+
+[[node]]
+address = "C0:11:22:33:44:55"
+name = "living room lamp"
+variant = "lamp"
+```
+
+```
+sudo /opt/neko/venv/bin/neko-update rollout --dry-run   # what it would do
+sudo /opt/neko/venv/bin/neko-update rollout             # the newest release
+sudo /opt/neko/venv/bin/neko-update rollout fw-v0.2.0   # a given one
+```
+
+- A pre-release goes only to test nodes; a release to every node.
+- Test nodes go first, then the rest, one at a time. Each takes two slots
+  (send, then check that the image runs and confirmed itself), so about
+  ten minutes; a node already running the image takes one.
+- It stops at the first node that fails, so a bad release goes no further.
+- It refuses to put an older version on a node (`--allow-downgrade`).
+- `plain` nodes have no slot and are skipped: update them over USB.
+- It checks each download against GitHub's digest and each image against
+  the release's manifest; MCUboot on the node checks the signature.
+  `--dry-run` needs no root.
+
 ### Bluetooth requirements
 
 - The controller must be on and unblocked:
