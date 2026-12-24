@@ -366,6 +366,9 @@ Connections with out-of-band (OOB) data passed over USB.
 3. Neko loads it as the node's remote OOB data and pairs in the node's
    next slot. Neko has to be the one to start the pairing.
 
+`scripts/pair-whisker.sh` does all three, with `neko-update pair` on Neko
+(`hub/README.md`).
+
 - The pairing is authenticated (security level 4): a device in radio
   range cannot take part without the OOB data. The node refuses any
   pairing without it (Secure Connections Only), and any pairing at all
@@ -404,13 +407,27 @@ paired through BlueZ, with the adapter pairable only for the pairing.
 
 ## Effect on Neko
 
-- The listener owns the Bluetooth controller through a raw HCI socket and
-  scans passively. Connecting means handing the controller to BlueZ, or
-  adding connection support to the listener. Undecided.
-- The listener may miss reports from other nodes while it is connected.
-  Alarms repeat for minutes, so a short connection should not lose one;
-  long transfers need checking against this.
-- New MQTT topics are needed for requests and results.
+- The listener owns the Bluetooth controller through a raw HCI socket.
+  For now `neko-update` (`hub/README.md`) hands the controller to BlueZ
+  for each connection: it stops the listener about 15 s before the slot
+  and starts it again when the connection is over. It times the slots
+  from the node's reports on MQTT.
+- Reports from other nodes are missed meanwhile: about a minute for a
+  read, about 1.5 minutes for an update. Alarms repeat for minutes, so
+  this should not lose one, but it suits occasional updates by hand, not
+  routine use. Connecting from within the listener would avoid it.
+- Undecided: MQTT topics for requests and results, so that updates can be
+  asked for from elsewhere than a shell on Neko.
+
+Tested on 2026-12-24 with `neko-update` on the Pi and the Whisker on USB
+power, about 3 m away, with the listener running between connections:
+
+| Case | Result |
+|---|---|
+| `info` | Images read in the first slot, 3 min 47 s in all |
+| `send` CI's develop build (219 KB) | Sent in 29.1 s (7.5 KB/s) in the first slot; next slot: the new image runs, confirmed. 8 min 42 s in all |
+| `pair-whisker.sh` from a Mac | Paired and bonded in the first slot; adapter not pairable afterwards |
+| `send` the same image again, with the new bond | Nothing sent: "already runs this image" |
 
 ## Effect on the planned heartbeat
 

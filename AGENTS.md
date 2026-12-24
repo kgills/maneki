@@ -28,7 +28,7 @@ not built yet; check what exists before assuming a feature is there.
 | `hardware/` | KiCad projects (`carrier/`, `probe/`), `lib/` KiCad library, and `enclosure/` (build123d Python model) |
 | `hub/` | Neko: Python package `neko` (`pyproject.toml`, `src/neko/`, `tests/`) |
 | `docs/` | `architecture.md`, `protocol.md`, `downlink.md` (proposal, not built), `pinout.md`, `power.md`, `releasing.md`, `light/` (lamp variant: plan, board reference and test results) |
-| `scripts/` | Release and check scripts |
+| `scripts/` | Release and check scripts, and `pair-whisker.sh` (pair a Whisker with Neko) |
 | `.github/workflows/` | CI: firmware build, hardware checks, hub tests, style, CodeQL |
 
 ## Workspace
