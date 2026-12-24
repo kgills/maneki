@@ -5,7 +5,8 @@ The Maneki hub, in Python. See `docs/architecture.md` for the plan.
 Built so far: the **listener**, which scans for Whisker advertisements and
 reports each one once: printed as a JSON line, and published to MQTT; and
 the **store**, which keeps the published reports in a database on the main
-Neko. Rules and the API are not built yet.
+Neko; and the **API**, which the iPhone app reads, reached through
+Tailscale. Rules are not built yet.
 
 ## Run on the Pi
 
@@ -189,6 +190,62 @@ sudo systemctl start neko-store
 Remove the old `-wal` and `-shm` files as shown: left in place, they
 would be applied to the restored database and damage it. On a new card,
 set up the backup again from step 2; the Google client stays the same.
+
+### API and Tailscale
+
+`neko-api` serves the main Neko's state to the iPhone app as JSON. It
+listens on `127.0.0.1:8080` only. Tailscale publishes it over HTTPS to
+your own devices, at home or away, and tells it who is asking; nothing is
+exposed to the internet. `install.sh --main` installs it as the
+`neko-api` service.
+
+1. Install Tailscale on the Pi and log it in to your account (it prints a
+   link to open in a browser):
+
+   ```
+   curl -fsSL https://tailscale.com/install.sh | sh
+   sudo tailscale up
+   ```
+
+2. Publish the API in your tailnet, over HTTPS with a certificate
+   Tailscale provides. It stays across restarts:
+
+   ```
+   sudo tailscale serve --bg 8080
+   tailscale serve status         # shows the address, https://<pi>.<tailnet>.ts.net
+   ```
+
+3. Allow your Tailscale login (the email address you log in with) in
+   `/etc/default/neko-api`, then `sudo systemctl restart neko-api`:
+
+   ```
+   NEKO_API_ARGS="--mqtt-host localhost --allow-user you@example.com"
+   ```
+
+4. Install Tailscale on the iPhone and log in to the same account.
+
+Check it from another device in the tailnet:
+`curl https://<pi>.<tailnet>.ts.net/api/v1/me`.
+
+Tailscale adds the `Tailscale-User-Login` header to each request it
+passes on, and removes it from requests that already carry one. The API
+answers only logins given with `--allow-user`: 401 without the header, 403
+for others. Requests from devices tagged in Tailscale carry no login and
+are refused. Any program on the Pi itself could send the header to
+127.0.0.1, so run nothing untrusted on the main Neko.
+
+Endpoints, all `GET`, all JSON. Times are UTC, as
+`2026-12-24T22:18:01Z`.
+
+| Endpoint | Answer |
+|---|---|
+| `/api/v1/me` | `login` and `name` of the caller |
+| `/api/v1/status` | `neko` (version, when the API started), `listeners` (`id`, `online`, `since`: when the API saw it change, `null` if it has not), `backup` (`finished`, `result` of the last nightly backup, or `null`) |
+| `/api/v1/nodes` | Every node heard in the last 30 days or listed in `/etc/neko/nodes.toml`: `address`, `name`, `variant`, `test`, `listed`, `last_heard`, `age_s`, `quiet` (no report for over 3 minutes, or never heard), `firmware`, `packet_id`, `values` (the decoded report, as in MQTT), `receptions` (`listener`, `rssi`, `listener_online`) |
+
+Reports and listener status come live from MQTT. At start, each node's
+last report comes from the database, which can be up to five minutes
+behind (Stored reports, above).
 
 ### Pairing and firmware updates
 

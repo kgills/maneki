@@ -22,6 +22,7 @@ neko-listen = "neko.listener:main"
 neko-store = "neko.store:main"
 neko-backup = "neko.backup:main"
 neko-update = "neko.update:main"
+neko-api = "neko.api:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
