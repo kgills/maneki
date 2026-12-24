@@ -1,6 +1,7 @@
 name: Firmware
 
-# Builds the Whisker firmware. Publishes nothing; see docs/releasing.md.
+# Builds the Whisker firmware. Publishes nothing itself: release-fw.yml
+# calls it to build a release (docs/releasing.md).
 on:
   push:
     branches: [develop]
@@ -12,12 +13,31 @@ on:
       - "firmware/**"
       - ".github/workflows/firmware.yml"
   workflow_dispatch:
+    inputs:
+      neko_address:
+        description: >-
+          Optional: Neko listener's Bluetooth address, such as 98:FE:54:12:34:56.
+          Also builds firmware with transmit power control for that listener.
+        type: string
+        default: ""
+      neko_address_random:
+        description: The address is a random static one, not a public one (a Pi's is public)
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      release:
+        description: Also gather the release files (release-fw.yml)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# A release build (release-fw.yml) has its own group, so that it and a
+# plain build of the same pull request do not cancel each other.
 concurrency:
-  group: firmware-${{ github.ref }}
+  group: firmware-${{ github.ref }}-${{ inputs.release && 'release' || 'build' }}
   cancel-in-progress: true
 
 jobs:
@@ -67,20 +87,164 @@ jobs:
           west init -l --mf firmware/west.yml maneki
           west update --narrow -o=--depth=1
 
+      # Pushes to develop, runs started by hand and pull requests from this
+      # repository get the secret. Without it, MCUboot's public sample key is
+      # used: such builds must not go on a node in use (docs/releasing.md).
+      - name: Use the Whisker signing key
+        env:
+          SIGNING_KEY: ${{ secrets.MCUBOOT_SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::No signing key: built with MCUboot's public sample key. Not for nodes in use."
+            echo "SIGNED_WITH=sample" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          key="$RUNNER_TEMP/whisker-signing.pem"
+          (umask 077 && printf '%s\n' "$SIGNING_KEY" > "$key")
+          public=$(python3 bootloader/mcuboot/scripts/imgtool.py getpub -k "$key" -e pem)
+          if [ "$public" != "$(cat maneki/firmware/keys/whisker-signing.pub)" ]; then
+            echo "::error::MCUBOOT_SIGNING_KEY does not match firmware/keys/whisker-signing.pub"
+            exit 1
+          fi
+          echo "SB_CONFIG_BOOT_SIGNATURE_KEY_FILE=\"$key\"" > "$RUNNER_TEMP/signing.conf"
+          echo "SIGN_ARGS=-DSB_EXTRA_CONF_FILE=$RUNNER_TEMP/signing.conf" >> "$GITHUB_ENV"
+          echo "SIGNED_WITH=whisker" >> "$GITHUB_ENV"
+
       - name: Build
         run: |
           name=$(echo "${{ matrix.board }}" | tr '/' '_')
           echo "BUILD_NAME=$name" >> "$GITHUB_ENV"
-          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d "build/$name"
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d "build/$name" \
+            -- $SIGN_ARGS
+
+      - name: Make the flash file
+        run: python3 maneki/firmware/scripts/make_uf2.py "build/$BUILD_NAME"
+
+      - name: Build with debug.conf
+        run: |
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/debug \
+            -- -DEXTRA_CONF_FILE=debug.conf $SIGN_ARGS
+
+      - name: Build with slot.conf
+        run: |
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/slot \
+            -- -DEXTRA_CONF_FILE=slot.conf $SIGN_ARGS
+
+      - name: Make the slot prototype's flash file
+        run: python3 maneki/firmware/scripts/make_uf2.py build/slot
+
+      # The lamp variant, with updates over Bluetooth (docs/light/README.md).
+      - name: Build the lamp variant
+        run: |
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/light \
+            -- "-DEXTRA_CONF_FILE=light.conf;slot.conf" \
+            -DEXTRA_DTC_OVERLAY_FILE=light.overlay $SIGN_ARGS
+          python3 maneki/firmware/scripts/make_uf2.py build/light
+
+      # Only when run by hand with a listener's address (docs/downlink.md).
+      - name: Build for a listener's address
+        if: inputs.neko_address != ''
+        env:
+          NEKO_ADDRESS: ${{ inputs.neko_address }}
+          NEKO_ADDRESS_RANDOM: ${{ inputs.neko_address_random }}
+        run: |
+          if ! [[ "$NEKO_ADDRESS" =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]]; then
+            echo "neko_address is not a Bluetooth address" >&2
+            exit 1
+          fi
+          conf="$PWD/neko.conf"
+          echo "CONFIG_WHISKER_NEKO_ADDRESS=\"$NEKO_ADDRESS\"" > "$conf"
+          if [ "$NEKO_ADDRESS_RANDOM" = "true" ]; then
+            echo "CONFIG_WHISKER_NEKO_ADDRESS_RANDOM=y" >> "$conf"
+          fi
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/neko \
+            -- "-DEXTRA_CONF_FILE=$conf" $SIGN_ARGS
+          west build -p -b "${{ matrix.board }}" maneki/firmware/app -d build/neko-debug \
+            -- "-DEXTRA_CONF_FILE=debug.conf;$conf" $SIGN_ARGS
+          for build in neko neko-debug; do
+            grep -x "CONFIG_WHISKER_NEKO_ADDRESS=\"$NEKO_ADDRESS\"" "build/$build/app/zephyr/.config"
+            grep -x "CONFIG_WHISKER_POWER_CONTROL=y" "build/$build/app/zephyr/.config"
+            python3 maneki/firmware/scripts/make_uf2.py "build/$build"
+          done
+
+      - name: Check the images carry the Whisker signature
+        if: env.SIGNED_WITH == 'whisker'
+        run: |
+          for build in build/*/; do
+            image="${build}app/zephyr/zephyr.signed.bin"
+            echo "$image"
+            python3 bootloader/mcuboot/scripts/imgtool.py verify \
+              -k maneki/firmware/keys/whisker-signing.pub "$image"
+          done
 
       - name: Upload build
         uses: actions/upload-artifact@v7
         with:
           name: whisker-${{ env.BUILD_NAME }}
           path: |
-            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.uf2
-            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.hex
+            build/${{ env.BUILD_NAME }}/whisker.uf2
+            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.signed.bin
+            build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.signed.hex
             build/${{ env.BUILD_NAME }}/app/zephyr/zephyr.elf
+            build/${{ env.BUILD_NAME }}/mcuboot/zephyr/zephyr.hex
+            build/${{ env.BUILD_NAME }}/mcuboot/zephyr/zephyr.elf
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload slot prototype build
+        uses: actions/upload-artifact@v7
+        with:
+          name: whisker-slot-prototype
+          path: |
+            build/slot/whisker.uf2
+            build/slot/app/zephyr/zephyr.signed.bin
+            build/slot/app/zephyr/zephyr.elf
+          if-no-files-found: error
+          retention-days: 14
+
+      # The lamp's flash file and the image to send to it over Bluetooth.
+      - name: Upload the lamp build
+        uses: actions/upload-artifact@v7
+        with:
+          name: whisker-lamp
+          path: |
+            build/light/whisker.uf2
+            build/light/app/zephyr/zephyr.signed.bin
+            build/light/app/zephyr/zephyr.elf
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the listener's build
+        if: inputs.neko_address != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: whisker-neko
+          path: |
+            build/neko/whisker.uf2
+            build/neko/app/zephyr/zephyr.elf
+            build/neko-debug/whisker.uf2
+            build/neko-debug/app/zephyr/zephyr.elf
+          if-no-files-found: error
+          retention-days: 14
+
+      # Only when called by release-fw.yml.
+      - name: Gather the release files
+        if: inputs.release
+        run: |
+          if [ "$SIGNED_WITH" != whisker ]; then
+            echo "::error::A release must be signed with the Whisker key."
+            exit 1
+          fi
+          cd maneki
+          python3 firmware/scripts/release_files.py gather ../release \
+            "plain=../build/$BUILD_NAME" slot=../build/slot lamp=../build/light
+
+      - name: Upload the release files
+        if: inputs.release
+        uses: actions/upload-artifact@v7
+        with:
+          name: whisker-release
+          path: release/
           if-no-files-found: error
           retention-days: 14
 
@@ -93,3 +257,12 @@ jobs:
 
       - name: Run the BTHome encoder tests
         run: firmware/lib/bthome/tests/run.sh
+
+      - name: Run the transmit power policy tests
+        run: firmware/lib/power_policy/tests/run.sh
+
+      - name: Run the lamp policy tests
+        run: firmware/lib/light_policy/tests/run.sh
+
+      - name: Run the flash file tests
+        run: python3 -m unittest discover firmware/scripts/tests

@@ -1,0 +1,59 @@
+/*
+ * Flash layout with MCUboot after the module's UF2 bootloader. Used by both
+ * the application and MCUboot.
+ *
+ *   0x00000  SoftDevice, unused          152 KB   left as delivered
+ *   0x26000  MCUboot                      52 KB
+ *   0x33000  Slot 0: running image       368 KB
+ *   0x8f000  Slot 1: update image        372 KB
+ *   0xec000  Storage                      32 KB
+ *   0xf4000  UF2 bootloader               48 KB   never write here
+ *
+ * - The UF2 bootloader starts whatever is at 0x26000, and writes only below
+ *   0xad000. MCUboot and slot 0 must stay below that.
+ * - Slot 1 has one 4 KB page more than slot 0: "swap using offset" needs it.
+ * - The board files give the name boot_partition to the UF2 bootloader.
+ *   MCUboot installs itself in boot_partition, so the name must move.
+ * - firmware/scripts/make_uf2.py checks these addresses; keep them in step.
+ */
+
+/delete-node/ &reserved_partition_0;
+/delete-node/ &code_partition;
+/delete-node/ &storage_partition;
+/delete-node/ &boot_partition;
+
+&flash0 {
+	partitions {
+		softdevice_partition: partition@0 {
+			label = "SoftDevice";
+			read-only;
+			reg = <0x00000000 0x00026000>;
+		};
+
+		boot_partition: partition@26000 {
+			label = "mcuboot";
+			reg = <0x00026000 0x0000d000>;
+		};
+
+		slot0_partition: partition@33000 {
+			label = "image-0";
+			reg = <0x00033000 0x0005c000>;
+		};
+
+		slot1_partition: partition@8f000 {
+			label = "image-1";
+			reg = <0x0008f000 0x0005d000>;
+		};
+
+		storage_partition: partition@ec000 {
+			label = "storage";
+			reg = <0x000ec000 0x00008000>;
+		};
+
+		uf2_partition: partition@f4000 {
+			label = "UF2";
+			read-only;
+			reg = <0x000f4000 0x0000c000>;
+		};
+	};
+};

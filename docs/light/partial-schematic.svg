@@ -1,0 +1,383 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 1180" font-family="Helvetica,Arial,sans-serif">
+<rect width="1720" height="1180" fill="#fff"/>
+<text x="30" y="38" font-size="24" text-anchor="start" fill="#111" font-weight="bold">C010-CCT-V1.4: PARTIAL schematic traced from photos</text>
+<text x="30" y="62" font-size="15" text-anchor="start" fill="#111">Metered so far: U2 pins 1, 3-6, 8, 10, 11, 13, 14, SW, buttons, R3, R8 and R9. Same net name = connected.</text>
+<line x1="960" y1="34" x2="1010" y2="34" stroke="#111" stroke-width="2"/>
+<text x="1020" y="39" font-size="14" text-anchor="start" fill="#111">seen in photos or metered</text>
+<line x1="1230" y1="34" x2="1280" y2="34" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="1290" y="39" font-size="14" text-anchor="start" fill="#c65a00">inferred, needs a meter</text>
+<text x="30" y="105" font-size="17" text-anchor="start" fill="#111" font-weight="bold">USB-C charging</text>
+<rect x="30" y="130" width="110" height="190" fill="#fffef2" stroke="#111" stroke-width="2"/>
+<text x="85" y="220" font-size="15" text-anchor="middle" fill="#111" font-weight="bold">USB-C</text>
+<line x1="140" y1="150" x2="190" y2="150" stroke="#111" stroke-width="2"/>
+<rect x="190" y="139" width="48" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="214.0" y="155" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">VBUS</text>
+<text x="134" y="205" font-size="12" text-anchor="end" fill="#111">CC</text>
+<line x1="140" y1="200" x2="160" y2="200" stroke="#111" stroke-width="2"/>
+<rect x="160" y="192" width="60" height="16" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="190" y="187" font-size="12" text-anchor="middle" fill="#111" font-weight="bold">R6 5.1k</text>
+<line x1="220" y1="200" x2="240" y2="200" stroke="#111" stroke-width="2"/>
+<line x1="240" y1="200" x2="240" y2="210" stroke="#111" stroke-width="2"/>
+<line x1="228" y1="210" x2="252" y2="210" stroke="#111" stroke-width="2"/>
+<line x1="232" y1="215" x2="248" y2="215" stroke="#111" stroke-width="2"/>
+<line x1="236" y1="220" x2="244" y2="220" stroke="#111" stroke-width="2"/>
+<text x="134" y="255" font-size="12" text-anchor="end" fill="#111">CC</text>
+<line x1="140" y1="250" x2="160" y2="250" stroke="#111" stroke-width="2"/>
+<rect x="160" y="242" width="60" height="16" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="190" y="237" font-size="12" text-anchor="middle" fill="#111" font-weight="bold">R5 5.1k</text>
+<line x1="220" y1="250" x2="240" y2="250" stroke="#111" stroke-width="2"/>
+<line x1="240" y1="250" x2="240" y2="260" stroke="#111" stroke-width="2"/>
+<line x1="228" y1="260" x2="252" y2="260" stroke="#111" stroke-width="2"/>
+<line x1="232" y1="265" x2="248" y2="265" stroke="#111" stroke-width="2"/>
+<line x1="236" y1="270" x2="244" y2="270" stroke="#111" stroke-width="2"/>
+<line x1="140" y1="300" x2="170" y2="300" stroke="#111" stroke-width="2"/>
+<line x1="170" y1="300" x2="170" y2="310" stroke="#111" stroke-width="2"/>
+<line x1="158" y1="310" x2="182" y2="310" stroke="#111" stroke-width="2"/>
+<line x1="162" y1="315" x2="178" y2="315" stroke="#111" stroke-width="2"/>
+<line x1="166" y1="320" x2="174" y2="320" stroke="#111" stroke-width="2"/>
+<rect x="400" y="130" width="180" height="190" fill="#fffef2" stroke="#111" stroke-width="2"/>
+<text x="490" y="215" font-size="15" text-anchor="middle" fill="#111" font-weight="bold">U3  "HX-001"</text>
+<text x="490" y="235" font-size="13" text-anchor="middle" fill="#111">TP4056-type pinout</text>
+<text x="406" y="155" font-size="12" text-anchor="start" fill="#111">VCC</text>
+<text x="396" y="146" font-size="11" text-anchor="end" fill="#111">4</text>
+<line x1="340" y1="150" x2="400" y2="150" stroke="#111" stroke-width="2"/>
+<rect x="292" y="139" width="48" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="316.0" y="155" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">VBUS</text>
+<text x="406" y="185" font-size="12" text-anchor="start" fill="#111">CE</text>
+<text x="396" y="176" font-size="11" text-anchor="end" fill="#111">8</text>
+<line x1="360" y1="180" x2="400" y2="180" stroke="#111" stroke-width="2"/>
+<line x1="360" y1="150" x2="360" y2="180" stroke="#111" stroke-width="2"/>
+<circle cx="360" cy="150" r="4" fill="#111"/>
+<text x="406" y="250" font-size="12" text-anchor="start" fill="#111">PROG</text>
+<text x="396" y="241" font-size="11" text-anchor="end" fill="#111">2</text>
+<line x1="345" y1="245" x2="400" y2="245" stroke="#111" stroke-width="2"/>
+<rect x="337" y="252" width="16" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="359" y="274" font-size="13" text-anchor="start" fill="#111" font-weight="bold"></text>
+<text x="359" y="290" font-size="12" text-anchor="start" fill="#111"></text>
+<text x="330" y="274" font-size="13" text-anchor="end" fill="#111" font-weight="bold">R2</text>
+<text x="330" y="290" font-size="12" text-anchor="end" fill="#111">"821"</text>
+<line x1="345" y1="245" x2="345" y2="252" stroke="#111" stroke-width="2"/>
+<line x1="345" y1="302" x2="345" y2="312" stroke="#111" stroke-width="2"/>
+<line x1="333" y1="312" x2="357" y2="312" stroke="#111" stroke-width="2"/>
+<line x1="337" y1="317" x2="353" y2="317" stroke="#111" stroke-width="2"/>
+<line x1="341" y1="322" x2="349" y2="322" stroke="#111" stroke-width="2"/>
+<text x="406" y="305" font-size="12" text-anchor="start" fill="#111">TEMP, GND</text>
+<text x="396" y="296" font-size="11" text-anchor="end" fill="#111">1,3</text>
+<line x1="380" y1="300" x2="400" y2="300" stroke="#111" stroke-width="2"/>
+<line x1="380" y1="300" x2="380" y2="310" stroke="#111" stroke-width="2"/>
+<line x1="368" y1="310" x2="392" y2="310" stroke="#111" stroke-width="2"/>
+<line x1="372" y1="315" x2="388" y2="315" stroke="#111" stroke-width="2"/>
+<line x1="376" y1="320" x2="384" y2="320" stroke="#111" stroke-width="2"/>
+<text x="574" y="155" font-size="12" text-anchor="end" fill="#111">BAT</text>
+<text x="584" y="146" font-size="11" text-anchor="start" fill="#111">5</text>
+<line x1="580" y1="150" x2="630" y2="150" stroke="#111" stroke-width="2"/>
+<rect x="630" y="139" width="30" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="645.0" y="155" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">B+</text>
+<text x="574" y="255" font-size="12" text-anchor="end" fill="#111">CHRG</text>
+<text x="584" y="246" font-size="11" text-anchor="start" fill="#111">7</text>
+<text x="574" y="295" font-size="12" text-anchor="end" fill="#111">STDBY</text>
+<text x="584" y="286" font-size="11" text-anchor="start" fill="#111">6</text>
+<rect x="642" y="189" width="48" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="666.0" y="205" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">VBUS</text>
+<line x1="690" y1="200" x2="710" y2="200" stroke="#111" stroke-width="2"/>
+<rect x="710" y="192" width="60" height="16" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="740" y="187" font-size="12" text-anchor="middle" fill="#111" font-weight="bold">R1 3k</text>
+<line x1="770" y1="200" x2="860" y2="200" stroke="#111" stroke-width="2"/>
+<circle cx="800" cy="200" r="4" fill="#111"/>
+<line x1="800" y1="200" x2="800" y2="208" stroke="#111" stroke-width="2"/>
+<path d="M790 211 L810 211 L800 228 Z" fill="#fff" stroke="#111" stroke-width="2"/>
+<line x1="790" y1="229" x2="810" y2="229" stroke="#111" stroke-width="2"/>
+<line x1="800" y1="208" x2="800" y2="211" stroke="#111" stroke-width="2"/>
+<text x="817" y="225" font-size="13" text-anchor="start" fill="#111" font-weight="bold">RL</text>
+<line x1="800" y1="230" x2="800" y2="250" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="580" y1="250" x2="800" y2="250" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="860" y1="200" x2="860" y2="248" stroke="#111" stroke-width="2"/>
+<path d="M850 251 L870 251 L860 268 Z" fill="#fff" stroke="#111" stroke-width="2"/>
+<line x1="850" y1="269" x2="870" y2="269" stroke="#111" stroke-width="2"/>
+<line x1="860" y1="248" x2="860" y2="251" stroke="#111" stroke-width="2"/>
+<text x="877" y="265" font-size="13" text-anchor="start" fill="#111" font-weight="bold">GL</text>
+<line x1="860" y1="270" x2="860" y2="290" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="580" y1="290" x2="860" y2="290" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="600" y="312" font-size="12" text-anchor="start" fill="#c65a00">Traces reach the LEDs under tape; which LED is on which pin is inferred</text>
+<text x="30" y="352" font-size="12" text-anchor="start" fill="#111">C1 on VBUS. C6 and R13 pads are empty.</text>
+<text x="1080" y="105" font-size="17" text-anchor="start" fill="#111" font-weight="bold">Battery and 3.3 V supply</text>
+<rect x="1120" y="139" width="30" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="1135.0" y="155" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">B+</text>
+<line x1="1150" y1="150" x2="1240" y2="150" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="1178" y1="179" x2="1202" y2="179" stroke="#111" stroke-width="2"/>
+<line x1="1178" y1="185" x2="1202" y2="185" stroke="#111" stroke-width="2"/>
+<line x1="1190" y1="172" x2="1190" y2="179" stroke="#111" stroke-width="2"/>
+<line x1="1190" y1="185" x2="1190" y2="192" stroke="#111" stroke-width="2"/>
+<text x="1207" y="187" font-size="13" text-anchor="start" fill="#111" font-weight="bold">C2</text>
+<line x1="1190" y1="150" x2="1190" y2="172" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="1190" y1="192" x2="1190" y2="202" stroke="#111" stroke-width="2"/>
+<line x1="1178" y1="202" x2="1202" y2="202" stroke="#111" stroke-width="2"/>
+<line x1="1182" y1="207" x2="1198" y2="207" stroke="#111" stroke-width="2"/>
+<line x1="1186" y1="212" x2="1194" y2="212" stroke="#111" stroke-width="2"/>
+<rect x="1240" y="130" width="130" height="70" fill="#fffef2" stroke="#111" stroke-width="2"/>
+<text x="1305" y="160" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">U1 "HT33"</text>
+<text x="1305" y="180" font-size="12" text-anchor="middle" fill="#111">3.3 V regulator</text>
+<line x1="1305" y1="200" x2="1305" y2="210" stroke="#111" stroke-width="2"/>
+<line x1="1305" y1="210" x2="1305" y2="220" stroke="#111" stroke-width="2"/>
+<line x1="1293" y1="220" x2="1317" y2="220" stroke="#111" stroke-width="2"/>
+<line x1="1297" y1="225" x2="1313" y2="225" stroke="#111" stroke-width="2"/>
+<line x1="1301" y1="230" x2="1309" y2="230" stroke="#111" stroke-width="2"/>
+<line x1="1370" y1="150" x2="1480" y2="150" stroke="#111" stroke-width="2"/>
+<rect x="1480" y="139" width="39" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="1499.5" y="155" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">3V3</text>
+<line x1="1418" y1="179" x2="1442" y2="179" stroke="#111" stroke-width="2"/>
+<line x1="1418" y1="185" x2="1442" y2="185" stroke="#111" stroke-width="2"/>
+<line x1="1430" y1="172" x2="1430" y2="179" stroke="#111" stroke-width="2"/>
+<line x1="1430" y1="185" x2="1430" y2="192" stroke="#111" stroke-width="2"/>
+<text x="1447" y="187" font-size="13" text-anchor="start" fill="#111" font-weight="bold">C3</text>
+<line x1="1430" y1="150" x2="1430" y2="172" stroke="#111" stroke-width="2"/>
+<circle cx="1430" cy="150" r="4" fill="#111"/>
+<line x1="1430" y1="192" x2="1430" y2="202" stroke="#111" stroke-width="2"/>
+<line x1="1418" y1="202" x2="1442" y2="202" stroke="#111" stroke-width="2"/>
+<line x1="1422" y1="207" x2="1438" y2="207" stroke="#111" stroke-width="2"/>
+<line x1="1426" y1="212" x2="1434" y2="212" stroke="#111" stroke-width="2"/>
+<text x="1080" y="262" font-size="12" text-anchor="start" fill="#111">B+ and B- solder pads go to the battery. B- = GND.</text>
+<text x="600" y="420" font-size="17" text-anchor="start" fill="#111" font-weight="bold">U2: unmarked SOP-14 (Padauk PMS154C / PFS154 pin names)</text>
+<rect x="700" y="450" width="240" height="400" fill="#fffef2" stroke="#111" stroke-width="2"/>
+<text x="706" y="485" font-size="12" text-anchor="start" fill="#111">PB5</text>
+<text x="696" y="476" font-size="11" text-anchor="end" fill="#111">1</text>
+<line x1="620" y1="480" x2="700" y2="480" stroke="#111" stroke-width="2"/>
+<rect x="572" y="469" width="48" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="596.0" y="485" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">SW_A</text>
+<text x="706" y="540" font-size="12" text-anchor="start" fill="#111">PB6</text>
+<text x="696" y="531" font-size="11" text-anchor="end" fill="#111">2</text>
+<text x="706" y="595" font-size="12" text-anchor="start" fill="#111">PB7</text>
+<text x="696" y="586" font-size="11" text-anchor="end" fill="#111">3</text>
+<line x1="620" y1="590" x2="700" y2="590" stroke="#111" stroke-width="2"/>
+<rect x="572" y="579" width="48" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="596.0" y="595" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">SW_B</text>
+<text x="706" y="650" font-size="12" text-anchor="start" fill="#111">VDD</text>
+<text x="696" y="641" font-size="11" text-anchor="end" fill="#111">4</text>
+<line x1="620" y1="645" x2="700" y2="645" stroke="#111" stroke-width="2"/>
+<rect x="581" y="634" width="39" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="600.5" y="650" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">3V3</text>
+<text x="706" y="705" font-size="12" text-anchor="start" fill="#111">PA7</text>
+<text x="696" y="696" font-size="11" text-anchor="end" fill="#111">5</text>
+<line x1="620" y1="700" x2="700" y2="700" stroke="#111" stroke-width="2"/>
+<rect x="563" y="689" width="57" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="591.5" y="705" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">LIGHT</text>
+<text x="706" y="760" font-size="12" text-anchor="start" fill="#111">PA6</text>
+<text x="696" y="751" font-size="11" text-anchor="end" fill="#111">6</text>
+<line x1="620" y1="755" x2="700" y2="755" stroke="#111" stroke-width="2"/>
+<rect x="581" y="744" width="39" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="600.5" y="760" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">PIR</text>
+<text x="706" y="815" font-size="12" text-anchor="start" fill="#111">PA5</text>
+<text x="696" y="806" font-size="11" text-anchor="end" fill="#111">7</text>
+<line x1="680" y1="810" x2="700" y2="810" stroke="#111" stroke-width="2"/>
+<text x="672" y="815" font-size="12" text-anchor="end" fill="#c65a00">? no trace seen</text>
+<text x="934" y="485" font-size="12" text-anchor="end" fill="#111">PB2</text>
+<text x="944" y="476" font-size="11" text-anchor="start" fill="#111">14</text>
+<line x1="940" y1="480" x2="1010" y2="480" stroke="#111" stroke-width="2"/>
+<rect x="1010" y="469" width="57" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="1038.5" y="485" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">BTN_L</text>
+<text x="934" y="540" font-size="12" text-anchor="end" fill="#111">PB1</text>
+<text x="944" y="531" font-size="11" text-anchor="start" fill="#111">13</text>
+<line x1="940" y1="535" x2="1010" y2="535" stroke="#111" stroke-width="2"/>
+<rect x="1010" y="524" width="57" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="1038.5" y="540" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">BTN_R</text>
+<text x="934" y="595" font-size="12" text-anchor="end" fill="#111">PB0</text>
+<text x="944" y="586" font-size="11" text-anchor="start" fill="#111">12</text>
+<line x1="940" y1="590" x2="960" y2="590" stroke="#111" stroke-width="2"/>
+<text x="968" y="595" font-size="12" text-anchor="start" fill="#c65a00">? no trace seen</text>
+<text x="934" y="650" font-size="12" text-anchor="end" fill="#111">GND</text>
+<text x="944" y="641" font-size="11" text-anchor="start" fill="#111">11</text>
+<line x1="940" y1="645" x2="975" y2="645" stroke="#111" stroke-width="2"/>
+<line x1="975" y1="645" x2="975" y2="655" stroke="#111" stroke-width="2"/>
+<line x1="963" y1="655" x2="987" y2="655" stroke="#111" stroke-width="2"/>
+<line x1="967" y1="660" x2="983" y2="660" stroke="#111" stroke-width="2"/>
+<line x1="971" y1="665" x2="979" y2="665" stroke="#111" stroke-width="2"/>
+<text x="934" y="705" font-size="12" text-anchor="end" fill="#111">PA0</text>
+<text x="944" y="696" font-size="11" text-anchor="start" fill="#111">10</text>
+<line x1="940" y1="700" x2="1010" y2="700" stroke="#111" stroke-width="2"/>
+<rect x="1010" y="689" width="66" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="1043.0" y="705" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">GATE_2</text>
+<text x="934" y="760" font-size="12" text-anchor="end" fill="#111">PA4</text>
+<text x="944" y="751" font-size="11" text-anchor="start" fill="#111">9</text>
+<line x1="940" y1="755" x2="960" y2="755" stroke="#111" stroke-width="2"/>
+<text x="968" y="760" font-size="12" text-anchor="start" fill="#c65a00">? no trace seen</text>
+<text x="934" y="815" font-size="12" text-anchor="end" fill="#111">PA3</text>
+<text x="944" y="806" font-size="11" text-anchor="start" fill="#111">8</text>
+<line x1="940" y1="810" x2="1010" y2="810" stroke="#111" stroke-width="2"/>
+<rect x="1010" y="799" width="66" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="1043.0" y="815" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">GATE_1</text>
+<line x1="500" y1="535" x2="700" y2="535" stroke="#111" stroke-width="2"/>
+<rect x="492" y="560" width="16" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="514" y="582" font-size="13" text-anchor="start" fill="#111" font-weight="bold">R12</text>
+<text x="514" y="598" font-size="12" text-anchor="start" fill="#111">1M</text>
+<line x1="500" y1="535" x2="500" y2="560" stroke="#111" stroke-width="2"/>
+<line x1="500" y1="610" x2="500" y2="630" stroke="#111" stroke-width="2"/>
+<rect x="461" y="630" width="39" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="480.5" y="646" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">3V3</text>
+<text x="700" y="880" font-size="13" text-anchor="start" fill="#c65a00">Pins 7, 9 and 12 may be unused</text>
+<text x="30" y="420" font-size="17" text-anchor="start" fill="#111" font-weight="bold">Light sensor</text>
+<rect x="51" y="439" width="39" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="70.5" y="455" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">3V3</text>
+<line x1="90" y1="450" x2="130" y2="450" stroke="#111" stroke-width="2"/>
+<line x1="130" y1="450" x2="130" y2="470" stroke="#111" stroke-width="2"/>
+<rect x="112" y="470" width="36" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="130" y="500" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">LS</text>
+<line x1="130" y1="520" x2="130" y2="560" stroke="#111" stroke-width="2"/>
+<circle cx="130" cy="540" r="4" fill="#111"/>
+<line x1="130" y1="540" x2="200" y2="540" stroke="#111" stroke-width="2"/>
+<rect x="200" y="529" width="57" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="228.5" y="545" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">LIGHT</text>
+<rect x="122" y="560" width="16" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="144" y="582" font-size="13" text-anchor="start" fill="#111" font-weight="bold">R9</text>
+<text x="144" y="598" font-size="12" text-anchor="start" fill="#111">820k</text>
+<line x1="130" y1="610" x2="130" y2="620" stroke="#111" stroke-width="2"/>
+<line x1="118" y1="620" x2="142" y2="620" stroke="#111" stroke-width="2"/>
+<line x1="122" y1="625" x2="138" y2="625" stroke="#111" stroke-width="2"/>
+<line x1="126" y1="630" x2="134" y2="630" stroke="#111" stroke-width="2"/>
+<text x="30" y="652" font-size="12" text-anchor="start" fill="#c65a00">Lower R9 = needs more light to read "day"</text>
+<text x="30" y="710" font-size="17" text-anchor="start" fill="#111" font-weight="bold">Motion sensor</text>
+<rect x="120" y="735" width="130" height="100" fill="#fffef2" stroke="#111" stroke-width="2"/>
+<text x="185" y="780" font-size="15" text-anchor="middle" fill="#111" font-weight="bold">PIR</text>
+<text x="185" y="798" font-size="12" text-anchor="middle" fill="#111">"HX-001"</text>
+<line x1="250" y1="785" x2="300" y2="785" stroke="#111" stroke-width="2"/>
+<rect x="300" y="774" width="39" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="319.5" y="790" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">PIR</text>
+<rect x="36" y="744" width="39" height="22" rx="4" fill="#eaf2fb" stroke="#c65a00"/>
+<text x="55.5" y="760" font-size="13" text-anchor="middle" fill="#c65a00" font-weight="bold">3V3</text>
+<line x1="75" y1="755" x2="120" y2="755" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="90" y1="815" x2="120" y2="815" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="90" y1="815" x2="90" y2="825" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="78" y1="825" x2="102" y2="825" stroke="#111" stroke-width="2"/>
+<line x1="82" y1="830" x2="98" y2="830" stroke="#111" stroke-width="2"/>
+<line x1="86" y1="835" x2="94" y2="835" stroke="#111" stroke-width="2"/>
+<text x="30" y="862" font-size="12" text-anchor="start" fill="#c65a00">C4 nearby, probably supply filter</text>
+<text x="30" y="920" font-size="17" text-anchor="start" fill="#111" font-weight="bold">Slide switch: on / off / motion</text>
+<rect x="120" y="945" width="110" height="120" fill="#fffef2" stroke="#111" stroke-width="2"/>
+<text x="175" y="1000" font-size="15" text-anchor="middle" fill="#111" font-weight="bold">SW</text>
+<line x1="230" y1="965" x2="420" y2="965" stroke="#111" stroke-width="2"/>
+<rect x="420" y="954" width="48" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="444.0" y="970" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">SW_A</text>
+<line x1="230" y1="1045" x2="420" y2="1045" stroke="#111" stroke-width="2"/>
+<rect x="420" y="1034" width="48" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="444.0" y="1050" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">SW_B</text>
+<rect x="282" y="985" width="16" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="304" y="1007" font-size="13" text-anchor="start" fill="#111" font-weight="bold">R10</text>
+<text x="304" y="1023" font-size="12" text-anchor="start" fill="#111">1M</text>
+<line x1="290" y1="965" x2="290" y2="985" stroke="#111" stroke-width="2"/>
+<circle cx="290" cy="965" r="4" fill="#111"/>
+<line x1="80" y1="1005" x2="120" y2="1005" stroke="#111" stroke-width="2"/>
+<line x1="80" y1="1005" x2="80" y2="1015" stroke="#111" stroke-width="2"/>
+<line x1="68" y1="1015" x2="92" y2="1015" stroke="#111" stroke-width="2"/>
+<line x1="72" y1="1020" x2="88" y2="1020" stroke="#111" stroke-width="2"/>
+<line x1="76" y1="1025" x2="84" y2="1025" stroke="#111" stroke-width="2"/>
+<text x="335" y="1015" font-size="12" text-anchor="start" fill="#c65a00">other end: 3V3 ?</text>
+<rect x="332" y="1070" width="16" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="354" y="1092" font-size="13" text-anchor="start" fill="#111" font-weight="bold">R11</text>
+<text x="354" y="1108" font-size="12" text-anchor="start" fill="#111">1M</text>
+<line x1="340" y1="1045" x2="340" y2="1070" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="330" y="1136" font-size="12" text-anchor="start" fill="#c65a00">other end: 3V3 ?</text>
+<text x="30" y="1092" font-size="12" text-anchor="start" fill="#111">Left: SW_B to GND</text>
+<text x="30" y="1108" font-size="12" text-anchor="start" fill="#111">Middle: both open</text>
+<text x="30" y="1124" font-size="12" text-anchor="start" fill="#111">Right: SW_A to GND</text>
+<text x="1180" y="420" font-size="17" text-anchor="start" fill="#111" font-weight="bold">Buttons</text>
+<rect x="1203" y="449" width="57" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="1231.5" y="465" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">BTN_L</text>
+<line x1="1260" y1="460" x2="1300" y2="460" stroke="#111" stroke-width="2"/>
+<line x1="1300" y1="448" x2="1340" y2="448" stroke="#111" stroke-width="2"/>
+<circle cx="1303" cy="460" r="4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="1337" cy="460" r="4" fill="#fff" stroke="#111" stroke-width="2"/>
+<line x1="1341" y1="460" x2="1380" y2="460" stroke="#111" stroke-width="2"/>
+<line x1="1380" y1="460" x2="1380" y2="470" stroke="#111" stroke-width="2"/>
+<line x1="1368" y1="470" x2="1392" y2="470" stroke="#111" stroke-width="2"/>
+<line x1="1372" y1="475" x2="1388" y2="475" stroke="#111" stroke-width="2"/>
+<line x1="1376" y1="480" x2="1384" y2="480" stroke="#111" stroke-width="2"/>
+<text x="1410" y="465" font-size="13" text-anchor="start" fill="#111">left</text>
+<rect x="1203" y="509" width="57" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="1231.5" y="525" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">BTN_R</text>
+<line x1="1260" y1="520" x2="1300" y2="520" stroke="#111" stroke-width="2"/>
+<line x1="1300" y1="508" x2="1340" y2="508" stroke="#111" stroke-width="2"/>
+<circle cx="1303" cy="520" r="4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="1337" cy="520" r="4" fill="#fff" stroke="#111" stroke-width="2"/>
+<line x1="1341" y1="520" x2="1380" y2="520" stroke="#111" stroke-width="2"/>
+<line x1="1380" y1="520" x2="1380" y2="530" stroke="#111" stroke-width="2"/>
+<line x1="1368" y1="530" x2="1392" y2="530" stroke="#111" stroke-width="2"/>
+<line x1="1372" y1="535" x2="1388" y2="535" stroke="#111" stroke-width="2"/>
+<line x1="1376" y1="540" x2="1384" y2="540" stroke="#111" stroke-width="2"/>
+<text x="1410" y="525" font-size="13" text-anchor="start" fill="#111">right</text>
+<text x="1080" y="630" font-size="17" text-anchor="start" fill="#111" font-weight="bold">LED channels</text>
+<rect x="1230" y="654" width="30" height="22" rx="4" fill="#eaf2fb" stroke="#c65a00"/>
+<text x="1245.0" y="670" font-size="13" text-anchor="middle" fill="#c65a00" font-weight="bold">B+</text>
+<line x1="1260" y1="665" x2="1300" y2="665" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="1300" y1="665" x2="1300" y2="680" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M1290 683 L1310 683 L1300 700 Z" fill="#fff" stroke="#111" stroke-width="2"/>
+<line x1="1290" y1="701" x2="1310" y2="701" stroke="#111" stroke-width="2"/>
+<line x1="1300" y1="680" x2="1300" y2="683" stroke="#111" stroke-width="2"/>
+<text x="1317" y="697" font-size="13" text-anchor="start" fill="#111" font-weight="bold">LED strip</text>
+<line x1="1300" y1="702" x2="1300" y2="725" stroke="#111" stroke-width="2"/>
+<rect x="1292" y="725" width="16" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="1314" y="747" font-size="13" text-anchor="start" fill="#111" font-weight="bold">2 x 3.9R</text>
+<text x="1314" y="763" font-size="12" text-anchor="start" fill="#111">parallel</text>
+<line x1="1300" y1="775" x2="1300" y2="830" stroke="#111" stroke-width="2"/>
+<rect x="1275" y="830" width="50" height="50" fill="#fffef2" stroke="#111" stroke-width="2"/>
+<text x="1300" y="860" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Q2</text>
+<text x="1332" y="848" font-size="11" text-anchor="start" fill="#111">"3400"</text>
+<text x="1332" y="862" font-size="11" text-anchor="start" fill="#111">N-MOSFET</text>
+<line x1="1300" y1="880" x2="1300" y2="900" stroke="#111" stroke-width="2"/>
+<line x1="1300" y1="900" x2="1300" y2="910" stroke="#111" stroke-width="2"/>
+<line x1="1288" y1="910" x2="1312" y2="910" stroke="#111" stroke-width="2"/>
+<line x1="1292" y1="915" x2="1308" y2="915" stroke="#111" stroke-width="2"/>
+<line x1="1296" y1="920" x2="1304" y2="920" stroke="#111" stroke-width="2"/>
+<rect x="1084" y="844" width="66" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="1117.0" y="860" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">GATE_2</text>
+<line x1="1150" y1="855" x2="1170" y2="855" stroke="#111" stroke-width="2"/>
+<rect x="1170" y="847" width="60" height="16" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="1200" y="842" font-size="12" text-anchor="middle" fill="#111" font-weight="bold">R3 470</text>
+<line x1="1230" y1="855" x2="1275" y2="855" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="1250" y1="855" x2="1250" y2="880" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<rect x="1242" y="880" width="16" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="1264" y="902" font-size="13" text-anchor="start" fill="#111" font-weight="bold"></text>
+<text x="1264" y="918" font-size="12" text-anchor="start" fill="#111"></text>
+<text x="1236" y="902" font-size="13" text-anchor="end" fill="#111" font-weight="bold">R4</text>
+<text x="1236" y="918" font-size="12" text-anchor="end" fill="#111">51k</text>
+<line x1="1250" y1="930" x2="1250" y2="940" stroke="#111" stroke-width="2"/>
+<line x1="1238" y1="940" x2="1262" y2="940" stroke="#111" stroke-width="2"/>
+<line x1="1242" y1="945" x2="1258" y2="945" stroke="#111" stroke-width="2"/>
+<line x1="1246" y1="950" x2="1254" y2="950" stroke="#111" stroke-width="2"/>
+<rect x="1550" y="654" width="30" height="22" rx="4" fill="#eaf2fb" stroke="#c65a00"/>
+<text x="1565.0" y="670" font-size="13" text-anchor="middle" fill="#c65a00" font-weight="bold">B+</text>
+<line x1="1580" y1="665" x2="1620" y2="665" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="1620" y1="665" x2="1620" y2="680" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M1610 683 L1630 683 L1620 700 Z" fill="#fff" stroke="#111" stroke-width="2"/>
+<line x1="1610" y1="701" x2="1630" y2="701" stroke="#111" stroke-width="2"/>
+<line x1="1620" y1="680" x2="1620" y2="683" stroke="#111" stroke-width="2"/>
+<text x="1637" y="697" font-size="13" text-anchor="start" fill="#111" font-weight="bold">LED strip</text>
+<line x1="1620" y1="702" x2="1620" y2="725" stroke="#111" stroke-width="2"/>
+<rect x="1612" y="725" width="16" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="1634" y="747" font-size="13" text-anchor="start" fill="#111" font-weight="bold">2 x 4.3R</text>
+<text x="1634" y="763" font-size="12" text-anchor="start" fill="#111">parallel</text>
+<line x1="1620" y1="775" x2="1620" y2="830" stroke="#111" stroke-width="2"/>
+<rect x="1595" y="830" width="50" height="50" fill="#fffef2" stroke="#111" stroke-width="2"/>
+<text x="1620" y="860" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Q1</text>
+<text x="1652" y="848" font-size="11" text-anchor="start" fill="#111">"3400"</text>
+<text x="1652" y="862" font-size="11" text-anchor="start" fill="#111">N-MOSFET</text>
+<line x1="1620" y1="880" x2="1620" y2="900" stroke="#111" stroke-width="2"/>
+<line x1="1620" y1="900" x2="1620" y2="910" stroke="#111" stroke-width="2"/>
+<line x1="1608" y1="910" x2="1632" y2="910" stroke="#111" stroke-width="2"/>
+<line x1="1612" y1="915" x2="1628" y2="915" stroke="#111" stroke-width="2"/>
+<line x1="1616" y1="920" x2="1624" y2="920" stroke="#111" stroke-width="2"/>
+<rect x="1404" y="844" width="66" height="22" rx="4" fill="#eaf2fb" stroke="#0b5394"/>
+<text x="1437.0" y="860" font-size="13" text-anchor="middle" fill="#0b5394" font-weight="bold">GATE_1</text>
+<line x1="1470" y1="855" x2="1490" y2="855" stroke="#111" stroke-width="2"/>
+<rect x="1490" y="847" width="60" height="16" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="1520" y="842" font-size="12" text-anchor="middle" fill="#111" font-weight="bold">R8 470</text>
+<line x1="1550" y1="855" x2="1595" y2="855" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="1570" y1="855" x2="1570" y2="880" stroke="#c65a00" stroke-width="2" stroke-dasharray="6 4"/>
+<rect x="1562" y="880" width="16" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="1584" y="902" font-size="13" text-anchor="start" fill="#111" font-weight="bold"></text>
+<text x="1584" y="918" font-size="12" text-anchor="start" fill="#111"></text>
+<text x="1556" y="902" font-size="13" text-anchor="end" fill="#111" font-weight="bold">R7</text>
+<text x="1556" y="918" font-size="12" text-anchor="end" fill="#111">51k</text>
+<line x1="1570" y1="930" x2="1570" y2="940" stroke="#111" stroke-width="2"/>
+<line x1="1558" y1="940" x2="1582" y2="940" stroke="#111" stroke-width="2"/>
+<line x1="1562" y1="945" x2="1578" y2="945" stroke="#111" stroke-width="2"/>
+<line x1="1566" y1="950" x2="1574" y2="950" stroke="#111" stroke-width="2"/>
+<text x="1080" y="985" font-size="12" text-anchor="start" fill="#111">Left connector = Q2, right connector = Q1 (USB at top).</text>
+<text x="1080" y="1003" font-size="12" text-anchor="start" fill="#c65a00">LED strips on B+, resistor-to-gate wiring and MOSFET pinout are inferred.</text>
+</svg>

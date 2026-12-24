@@ -1,0 +1,118 @@
+name: Firmware release
+
+# Publishes a Whisker firmware release when a merge to main brings a version
+# in firmware/app/VERSION that has no tag yet (docs/releasing.md): builds
+# every variant signed with the Whisker key, tags fw-vX.Y.Z and attaches
+# the files to a GitHub pre-release.
+#
+# Run by hand on another branch, or on a pull request that changes the
+# release files, it builds them as an artifact and publishes nothing: a dry
+# run.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - ".github/workflows/release-fw.yml"
+      - "firmware/scripts/release_files.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-fw-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      build: ${{ steps.version.outputs.build }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compare the version with the tags
+        id: version
+        run: |
+          tag=$(python3 firmware/scripts/release_files.py tag)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          publish=false
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            publish=true
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            if git diff --quiet "$tag" HEAD -- firmware; then
+              echo "$tag is released and firmware/ has not changed since: nothing to do."
+              echo "build=false" >> "$GITHUB_OUTPUT"
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$publish" = true ]; then
+              echo "::error::firmware/ changed since $tag, but firmware/app/VERSION still says that version. Bump it on develop."
+              exit 1
+            fi
+            echo "::warning::$tag is already released: this dry run builds it again."
+          fi
+          if [ "$publish" = true ]; then
+            # Fails now, not after the build, if the changelog has no section.
+            python3 firmware/scripts/release_files.py notes
+          fi
+          echo "build=true" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    uses: ./.github/workflows/firmware.yml
+    with:
+      release: true
+    secrets: inherit
+
+  publish:
+    name: Publish
+    needs: [check, build]
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Download the release files
+        uses: actions/download-artifact@v8
+        with:
+          name: whisker-release
+          path: release
+
+      - name: Check the files are this commit's
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          manifest = json.load(open("release/manifest.json"))
+          assert manifest["tag"] == os.environ["TAG"], manifest["tag"]
+          assert manifest["commit"] == os.environ["GITHUB_SHA"], manifest["commit"]
+          for name, variant in manifest["variants"].items():
+              for kind in ("uf2", "bin", "elf"):
+                  assert os.path.isfile("release/" + variant[kind]), variant[kind]
+          print(sorted(manifest["variants"]))
+          EOF
+
+      - name: Tag and publish a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          python3 firmware/scripts/release_files.py notes > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" release/* --prerelease --target "$GITHUB_SHA" \
+            --title "Whisker firmware ${TAG#fw-v}" --notes-file "$RUNNER_TEMP/notes.md"

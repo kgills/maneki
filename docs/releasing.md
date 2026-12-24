@@ -96,8 +96,8 @@ For each part, the release step compares its version with the existing tags:
 Publishing is not deploying. Nothing is installed on a Whisker, and no
 boards are ordered, by this step.
 
-The release step is not automated yet. Until the CI workflows exist, do it
-by hand after the merge:
+For firmware this is automated (Firmware release, below). Hardware and
+hub releases are not yet; do those by hand after the merge:
 
 ```
 git checkout main && git pull
@@ -117,24 +117,97 @@ On `develop`:
 
 Release:
 4. Open a pull request from `develop` to `main` and merge it. The firmware
-   is built and published as a pre-release.
+   is built and published as a pre-release (below).
 
-Promote:
-5. Flash one physical node over USB and check: boots, advertises, reports
-   the new version, sleep current matches `docs/power.md`.
-6. Update a second node wirelessly from the previous release and confirm it
-   comes back reporting the new version.
-7. If both pass, clear the pre-release flag on the GitHub Release. Only
-   releases without that flag are installed on nodes in use. If either
-   fails, leave it as a pre-release and fix forward with a new version.
+Promote, on one Neko and its test nodes (`neko-update rollout`,
+`hub/README.md`). Test nodes are marked `test = true` in Neko's node list:
+at least one of each variant in use, running the previous release, with
+their USB port within reach so that a bad image can be replaced over USB.
 
-**Signing**: published images are unsigned. Sign on your own machine when
-installing. The signing key stays outside the repository and outside
-GitHub; losing it means nodes in the field can no longer be updated
-wirelessly, so keep a backup.
+5. On Neko, `sudo /opt/neko/venv/bin/neko-update rollout --dry-run`, then
+   without `--dry-run`. A pre-release goes to the test nodes only; each
+   must come back running the new image, confirmed.
+6. Leave them a day. Their reports keep arriving every minute, the values
+   are plausible, and `neko-update info <address>` still reaches each one:
+   a release that breaks the slot could not be replaced over Bluetooth.
+7. Flash one test node over USB with the new `.uf2` and check: boots,
+   advertises, reports, sleep current matches `docs/power.md`. Then flash
+   it with the previous release's `.uf2`, to show it can be recovered, and
+   roll the pre-release out to it again.
+8. If all pass, clear the pre-release flag:
+   `gh release edit fw-vX.Y.Z --prerelease=false`. Only releases without
+   that flag go to nodes in use. If any fails, leave it as a pre-release
+   and fix forward with a new version.
+9. On Neko, `sudo /opt/neko/venv/bin/neko-update rollout`: every listed
+   node, test nodes first (they already run it, so they are skipped). It
+   stops at the first node that fails; that node keeps its old image if
+   the new one did not confirm itself. Find out why before rolling out
+   again.
 
-The build command and artifact list will be added here, with a
-`scripts/release-fw.sh`, once the application and bootloader exist.
+**Signing**: CI signs every firmware build with the Whisker key, an ECDSA
+P-256 key held as the repository secret `MCUBOOT_SIGNING_KEY`. Its public
+half is `firmware/keys/whisker-signing.pub`; MCUboot is built with it and
+accepts only images signed with that key. CI stops if the secret does not
+match the public key, and verifies each image it built against it.
+
+- Builds without the secret (local builds, and pull requests from forks)
+  use MCUboot's public sample key, and CI warns about it. Anyone can sign
+  an image such a node accepts, so only CI builds signed with the Whisker
+  key go on nodes in use.
+- Anyone who can run workflows in this repository can have images signed.
+- Keep an offline backup of the private key. If it is lost, nodes can
+  still be updated over USB, but no longer wirelessly. If it leaks, make a
+  new key, replace the public key and the secret, and reflash every node
+  over USB.
+
+Tested on 2026-12-20 on one module, flashed over USB with a CI build signed
+this way, and then sent images over the connection slot (`downlink.md`):
+an image signed with the sample key was received, refused by MCUboot at the
+restart and erased, and the old image kept running; an image signed with
+the Whisker key was accepted, started and confirmed itself.
+
+### Firmware release workflow
+
+`.github/workflows/release-fw.yml` runs on every push to `main`:
+
+- If `firmware/app/VERSION` has a version with no `fw-vX.Y.Z` tag yet, it
+  builds every variant with the Whisker key (through `firmware.yml`),
+  tags the merge commit and publishes a GitHub pre-release. The notes are
+  the changelog section headed `## fw-vX.Y.Z (date)`; the run stops
+  before building if there is none.
+- If the version is tagged and nothing under `firmware/` changed since,
+  it does nothing.
+- If the version is tagged but `firmware/` changed, it fails: bump the
+  version on `develop`.
+
+Run by hand on another branch (Actions, Firmware release, Run workflow),
+or on a pull request that changes the workflow or `release_files.py`, it
+builds the same files as the artifact `whisker-release` and publishes
+nothing.
+
+Each release carries, for each variant (`firmware/scripts/release_files.py`):
+
+| File | Use |
+|---|---|
+| `whisker-fw-vX.Y.Z-<variant>.uf2` | Flash over USB (MCUboot and the application) |
+| `whisker-fw-vX.Y.Z-<variant>.bin` | The signed image, to send over Bluetooth (`neko-update send`) |
+| `whisker-fw-vX.Y.Z-<variant>.elf` | Symbols, for debugging that version |
+
+| Variant | Build | Updates over Bluetooth |
+|---|---|---|
+| `plain` | The default: no connection slot | No, USB only |
+| `slot` | `slot.conf`: slot in every fourth report, pairing | Yes, from the paired Neko |
+| `lamp` | `light.conf;slot.conf` and `light.overlay` | Yes, slot in every report |
+
+Never send one variant's image to a node running another: a lamp given
+`slot` loses its lamp, and a node given `plain` can no longer be updated
+over Bluetooth.
+
+`manifest.json` lists the variants for Neko: for each, its files, the
+image's size, its SHA-256 (as MCUmgr reports it for the image on a node,
+so Neko can tell whether a node already runs it) and `slot_every`, every
+how many reports the variant has a slot (`null` without one).
+`SOURCE_COMMIT` holds the commit built.
 
 ## Hardware release
 

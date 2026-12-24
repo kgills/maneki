@@ -1,0 +1,286 @@
+# Neko
+
+The Maneki hub, in Python. See `docs/architecture.md` for the plan.
+
+Built so far: the **listener**, which scans for Whisker advertisements and
+reports each one once: printed as a JSON line, and published to MQTT; and
+the **store**, which keeps the published reports in a database on the main
+Neko. Rules and the API are not built yet.
+
+## Run on the Pi
+
+Needs Python 3.10 or later and Bluetooth turned on (see below). On the
+main Neko, install the MQTT broker, then the listener and the store as
+services, from a copy of this folder on the Pi:
+
+```
+sudo apt install mosquitto mosquitto-clients
+sudo deploy/install.sh --main
+```
+
+A satellite needs only the listener: `sudo deploy/install.sh`.
+
+`deploy/install.sh` installs the package into a venv in `/opt/neko`, the
+systemd services, and their settings in `/etc/default/neko-listener` and
+`/etc/default/neko-store` (only the first time; later runs keep your
+edits). It then enables and restarts the services, so it also upgrades: run
+it again from a newer copy.
+
+The services start at boot, and systemd restarts them 5 s after any crash,
+indefinitely. The listener runs as a throwaway user (`DynamicUser`) with one
+capability, `CAP_NET_RAW`, which raw Bluetooth sockets need; not as root.
+
+```
+systemctl status neko-listener              # running?
+journalctl -u neko-listener -f              # its log, and every report
+sudo systemctl restart neko-listener        # after editing the settings
+```
+
+Watch what reaches the broker with:
+
+```
+mosquitto_sub -h localhost -v -t 'maneki/#'
+```
+
+To run it by hand instead (stop the service first: only one scanner may
+use the controller), with or without `--mqtt-host`:
+
+```
+python3 -m venv .venv && .venv/bin/pip install .
+sudo .venv/bin/neko-listen --mqtt-host localhost
+```
+
+Each report is printed as it arrives:
+
+```
+{"time": "2026-12-10T03:42:57.982+00:00", "clock_synced": true,
+ "boot_id": "553e082a-6532-4232-b29b-37014edf1feb", "uptime_s": 5041.207,
+ "address": "E6:F2:F5:CF:46:18", "rssi": -46,
+ "packet_id": 19, "temperature_c": 19.75, "voltage_v": 4.375, "firmware": "0.1.0",
+ "raw": "0201061016d2fc40001302b7070c1711f2000100"}
+```
+
+The keys are the BTHome objects in `docs/protocol.md`, with their unit in
+the name. `rssi` is the first copy of the report heard; `raw` is the whole
+advertisement.
+
+Options: `--duration SECONDS` to stop after a while, `--device N` for a
+controller other than `hci0`, `--dedupe-window SECONDS` (default 30).
+
+### MQTT
+
+Topics and the report format are in `docs/architecture.md` (MQTT topics).
+In short, each report goes to
+`maneki/listener/<listener>/whisker/<address>`, and
+`maneki/listener/<listener>/status` holds `online` or `offline`
+(retained; `offline` is also the last will).
+
+Options: `--mqtt-port` (default 1883), `--listener-id` (default: the
+hostname), `--topic-prefix` (default `maneki`).
+
+If the broker goes away the listener keeps scanning, queues reports (up to
+1000) and sends them when it reconnects. Mosquitto's default settings
+accept connections only from the same machine, which is enough while the
+listener and broker share a Pi.
+
+### Stored reports
+
+The `neko-store` service writes every report to the SQLite database
+`/var/lib/neko/neko.db`, as the system user `neko`. Reports are written in
+batches, after at most 5 minutes (`--flush-seconds`) or 20 reports, to
+spare the SD card, so the newest ones are not there yet. To look at them
+(`install.sh --main` installs `sqlite3`):
+
+```
+sudo -u neko sqlite3 -box /var/lib/neko/neko.db "
+  SELECT datetime(time_ms / 1000, 'unixepoch', 'localtime') AS time,
+         address, packet_id, temperature_c, voltage_v, listener, rssi
+  FROM report JOIN reception ON report_id = report.id
+  ORDER BY time_ms DESC LIMIT 20"
+```
+
+| Table | One row per | Columns |
+|---|---|---|
+| `report` | Report a Whisker sent | `time_ms` (UTC, when it was heard), `address`, one column per BTHome object named as in MQTT, `raw` |
+| `reception` | Listener that heard it | `report_id`, `listener`, `rssi` |
+| `uncertain_time` | Report whose time may be wrong (below) | `report_id`, `listener`, `boot_id`, `uptime_ms` |
+
+- If the store stops or crashes, the broker keeps its reports (Mosquitto:
+  up to 1000) and delivers them when it is back.
+- A power cut loses the reports not written yet, normally the last 5
+  minutes.
+- A report takes about 150 bytes. One node reporting every minute adds
+  about 80 MB a year. Nothing is deleted automatically.
+- The Pi has no clock battery, so after a start its clock is behind until
+  it gets the time from the network. Reports heard before that are stored
+  at once and listed in the table `uncertain_time`. When the listener's
+  clock is set, the store corrects their times and removes them from it.
+  They stay listed, with a wrong time, if the Pi stops before its clock was
+  ever set. This relies on `systemd-timesyncd`, which Raspberry Pi OS uses.
+- To copy the database while the store runs, use `.backup` in `sqlite3`,
+  not `cp`.
+- When a new version of the store upgrades the database, it first keeps a
+  copy next to it, `/var/lib/neko/neko.db.v<old version>-<UTC time>`.
+  These are not deleted automatically.
+
+### Backup
+
+On the main Neko, the `neko-backup.timer` runs `neko-backup` every night at
+03:30 (up to 30 minutes later; at the next start if the Pi was off). It
+copies the database safely while the store runs, checks and compresses the
+copy, and uploads it with [rclone](https://rclone.org) as
+`neko-<UTC time>.db.gz`. It then deletes old copies on the remote, keeping
+the newest 30 (`--keep`) and the first copy of every month. It never
+deletes a file whose name it did not make, and deletes nothing if the
+upload failed. A failed backup shows in `systemctl --failed`; its messages
+are in `journalctl -u neko-backup`.
+
+The remote is set in `/etc/default/neko-backup`; by default the folder
+`maneki-backup` on the rclone remote `gdrive`. The backups are not
+encrypted: anyone with access to that Google account can read the sensor
+history.
+
+**Setting it up**, once:
+
+1. In the Google Cloud console, make an OAuth client of type "Desktop
+   app" in a project with the Google Drive API enabled, and publish the
+   app (in "Testing", Google ends its access after a week). rclone's
+   [Drive instructions](https://rclone.org/drive/#making-your-own-client-id)
+   cover this.
+2. `sudo apt install rclone` on the Pi.
+3. On a computer with a browser, run `rclone config` and make a remote
+   named `gdrive`: storage `drive`, your client id and secret, scope
+   `drive.file` (rclone can then reach only the files it made). Sign in when
+   the browser opens.
+4. Copy that remote's settings to the Pi as `/var/lib/neko/rclone.conf`,
+   readable only by `neko`, and remove them from the computer:
+   ```
+   sudo install -o neko -g neko -m 600 rclone.conf /var/lib/neko/rclone.conf
+   ```
+   The file holds the sign-in. Never commit it or paste it anywhere.
+5. Run a backup now, and check it:
+   ```
+   sudo systemctl start neko-backup
+   journalctl -u neko-backup -n 5
+   ```
+
+Do not run rclone with that file as root: when rclone renews the
+sign-in it rewrites the file, which would then belong to root, and the
+backups would fail.
+
+**Restoring**, on a Pi with Neko installed (`--main`), for example after
+the SD card failed. Reports that came in after the copy are lost, except
+those the broker still holds for the store.
+
+Download the copy you want from the `maneki-backup` folder on Google
+Drive (in a browser, or with rclone on your computer) and copy it to the
+Pi. Then, on the Pi:
+
+```
+gunzip neko-<time>.db.gz
+mv neko-<time>.db neko.db
+sqlite3 neko.db "PRAGMA integrity_check"      # must print: ok
+sudo systemctl stop neko-store
+sudo rm -f /var/lib/neko/neko.db-wal /var/lib/neko/neko.db-shm
+sudo install -o neko -g neko -m 640 neko.db /var/lib/neko/neko.db
+sudo systemctl start neko-store
+```
+
+Remove the old `-wal` and `-shm` files as shown: left in place, they
+would be applied to the restored database and damage it. On a new card,
+set up the backup again from step 2; the Google client stays the same.
+
+### Pairing and firmware updates
+
+`neko-update` pairs with a Whisker and sends it new firmware, in the
+node's connection slots (`docs/downlink.md`). It needs firmware built with
+`slot.conf`, and runs as root on the Pi whose controller hears the node,
+with the listener and the MQTT broker running: it times the slots from
+the node's reports. For each connection it stops the listener and starts
+it again, so other nodes' reports are missed for about a minute.
+
+Pair once, with the node plugged by USB into a computer that can reach
+Neko over SSH (Neko itself works too). The node gives one-use pairing
+data on its USB serial port, and the script passes it to Neko on stdin:
+
+```
+scripts/pair-whisker.sh /dev/ttyACM0 neko-0.local
+```
+
+Then, on Neko, list a node's images or send it an update. `send` takes
+the `zephyr.signed.bin` from CI's build (signed with the Whisker key),
+waits for the next slot to check that the new image runs and confirmed
+itself, and does nothing if the node already runs it:
+
+```
+sudo /opt/neko/venv/bin/neko-update info E6:F2:F5:CF:46:18
+sudo /opt/neko/venv/bin/neko-update send E6:F2:F5:CF:46:18 zephyr.signed.bin
+```
+
+Each command takes up to about 5 minutes per slot it uses: one for
+`info` and `pair`, two for `send`. A failed connection is tried again in
+the next slot (`--tries`). The lamp variant has a slot in every report:
+add `--every 1`, here and after `pair-whisker.sh`'s host.
+
+#### Rolling out a release
+
+`neko-update rollout` sends a firmware release from GitHub
+(`docs/releasing.md`) to the nodes in Neko's node list,
+`/etc/neko/nodes.toml` (`--nodes`), each node its own variant's image:
+
+```
+[[node]]
+address = "E6:F2:F5:CF:46:18"
+name = "desk"           # optional
+variant = "slot"        # slot or lamp, as in the release
+test = true             # gets pre-releases; keep its USB port in reach
+
+[[node]]
+address = "C0:11:22:33:44:55"
+name = "living room lamp"
+variant = "lamp"
+```
+
+```
+sudo /opt/neko/venv/bin/neko-update rollout --dry-run   # what it would do
+sudo /opt/neko/venv/bin/neko-update rollout             # the newest release
+sudo /opt/neko/venv/bin/neko-update rollout fw-v0.2.0   # a given one
+```
+
+- A pre-release goes only to test nodes; a release to every node.
+- Test nodes go first, then the rest, one at a time. Each takes two slots
+  (send, then check that the image runs and confirmed itself), so about
+  ten minutes; a node already running the image takes one.
+- It stops at the first node that fails, so a bad release goes no further.
+- It refuses to put an older version on a node (`--allow-downgrade`).
+- `plain` nodes have no slot and are skipped: update them over USB.
+- It checks each download against GitHub's digest and each image against
+  the release's manifest; MCUboot on the node checks the signature.
+  `--dry-run` needs no root.
+
+### Bluetooth requirements
+
+- The controller must be on and unblocked:
+  `sudo rfkill unblock bluetooth && bluetoothctl power on`. Raspberry Pi OS
+  can ship with Bluetooth blocked. Both settings survive a reboot.
+- The listener talks to the controller through a raw HCI socket, so it
+  needs root or `CAP_NET_RAW`. This is so it can turn off duplicate
+  filtering; BlueZ's
+  normal scanning would hide every report after a node's first.
+- Nothing else may scan on the same controller while it runs (for example
+  `bluetoothctl scan on`); the listener exits with an error if the
+  controller refuses its scan settings. `neko-update` stops it while
+  connected.
+
+## Develop
+
+```
+python3 -m venv .venv
+.venv/bin/pip install -e '.[dev]'
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+.venv/bin/pytest
+```
+
+The decoding, parsing, MQTT and store tests run on any platform with no broker
+(the MQTT client is replaced by a fake); only the scanner itself needs
+Linux.

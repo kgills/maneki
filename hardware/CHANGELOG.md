@@ -4,6 +4,11 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- Bill of materials: the module's USB supply diode (NBD1) is a two-pin
+  part, so the suggested replacement changes from a SOT-23 diode to a
+  two-pin one.
+- Bill of materials: orderable part number for the SHT40.
+
 ## hw-carrier-v0.1 (2026-12-09)
 
 First carrier board sent for fabrication. Untested: no board of this

@@ -8,8 +8,15 @@
 
 #include <zephyr/dt-bindings/adc/nrf-saadc.h>
 #include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/regulator/nrf5x.h>
+
+#include "partitions.dtsi"
 
 / {
+	chosen {
+		zephyr,code-partition = &slot0_partition;
+	};
+
 	zephyr,user {
 		io-channels = <&adc 0>;
 		/* Enable input of the module's 3.3 V regulator for the VCC pin. */
@@ -34,4 +41,16 @@
 /* Nothing is wired to UART0. Left enabled, its receiver keeps the chip awake. */
 &uart0 {
 	status = "disabled";
+};
+
+/*
+ * Run the chip's core and radio regulator (REG1) as a switching converter.
+ * The module has the inductors for it on DCC. This cuts the charge of an
+ * advertising burst by a third (docs/power.md).
+ *
+ * The high-voltage stage (REG0) stays linear. The module's 3.3 uH inductor
+ * on DCCH makes that stage cost more than it saves at 3.7 V.
+ */
+&reg1 {
+	regulator-initial-mode = <NRF5X_REG_MODE_DCDC>;
 };

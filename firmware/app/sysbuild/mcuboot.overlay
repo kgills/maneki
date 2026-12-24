@@ -1,0 +1,12 @@
+#include "../partitions.dtsi"
+
+/ {
+	chosen {
+		zephyr,code-partition = &boot_partition;
+	};
+};
+
+/* Its pins are the carrier's debug lines. */
+&uart0 {
+	status = "disabled";
+};

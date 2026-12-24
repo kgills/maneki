@@ -28,7 +28,7 @@ Order from the gerber zip written by `scripts/release-hw.sh carrier`.
 |---|---|---|---|
 | U1 | 1 | Pro Micro nRF52840 module ("SuperMini" / nice!nano-compatible) | The kind measured in `docs/power.md`. Needs the rework below |
 | U1 headers | 2 | 1 x 13 pin header, 2.54 mm | Usually supplied with the module |
-| U2 | 1 | Sensirion SHT40-AD1B | 1.5 x 1.5 mm DFN-4; needs hot air or a hotplate |
+| U2 | 1 | Sensirion SHT40-AD1B | 1.5 x 1.5 mm DFN-4; needs hot air or a hotplate. Orderable as SHT40-AD1B-R2 (Mouser 403-SHT40-AD1B-R2), cut tape. AD is I2C address 0x44, which the design expects |
 | J1 | 1 | JST S2B-PH-K-S | PH 2-pin, side entry, through-hole. Mounted on the underside |
 | J2, J4 | 2 | JST S2B-XH-A | XH 2-pin, side entry, through-hole |
 | J3 | 1 | JST SM04B-SRSS-TB | SH 4-pin, surface mount (Qwiic / STEMMA QT) |
@@ -71,7 +71,7 @@ Every module needs the first change; see `docs/pinout.md` and
 | Change | Part to buy | Status |
 |---|---|---|
 | Remove the pull-up on P0.13 (NPR1) | None | Required. Measured |
-| Replace the USB supply diode (NBD1) with a low-leakage silicon diode | BAS16 or similar in SOT-23 | Not yet tried. Check the pinout and marking against the part you remove |
+| Replace the USB supply diode (NBD1) with a low-leakage silicon diode | 1N4148WS or BAS16J, both two-pin SOD-323 | Not yet tried. The part removed is a two-pin device marked "W5"; a three-pin SOT-23 diode does not fit. SOD-323 is estimated from a photo (body about 1.8 x 1.2 mm against the 2.54 mm pin pitch), not measured, and the original part number is not known: the vendor schematic gives no value. Fit the new diode with its cathode band the same way round as the original |
 
 Leaving the diode position empty also works and idles at about 4 uA, but
 the module's supply then sags to about 3.1 V on USB.

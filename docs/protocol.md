@@ -3,18 +3,22 @@
 The contract between Whisker firmware and Neko. Change this file in the same
 commit as the code on either side.
 
-Status: the format below is implemented by the firmware, but nothing has
-been received from a real node yet.
+Status: the format below is implemented by the firmware and decoded by
+the Neko listener (`hub/`). Reports from firmware 0.1.0 on a bare Pro Micro
+module were received and decoded by a Raspberry Pi Zero 2 W on 2026-12-09.
 
 ## Transport
 
 Whisker sends Bluetooth LE legacy advertisements and nothing else. It does
-not accept connections and does not answer scan requests.
+not accept connections. It answers scan requests only from Neko's
+listener, and only if it was built with the listener's address (see
+Power control).
 
 | Property | Value |
 |---|---|
-| Advertising type | Non-connectable, non-scannable, undirected |
+| Advertising type | Non-connectable, non-scannable, undirected. With power control on, every fourth report (packet id divisible by 4) is a slot, which is scannable instead |
 | PHY | 1M |
+| Transmit power | +8 dBm, the nRF52840's maximum. With power control on, +8 to -8 dBm, and down to -20 dBm in a slot |
 | Address | The node's static random identity address. It does not change, and it is how Neko tells nodes apart |
 | Payload format | [BTHome v2](https://bthome.io/format/), unencrypted |
 
@@ -23,6 +27,7 @@ not accept connections and does not answer scan requests.
 | Event | Behaviour |
 |---|---|
 | Report | Every 60 s the node takes its readings and advertises them for 1.5 s, at 100 to 150 ms between advertisements |
+| Power control slot | A slot ends as soon as the listener has sent two scan requests, so it can be shorter than 1.5 s. The scan response is empty. If it brings none, and was not sent at full power, the report is sent again at once at +8 dBm with the same packet id |
 | Between reports | No advertising |
 | Low battery | After three reports in a row with the supply voltage under 3400 mV (and no USB power), the node stops and sends nothing more until it is charged or reset. Its last reports carry the low voltage |
 
@@ -69,7 +74,17 @@ node's build and on which readings succeeded; a failed reading is left out.
 | 0x15 | Battery low | 1 | 0 normal, 1 low | No |
 | 0x20 | Moisture | 1 | 0 dry, 1 wet: the leak input | No |
 | 0x22 | Moving | 1 | 0 still, 1 moving | No |
+| 0x59 | Count, used for transmit power | 1, signed | dBm: the power this report was sent at | Only with power control on |
 | 0xF2 | Firmware version | 3 | Patch, minor, major, one byte each | Yes |
+
+BTHome has no object for a radio figure in dBm, so power control uses
+the unit-less signed count, 0x59. A listener that does not know 0x59 stops
+reading there and misses the firmware version.
+
+Test builds before Nordic's controller was restored sent a second 0x59
+after the first: how strongly the node heard the listener's last scan
+request. Neko still decodes it as `heard_rssi_dbm`, and no build sends it
+now.
 
 The temperature sent today is the chip's own, which reads above the air
 around it. It is there to prove the path end to end before the SHT40
@@ -100,8 +115,23 @@ older Neko cannot decode. Adding a new object id is not such a change: a
 BTHome receiver stops parsing at an object it does not know, so new objects
 with higher ids than the ones it understands are simply not seen.
 
+## Power control
+
+A node built with the address of Neko's listener sets its own transmit
+power (`downlink.md`). The listener must scan actively
+(`neko-listen --active`) and from its public address. A slot is sent
+weaker than the other reports. While the listener answers, the node sends
+both weaker, one level per slot. Two unanswered slots in a row put it back
+at +8 dBm.
+
+A node built without the address behaves as the rest of this document
+says: it never answers a scanner, always sends at +8 dBm and sends no
+0x59 objects.
+
 ## Not decided
 
+- A connectable slot every few reports, so that Neko can send updates and
+  settings to a node. Proposed in `downlink.md`.
 - Encryption. BTHome supports AES-CCM with a per-device key, at a cost of
   8 bytes per advertisement.
 - Whether alarms use the BTHome trigger-based flag.

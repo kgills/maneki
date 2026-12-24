@@ -1,0 +1,141 @@
+# Whisker application options.
+
+config WHISKER_USB_WINDOW
+	bool "USB serial port while USB power is present"
+	default y
+	depends on USBD_CDC_ACM_CLASS
+	depends on !BOARD_SERIAL_BACKEND_CDC_ACM
+	help
+	  Show a USB serial port while USB power is present. Opening it at
+	  1200 baud and closing it restarts the module into its UF2
+	  bootloader. The debug build writes its log to the same port.
+	  BOARD_SERIAL_BACKEND_CDC_ACM has the SDK set up the port instead,
+	  without the restart.
+
+config WHISKER_CONNECT_SLOT
+	bool "Accept a connection on some reports (prototype)"
+	depends on BT_PERIPHERAL
+	help
+	  Send every WHISKER_CONNECT_EVERY-th report as a connectable
+	  advertisement, so that Neko can connect. See docs/downlink.md. Nothing protects the
+	  connection yet: any Bluetooth device in range can connect. For
+	  measurements only, not for a node in use.
+
+config WHISKER_CONNECT_EVERY
+	int "Reports between connectable ones"
+	depends on WHISKER_CONNECT_SLOT
+	default 1 if WHISKER_LIGHT
+	default 4
+	range 1 256
+	help
+	  1 makes every report connectable, 4 every fourth. Must divide
+	  256. A connectable burst that nobody connects to takes about
+	  half as much charge again as a plain one (docs/power.md). The
+	  lamp variant has a large battery and uses 1, so that Neko waits
+	  a minute at most.
+
+config WHISKER_CONNECT_LIMIT_S
+	int "Longest connection, in seconds"
+	depends on WHISKER_CONNECT_SLOT
+	default 5
+	help
+	  The node closes a connection after this time, so that a fault on
+	  Neko's side cannot drain the battery.
+
+config WHISKER_PAIRING
+	bool "Pair with Neko using out-of-band data from USB"
+	default y
+	depends on WHISKER_CONNECT_SLOT && WHISKER_USB_WINDOW
+	depends on BT_SMP && BT_SMP_APP_PAIRING_ACCEPT && BT_SETTINGS
+	depends on UART_INTERRUPT_DRIVEN
+	help
+	  Accept LE Secure Connections pairing only with out-of-band data
+	  that the node gave over its USB serial port, and keep one bond.
+	  Services that need an authenticated link, such as firmware
+	  updates, then work only for the paired Neko. See docs/downlink.md.
+
+config WHISKER_POWER_CONTROL
+	bool "Lower transmit power while Neko answers"
+	default y
+	depends on BT_EXT_ADV && BT_CTLR_TX_PWR_DYNAMIC_CONTROL
+	depends on BT_FILTER_ACCEPT_LIST
+	help
+	  Every fourth report is sent weaker than the others, and so that a
+	  scanner can answer it. The node lowers its transmit power as long
+	  as Neko answers. That burst ends as soon as Neko is heard.
+	  See docs/downlink.md. Does nothing until WHISKER_NEKO_ADDRESS is
+	  set.
+
+if WHISKER_POWER_CONTROL
+
+config WHISKER_NEKO_ADDRESS
+	string "Bluetooth address of Neko's listener"
+	default ""
+	help
+	  The listener's public address, for example "B8:27:EB:12:34:56".
+	  The node answers scan requests from this address only, so phones
+	  and other scanners cannot change its power. If empty, power
+	  control is off: the node sends every report at full power and
+	  answers no scanner.
+
+config WHISKER_NEKO_ADDRESS_RANDOM
+	bool "The listener's address is a random static address"
+	help
+	  A Raspberry Pi scans from its public address. Set this if the
+	  listener is a device with a random static address instead, such
+	  as a Nordic development board used on the bench.
+
+config WHISKER_POWER_READINGS
+	int "Scan requests that make a slot answered"
+	default 2
+	range 1 10
+	help
+	  A slot ends as soon as it has this many. One can come through by
+	  luck on a path that is too weak.
+
+config WHISKER_POWER_MARGIN_DB
+	int "How much weaker a slot is than other reports, in dB"
+	default 10
+	range 4 20
+	help
+	  Reports are sent this much above a power that Neko is known to
+	  hear. Signals in a home change by 10 dB or more as people and
+	  doors move.
+
+config WHISKER_POWER_HOLD_SLOTS
+	int "Answered slots before trying a weaker level again"
+	default 15
+	range 0 255
+	help
+	  After a slot that Neko did not answer. Each miss costs a second
+	  burst at full power. 15 slots are about an hour.
+
+endif # WHISKER_POWER_CONTROL
+
+config WHISKER_LIGHT
+	bool "Lamp variant: run a motion-activated lamp"
+	depends on PWM && ADC && GPIO && SETTINGS
+	help
+	  The module is wired into a lamp in place of its controller, and
+	  runs its switch, buttons, sensors and LED strips. Needs
+	  light.overlay for the pins. See docs/light/README.md.
+
+if WHISKER_LIGHT
+
+config WHISKER_LIGHT_ON_TIME_S
+	int "Seconds the light stays on after motion stops"
+	default 60
+	range 1 3600
+
+config WHISKER_LIGHT_DARK_MILLIVOLTS
+	int "Light sensor voltage below which motion turns the light on"
+	default 1500
+	range 0 3600
+	help
+	  The sensor reads about 3200 mV in ordinary room light and under
+	  100 mV in the dark. 3600 lights the lamp on motion whatever the
+	  light.
+
+endif # WHISKER_LIGHT
+
+source "Kconfig.zephyr"

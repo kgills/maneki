@@ -1,0 +1,5 @@
+# Options for the neko-backup service (see: neko-backup --help).
+# Installed once as /etc/default/neko-backup; later installs keep your edits.
+# Takes effect at the next backup. Run one now: sudo systemctl start neko-backup
+
+NEKO_BACKUP_ARGS="--remote gdrive:maneki-backup --keep 30"

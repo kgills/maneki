@@ -107,6 +107,17 @@ static void test_order_is_enforced(void)
 	CHECK(bthome_len(&b) == 9);
 }
 
+static void test_count_int8(void)
+{
+	uint8_t storage[BTHOME_MAX_SERVICE_DATA_LEN];
+	struct bthome_buf b;
+
+	CHECK(bthome_init(&b, storage, sizeof(storage), false) == 0);
+	CHECK(bthome_add_count_int8(&b, 8) == 0);
+	CHECK(bthome_add_count_int8(&b, -67) == 0);
+	CHECK_BYTES(&b, 0xD2, 0xFC, 0x40, 0x59, 0x08, 0x59, 0xBD);
+}
+
 static void test_capacity(void)
 {
 	uint8_t storage[BTHOME_HEADER_LEN + 4];
@@ -129,6 +140,7 @@ int main(void)
 	test_each_object();
 	test_binary_ids();
 	test_order_is_enforced();
+	test_count_int8();
 	test_capacity();
 
 	if (failures) {

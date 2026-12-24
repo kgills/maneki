@@ -1,0 +1,12 @@
+[Unit]
+Description=Nightly Neko database backup
+Documentation=https://github.com/kgills/maneki/blob/develop/hub/README.md
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=30min
+# Run at the next start if the Pi was off at that time.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

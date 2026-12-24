@@ -94,6 +94,13 @@ int bthome_add_binary(struct bthome_buf *buf, enum bthome_object_id id, bool on)
 	}
 }
 
+int bthome_add_count_int8(struct bthome_buf *buf, int8_t count)
+{
+	const uint8_t value = (uint8_t)count;
+
+	return add(buf, BTHOME_ID_COUNT_INT8, &value, 1);
+}
+
 int bthome_add_firmware_version(struct bthome_buf *buf, uint8_t major, uint8_t minor, uint8_t patch)
 {
 	/* A 24-bit little-endian value whose bytes read back as major.minor.patch. */

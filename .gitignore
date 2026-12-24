@@ -26,6 +26,9 @@ fp-info-cache
 __pycache__/
 *.pyc
 .venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
 
 # Editors / OS
 .vscode/
