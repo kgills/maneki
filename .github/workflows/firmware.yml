@@ -1,6 +1,7 @@
 name: Firmware
 
-# Builds the Whisker firmware. Publishes nothing; see docs/releasing.md.
+# Builds the Whisker firmware. Publishes nothing itself: release-fw.yml
+# calls it to build a release (docs/releasing.md).
 on:
   push:
     branches: [develop]
@@ -23,12 +24,20 @@ on:
         description: The address is a random static one, not a public one (a Pi's is public)
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      release:
+        description: Also gather the release files (release-fw.yml)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# A release build (release-fw.yml) has its own group, so that it and a
+# plain build of the same pull request do not cancel each other.
 concurrency:
-  group: firmware-${{ github.ref }}
+  group: firmware-${{ github.ref }}-${{ inputs.release && 'release' || 'build' }}
   cancel-in-progress: true
 
 jobs:
@@ -215,6 +224,27 @@ jobs:
             build/neko/app/zephyr/zephyr.elf
             build/neko-debug/whisker.uf2
             build/neko-debug/app/zephyr/zephyr.elf
+          if-no-files-found: error
+          retention-days: 14
+
+      # Only when called by release-fw.yml.
+      - name: Gather the release files
+        if: inputs.release
+        run: |
+          if [ "$SIGNED_WITH" != whisker ]; then
+            echo "::error::A release must be signed with the Whisker key."
+            exit 1
+          fi
+          cd maneki
+          python3 firmware/scripts/release_files.py gather ../release \
+            "plain=../build/$BUILD_NAME" slot=../build/slot lamp=../build/light
+
+      - name: Upload the release files
+        if: inputs.release
+        uses: actions/upload-artifact@v7
+        with:
+          name: whisker-release
+          path: release/
           if-no-files-found: error
           retention-days: 14
 

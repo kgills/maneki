@@ -22,14 +22,14 @@ not built yet; check what exists before assuming a feature is there.
 | `firmware/app/` | Whisker Zephyr application (`VERSION` holds the firmware version) |
 | `firmware/boards/` | Board definitions, one per carrier PCB revision |
 | `firmware/lib/` | Shared firmware code |
-| `firmware/scripts/` | `make_uf2.py`, which makes the file to flash |
+| `firmware/scripts/` | `make_uf2.py`, which makes the file to flash, and `release_files.py`, which gathers a release's files |
 | `firmware/keys/` | Public half of the firmware signing key (the private half is a GitHub secret, `docs/releasing.md`) |
 | `firmware/west.yml` | West manifest pinning the nRF Connect SDK |
 | `hardware/` | KiCad projects (`carrier/`, `probe/`), `lib/` KiCad library, and `enclosure/` (build123d Python model) |
 | `hub/` | Neko: Python package `neko` (`pyproject.toml`, `src/neko/`, `tests/`) |
 | `docs/` | `architecture.md`, `protocol.md`, `downlink.md` (proposal, not built), `pinout.md`, `power.md`, `releasing.md`, `light/` (lamp variant: plan, board reference and test results) |
 | `scripts/` | Release and check scripts, and `pair-whisker.sh` (pair a Whisker with Neko) |
-| `.github/workflows/` | CI: firmware build, hardware checks, hub tests, style, CodeQL |
+| `.github/workflows/` | CI: firmware build and release, hardware checks, hub tests, style, CodeQL |
 
 ## Workspace
 
