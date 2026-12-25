@@ -1,7 +1,7 @@
 {"releases": [{"tag": "fw-v0.1.0", "prerelease": true, "published": "2026-12-24T20:36:41Z",
                "url": "https://github.com/kgills/maneki/releases/tag/fw-v0.1.0", "notes": "First firmware release."}],
  "newest": {"tag": "fw-v0.1.0", "prerelease": true, "nodes": [
-   {"address": "E6:F2:F5:CF:46:18", "name": "desk", "variant": "slot", "test": true, "action": "send", "reason": null, "running": "0.1.0"},
+   {"address": "E6:F2:F5:CF:46:18", "name": "desk", "variant": "slot", "test": true, "action": "current", "reason": "already runs 0.1.0", "running": "0.1.0"},
    {"address": "D0:11:22:33:44:66", "name": null, "variant": "slot", "test": false, "action": "skip", "reason": "pre-release: test nodes only", "running": null}]},
  "error": null,
  "rollout": {"tag": "fw-v0.1.0", "prerelease": true, "requested_by": "me@example.com", "state": "running",

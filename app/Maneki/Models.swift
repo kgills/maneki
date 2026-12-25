@@ -91,13 +91,14 @@ struct PlanNode: Decodable, Equatable, Identifiable {
     let name: String?
     let variant: String
     let test: Bool
-    let action: String  // "send" or "skip"
+    let action: String  // "send", "current" or "skip"
     let reason: String?
     let running: String?
 
     var id: String { address }
     var title: String { name ?? address }
     var sends: Bool { action == "send" }
+    var current: Bool { action == "current" }
 }
 
 struct Plan: Decodable, Equatable {

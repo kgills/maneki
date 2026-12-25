@@ -73,7 +73,7 @@ struct FirmwareView: View {
             if plan.prerelease {
                 Text("A pre-release goes only to test nodes. Clear its pre-release flag on GitHub once tested to send it to every node.")
             } else if plan.sendCount == 0 {
-                Text("No node can be sent this release.")
+                Text("No node needs this release.")
             }
         }
     }
@@ -113,8 +113,8 @@ struct PlanRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Image(systemName: node.sends ? "arrow.down.circle" : "minus.circle")
-                .foregroundStyle(node.sends ? Color.accentColor : .secondary)
+            Image(systemName: node.sends ? "arrow.down.circle" : node.current ? "checkmark.circle" : "minus.circle")
+                .foregroundStyle(node.sends ? Color.accentColor : node.current ? .green : .secondary)
         }
     }
 }

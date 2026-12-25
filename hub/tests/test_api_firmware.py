@@ -100,6 +100,28 @@ def test_overview(tmp_path):
     assert answer["rollout"] is None
 
 
+@pytest.mark.parametrize(
+    "running, action, reason",
+    [
+        ("1.1.0", "send", None),
+        ("1.2.0", "current", "already runs 1.2.0"),
+        ("1.2.0+3", "current", "already runs 1.2.0+3"),
+        ("1.3.0", "skip", "runs a newer version, 1.3.0"),
+        ("odd", "send", None),
+        (None, "send", None),
+    ],
+)
+def test_plan_compares_the_running_version(tmp_path, running, action, reason):
+    firmware = make_firmware(tmp_path)
+    firmware.running = lambda: {DESK: running} if running else {}
+    desk = firmware.overview()["newest"]["nodes"][0]
+    assert (desk["action"], desk["reason"], desk["running"]) == (
+        action,
+        reason,
+        running,
+    )
+
+
 def test_overview_when_github_fails(tmp_path):
     def broken(url, accept="x"):
         raise OSError("no network")
