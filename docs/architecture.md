@@ -198,7 +198,13 @@ when it reconnects; they are lost if the listener itself restarts.
 ### Alerts and remote access
 - **Notifications**: Pushover or ntfy (both have iOS apps).
 - **Away from home**: Tailscale on the main Neko and the phones; nothing is
-  exposed to the internet. Satellites do not need it.
+  exposed to the internet. Satellites do not need it. The free Personal
+  plan allows 6 users and unlimited personal devices
+  (tailscale.com/pricing, read 2026-12-24).
+- **API**: `neko-api`, on Python's standard HTTP server with no framework,
+  to keep the Pi Zero 2 W's memory free (about 30 MB). It listens on
+  127.0.0.1 only; `tailscale serve` publishes it over HTTPS and gives the
+  caller's Tailscale login, which is the app's sign-in (`hub/README.md`).
 
 ### Reliability
 - The main Neko keeps its database on an SD card. To keep the card alive:
@@ -227,8 +233,6 @@ when it reconnects; they are lost if the listener itself restarts.
   satellite depends on as the broker.
 - Pull-up value for reliable detection through the sensing rope.
 - Pushover versus ntfy.
-- Tailscale free-plan limits: not yet confirmed against their site.
-- Frameworks and libraries for the rest of Neko (API).
 - How the iOS app is distributed to the second phone (TestFlight builds
   expire after 90 days) and how alerts reach it: Apple's push service
   directly from Neko, or Pushover / ntfy to begin with.

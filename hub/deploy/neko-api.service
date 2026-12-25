@@ -1,0 +1,36 @@
+[Unit]
+Description=Neko API: state for the iPhone app, on 127.0.0.1 for tailscale serve
+Documentation=https://github.com/kgills/maneki/blob/develop/hub/README.md
+After=mosquitto.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+EnvironmentFile=/etc/default/neko-api
+ExecStart=/opt/neko/venv/bin/neko-api /var/lib/neko/neko.db $NEKO_API_ARGS
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+# Reads the store's database, which SQLite needs write access to the
+# folder for (its shared-memory file), so it runs as the store's user.
+User=neko
+StateDirectory=neko
+StateDirectoryMode=0750
+UMask=0027
+
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

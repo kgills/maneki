@@ -21,7 +21,7 @@ case "${1:-}" in
     *) echo "usage: $0 [--main]" >&2; exit 2 ;;
 esac
 if [ "$main" = yes ]; then
-    services+=(neko-store)
+    services+=(neko-store neko-api)
     timers+=(neko-backup)
 fi
 
@@ -88,4 +88,6 @@ done
 if [ "$main" = yes ]; then
     command -v rclone >/dev/null || echo "note: the backup needs rclone: sudo apt install rclone"
     [ -e /var/lib/neko/rclone.conf ] || echo "note: the backup needs /var/lib/neko/rclone.conf (hub/README.md)"
+    grep -q -- '^NEKO_API_ARGS=.*--allow-user' /etc/default/neko-api ||
+        echo "note: the API refuses every request until /etc/default/neko-api has --allow-user (hub/README.md)"
 fi

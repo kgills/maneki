@@ -4,6 +4,10 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `neko-api`, on the main Neko: JSON for the iPhone app (`/api/v1/me`,
+  `/status`, `/nodes`), on 127.0.0.1, published to your devices with
+  `tailscale serve`. Answers only Tailscale logins given with
+  `--allow-user`. `install.sh --main` installs and starts it.
 - `neko-update rollout`: send a firmware release from GitHub to the nodes
   in `/etc/neko/nodes.toml`, each its own variant. Pre-releases go only to
   nodes marked `test`. One node at a time, test nodes first; stops at the

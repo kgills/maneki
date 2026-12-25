@@ -1,0 +1,8 @@
+# Options for the neko-api service (see: neko-api --help, hub/README.md).
+# Installed once as /etc/default/neko-api; later installs keep your edits.
+# After changing it: sudo systemctl restart neko-api
+
+# Tailscale logins that may use the app, one --allow-user each. Until one
+# is given, every request is refused.
+NEKO_API_ARGS="--mqtt-host localhost"
+# NEKO_API_ARGS="--mqtt-host localhost --allow-user you@example.com"
