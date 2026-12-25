@@ -190,10 +190,11 @@ when it reconnects; they are lost if the listener itself restarts.
   Neko depends on a screen being attached.
 - Setup and testing use remote login (SSH), or a monitor and keyboard
   plugged in temporarily.
-- The phone interface is a native iOS app, built with Xcode on a Mac and
-  installed through an Apple developer account. Its source will live in
-  its own top-level folder in this repository.
-- The app reaches Neko over the home network, and over Tailscale when away.
+- The phone interface is a native iOS app in SwiftUI, in `app/`, built
+  with Xcode on a Mac and installed through an Apple developer account.
+  It needs iOS 16, and uses only Apple's libraries.
+- The app reaches Neko only through Tailscale, at home and away, so there
+  is one address and one sign-in (`app/README.md`).
 
 ### Alerts and remote access
 - **Notifications**: Pushover or ntfy (both have iOS apps).

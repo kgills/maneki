@@ -43,3 +43,9 @@ dist/
 
 # KiCad local history
 .history/
+
+# iOS app: the Xcode project is generated from app/project.yml by XcodeGen
+app/*.xcodeproj/
+app/DerivedData/
+xcuserdata/
+app/Maneki/Info.plist

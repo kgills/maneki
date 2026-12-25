@@ -1,0 +1,117 @@
+import SwiftUI
+
+struct StatusView: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if model.client == nil {
+                    Section {
+                        MessageView(
+                            title: "Connect to Neko",
+                            message: "Turn on Tailscale, then enter Neko's Tailscale address in Settings.",
+                            systemImage: "network"
+                        )
+                    }
+                } else if let error = model.statusError {
+                    Section { ErrorBanner(message: error) }
+                }
+                if let status = model.status {
+                    Section("Listeners") {
+                        if status.listeners.isEmpty {
+                            Text("None has reported yet").foregroundStyle(.secondary)
+                        }
+                        ForEach(status.listeners) { listener in
+                            LabeledContent {
+                                if let since = Format.age(since: listener.since) {
+                                    Text("\(listener.online ? "online" : "offline") since \(since)")
+                                }
+                            } label: {
+                                Label {
+                                    Text(listener.id)
+                                } icon: {
+                                    Image(systemName: "circle.fill")
+                                        .foregroundStyle(listener.online ? .green : .red)
+                                }
+                            }
+                        }
+                    }
+                    Section("Backup") {
+                        if let backup = status.backup {
+                            LabeledContent("Last", value: Format.age(since: backup.finished) ?? backup.finished)
+                            LabeledContent("Result", value: backup.result ?? "–")
+                        } else {
+                            Text("No backup has run").foregroundStyle(.secondary)
+                        }
+                    }
+                    Section("Neko") {
+                        LabeledContent("Version", value: status.neko.version)
+                        if let me = model.me {
+                            LabeledContent("Signed in as", value: me.name ?? me.login)
+                        }
+                    }
+                }
+                Section {
+                    NavigationLink("Settings") { SettingsView() }
+                } footer: {
+                    if let updated = model.lastUpdated {
+                        Text("Updated \(updated.formatted(date: .omitted, time: .standard))")
+                    }
+                }
+            }
+            .navigationTitle("Neko")
+            .refreshable { await model.refreshStatus() }
+        }
+    }
+}
+
+struct SettingsView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var address = ""
+    @State private var testing = false
+    @State private var result: String?
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("neko-0.example.ts.net", text: $address)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                Button("Save") {
+                    model.setAddress(address)
+                    result = nil
+                }
+                .disabled(NekoClient(address: address) == nil || address == model.address)
+            } header: {
+                Text("Neko's address")
+            } footer: {
+                Text("Neko's Tailscale address, as `tailscale serve status` shows it on the Pi. The phone needs Tailscale on and signed in to the same account.")
+            }
+            Section {
+                Button(testing ? "Testing…" : "Test connection") {
+                    Task { await test() }
+                }
+                .disabled(testing || NekoClient(address: address) == nil)
+                if let result {
+                    Text(result).font(.footnote)
+                }
+            }
+        }
+        .navigationTitle("Settings")
+        .onAppear { address = model.address }
+    }
+
+    private func test() async {
+        guard let client = NekoClient(address: address) else { return }
+        testing = true
+        defer { testing = false }
+        do {
+            let me = try await client.me()
+            result = "Connected as \(me.login)."
+        } catch {
+            result = error.localizedDescription
+        }
+    }
+}

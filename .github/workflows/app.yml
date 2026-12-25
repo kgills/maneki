@@ -1,0 +1,61 @@
+name: App
+
+# Builds the iPhone app and runs its unit tests in the simulator.
+# Publishes nothing; TestFlight builds are not set up yet (app/README.md).
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "app/**"
+      - ".github/workflows/app.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        run: xcodegen
+
+      - name: Pick a simulator
+        id: sim
+        # The runner's iPhone simulators change with its Xcode; take the
+        # first available one rather than naming a model.
+        run: |
+          id=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for runtime, ds in sorted(devices.items(), reverse=True)
+                     if "iOS" in runtime for d in ds if d["name"].startswith("iPhone")))')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test
+        run: >
+          xcodebuild test
+          -project Maneki.xcodeproj
+          -scheme Maneki
+          -destination "id=${{ steps.sim.outputs.id }}"
+          -derivedDataPath DerivedData
+          CODE_SIGNING_ALLOWED=NO

@@ -11,7 +11,7 @@
 set -euo pipefail
 
 types='feat|fix|docs|ci|build|refactor|test|chore'
-scopes='fw|hw|hub'
+scopes='fw|hw|hub|app'
 pattern="^(($types)(\(($scopes)\))?!?|release): [^ ].*$"
 max_len=72
 
