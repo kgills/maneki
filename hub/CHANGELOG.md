@@ -4,6 +4,12 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `neko-api` firmware endpoints: `GET /api/v1/firmware` (releases, and
+  what the newest would do to each node), `GET /api/v1/rollout` (progress)
+  and `POST /api/v1/rollout` (start one). The request goes to a root
+  service, `neko-rollout`, started by a path unit; `install.sh --main`
+  installs both. `neko-update rollout` gains `--request` and
+  `--status-file`.
 - `neko-api`, on the main Neko: JSON for the iPhone app (`/api/v1/me`,
   `/status`, `/nodes`), on 127.0.0.1, published to your devices with
   `tailscale serve`. Answers only Tailscale logins given with

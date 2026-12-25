@@ -10,9 +10,17 @@ the header too, so the Pi must run nothing untrusted.
 
 Endpoints, all GET, all JSON (docs in hub/README.md):
 
-    /api/v1/me        the caller's Tailscale login
-    /api/v1/status    Neko, its listeners and the last backup
-    /api/v1/nodes     every node: latest report, signal, whether quiet
+    GET  /api/v1/me        the caller's Tailscale login
+    GET  /api/v1/status    Neko, its listeners and the last backup
+    GET  /api/v1/nodes     every node: latest report, signal, whether quiet
+    GET  /api/v1/firmware  releases, the newest one's plan, the rollout
+    GET  /api/v1/rollout   the current or last rollout's progress
+    POST /api/v1/rollout   start one: {"tag": "fw-vX.Y.Z"} (neko.api_firmware)
+
+A POST must carry the X-Neko-Client header. Tailscale vouches for the
+device, not the program, so without it any web page open on the phone
+could post to the API; a browser sends a custom header to another site
+only if the site allows it in a CORS answer, which this API never gives.
 
 Live state comes from MQTT: listener status (retained) and every report.
 At start, each node's last report comes from the store's database, which
@@ -58,6 +66,8 @@ QUIET_S = 185
 # Nodes not heard for this long are left out, unless listed.
 FORGET_S = 30 * 24 * 3600
 LOGIN_HEADER = "Tailscale-User-Login"
+CLIENT_HEADER = "X-Neko-Client"
+MAX_BODY = 4096
 NAME_HEADER = "Tailscale-User-Name"
 BACKUP_SERVICE = "neko-backup.service"
 
@@ -322,11 +332,28 @@ class Api:
         allowed: set[str],
         nodes_file: Path | None,
         backup: Callable[[], dict | None] = backup_state,
+        firmware=None,
     ):
         self.state = state
         self.allowed = {login.lower() for login in allowed}
         self.nodes_file = nodes_file
         self.backup = backup
+        self.firmware = firmware  # api_firmware.Firmware, or None for none
+
+    def listed_nodes(self) -> list:
+        """The node list, as rollout.Node."""
+        from .rollout import load_nodes
+
+        if self.nodes_file is None:
+            return []
+        try:
+            return load_nodes(self.nodes_file.read_text())
+        except FileNotFoundError:
+            return []
+
+    def running(self) -> dict[str, str | None]:
+        nodes, _ = self.state.snapshot()
+        return {a: n.values.get("firmware") for a, n in nodes.items()}
 
     def listed(self) -> dict[str, dict]:
         if self.nodes_file is None:
@@ -336,15 +363,42 @@ class Api:
         except FileNotFoundError:
             return {}
 
-    def handle(self, path: str, headers) -> tuple[int, dict | list]:
+    def refused(self, path: str, headers) -> tuple[int, dict] | None:
         login = headers.get(LOGIN_HEADER)
         if not login:
             return HTTPStatus.UNAUTHORIZED, {"error": "not through Tailscale"}
         if login.lower() not in self.allowed:
             log.warning("refused %s for %s", path, login)
             return HTTPStatus.FORBIDDEN, {"error": f"{login} is not allowed"}
+        return None
+
+    def handle_post(self, path: str, headers, body: bytes) -> tuple[int, dict]:
+        refused = self.refused(path, headers)
+        if refused:
+            return refused
+        if not headers.get(CLIENT_HEADER):
+            return HTTPStatus.FORBIDDEN, {"error": f"{CLIENT_HEADER} header missing"}
         path = path.split("?", 1)[0].rstrip("/")
+        if path == "/api/v1/rollout" and self.firmware is not None:
+            login = headers.get(LOGIN_HEADER)
+            status, answer = self.firmware.request(body, login)
+            if status == HTTPStatus.ACCEPTED:
+                log.info("rollout of %s requested by %s", answer["tag"], login)
+            return status, answer
+        return HTTPStatus.NOT_FOUND, {"error": f"no such endpoint: {path}"}
+
+    def handle(self, path: str, headers) -> tuple[int, dict | list | None]:
+        refused = self.refused(path, headers)
+        if refused:
+            return refused
+        path = path.split("?", 1)[0].rstrip("/")
+        if self.firmware is not None:
+            if path == "/api/v1/firmware":
+                return HTTPStatus.OK, self.firmware.overview()
+            if path == "/api/v1/rollout":
+                return HTTPStatus.OK, self.firmware.rollout()
         if path == "/api/v1/me":
+            login = headers.get(LOGIN_HEADER)
             return HTTPStatus.OK, {"login": login, "name": headers.get(NAME_HEADER)}
         if path == "/api/v1/status":
             return HTTPStatus.OK, status_answer(self.state, self.backup())
@@ -362,11 +416,28 @@ class Handler(BaseHTTPRequestHandler):
     api: Api  # set on the subclass made by serve()
 
     def do_GET(self) -> None:  # noqa: N802 (http.server's naming)
+        self.answer(lambda: self.api.handle(self.path, self.headers))
+
+    def do_POST(self) -> None:  # noqa: N802
         try:
-            status, body = self.api.handle(self.path, self.headers)
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if not 0 <= length <= MAX_BODY:
+            self.send_json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "body"})
+            return
+        body = self.rfile.read(length)
+        self.answer(lambda: self.api.handle_post(self.path, self.headers, body))
+
+    def answer(self, handle: Callable[[], tuple[int, object]]) -> None:
+        try:
+            status, body = handle()
         except Exception as e:  # one bad request must not stop the server
             log.exception("error answering %s", self.path)
             status, body = HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(e)}
+        self.send_json(status, body)
+
+    def send_json(self, status: int, body: object) -> None:
         data = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -401,6 +472,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--nodes", type=Path, default=Path("/etc/neko/nodes.toml"), help="node list"
     )
+    parser.add_argument(
+        "--repo", default="kgills/maneki", help="GitHub repository of the releases"
+    )
+    parser.add_argument(
+        "--rollout-dir",
+        type=Path,
+        default=Path("/var/lib/neko/rollout"),
+        help="where rollout requests and progress go (neko-rollout.path)",
+    )
     parser.add_argument("--bind", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=DEFAULT_HTTP_PORT)
     parser.add_argument("--mqtt-host", default="localhost")
@@ -422,7 +502,12 @@ def main(argv: list[str] | None = None) -> int:
         log.warning("database not read (%s): live reports only", e)
     feed = Feed(state, args.mqtt_host, args.mqtt_port, args.topic_prefix)
     feed.start()
+    from .api_firmware import Firmware, Releases
+
     api = Api(state, set(args.allow_user), args.nodes)
+    api.firmware = Firmware(
+        Releases(args.repo), api.listed_nodes, api.running, args.rollout_dir
+    )
     server = serve(api, args.bind, args.port)
     log.info("listening on %s:%d", args.bind, args.port)
     try:

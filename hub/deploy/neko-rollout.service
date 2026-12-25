@@ -1,0 +1,17 @@
+[Unit]
+Description=Neko: firmware rollout asked for through neko-api
+Documentation=https://github.com/kgills/maneki/blob/develop/hub/README.md
+After=network-online.target mosquitto.service bluetooth.service
+Wants=network-online.target
+
+[Service]
+# Root, as `sudo neko-update rollout` is: it stops and starts the listener
+# and uses Bluetooth through BlueZ. It reads only the tag from the request,
+# which neko-update checks.
+Type=oneshot
+ExecStart=/opt/neko/venv/bin/neko-update rollout \
+    --request /var/lib/neko/rollout/request.json \
+    --status-file /var/lib/neko/rollout/status.json
+# Two slots of up to 5 minutes for each node, and retries.
+TimeoutStartSec=6h
+Environment=PYTHONUNBUFFERED=1

@@ -234,18 +234,36 @@ for others. Requests from devices tagged in Tailscale carry no login and
 are refused. Any program on the Pi itself could send the header to
 127.0.0.1, so run nothing untrusted on the main Neko.
 
-Endpoints, all `GET`, all JSON. Times are UTC, as
-`2026-12-24T22:18:01Z`.
+Endpoints, all JSON. Times are UTC, as `2026-12-24T22:18:01Z`.
 
 | Endpoint | Answer |
 |---|---|
-| `/api/v1/me` | `login` and `name` of the caller |
-| `/api/v1/status` | `neko` (version, when the API started), `listeners` (`id`, `online`, `since`: when the API saw it change, `null` if it has not), `backup` (`finished`, `result` of the last nightly backup, or `null`) |
-| `/api/v1/nodes` | Every node heard in the last 30 days or listed in `/etc/neko/nodes.toml`: `address`, `name`, `variant`, `test`, `listed`, `last_heard`, `age_s`, `quiet` (no report for over 3 minutes, or never heard), `firmware`, `packet_id`, `values` (the decoded report, as in MQTT), `receptions` (`listener`, `rssi`, `listener_online`) |
+| `GET /api/v1/me` | `login` and `name` of the caller |
+| `GET /api/v1/status` | `neko` (version, when the API started), `listeners` (`id`, `online`, `since`: when the API saw it change, `null` if it has not), `backup` (`finished`, `result` of the last nightly backup, or `null`) |
+| `GET /api/v1/nodes` | Every node heard in the last 30 days or listed in `/etc/neko/nodes.toml`: `address`, `name`, `variant`, `test`, `listed`, `last_heard`, `age_s`, `quiet` (no report for over 3 minutes, or never heard), `firmware`, `packet_id`, `values` (the decoded report, as in MQTT), `receptions` (`listener`, `rssi`, `listener_online`) |
+
+| `GET /api/v1/firmware` | `releases` (the last 10 firmware releases: `tag`, `prerelease`, `published`, `url`, `notes`), `newest` (what `neko-update rollout` would do with the newest: `tag`, `prerelease`, and per listed node `action` `send` or `skip`, `reason`, `running`, the firmware it reports), `rollout` (as below), `error` (if GitHub could not be read) |
+| `GET /api/v1/rollout` | The current or last rollout, or `null`: `tag`, `prerelease`, `requested_by`, `state` (`requested`, `running`, `done`, `failed`, or `interrupted` if it stopped without saying how it ended), `started`, `finished`, `error`, and per node `state` (`waiting`, `working`, `updated`, `already`, `skipped`, `failed`) and `detail` |
+| `POST /api/v1/rollout` | Start a rollout: body `{"tag": "fw-vX.Y.Z"}`, header `X-Neko-Client` (any value). 202 when asked for, 409 if one is under way, 404 for no such release |
 
 Reports and listener status come live from MQTT. At start, each node's
 last report comes from the database, which can be up to five minutes
-behind (Stored reports, above).
+behind (Stored reports, above). Releases are read from GitHub at most
+every 10 minutes.
+
+A rollout from the API is the same as `sudo neko-update rollout <tag>`
+(below): pre-releases go to test nodes only. The API runs unprivileged and
+cannot run it itself. It writes the request to
+`/var/lib/neko/rollout/request.json`; the `neko-rollout.path` unit sees
+the file and starts `neko-rollout.service` as root, which checks the
+request, removes it, runs the rollout and writes its progress to
+`status.json` beside it. Its output is in
+`journalctl -u neko-rollout`.
+
+A `POST` must carry the `X-Neko-Client` header. Tailscale vouches for the
+device, not the program on it, so without that rule a web page open on
+the phone could post to the API. A browser sends a custom header to
+another site only if the site allows it, which this API never does.
 
 ### Pairing and firmware updates
 

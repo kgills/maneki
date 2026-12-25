@@ -639,6 +639,14 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="send it even to nodes running a newer version",
     )
+    rollout.add_argument(
+        "--request",
+        type=Path,
+        help="take the tag from this request file (neko-api), then remove it",
+    )
+    rollout.add_argument(
+        "--status-file", type=Path, help="write the rollout's progress here, as JSON"
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     if args.tries < 1:
