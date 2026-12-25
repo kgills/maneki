@@ -67,6 +67,10 @@ done
 for timer in "${timers[@]}"; do
     install -m 644 "$here/$timer.timer" /etc/systemd/system/
 done
+# Rollouts asked for through neko-api (hub/README.md).
+if [ "$main" = yes ]; then
+    install -m 644 "$here/neko-rollout.service" "$here/neko-rollout.path" /etc/systemd/system/
+fi
 
 # The store's files need an owner that stays the same.
 if [ "$main" = yes ] && ! id neko >/dev/null 2>&1; then
@@ -85,6 +89,10 @@ for timer in "${timers[@]}"; do
     systemctl enable --quiet --now "$timer.timer"
     systemctl --no-pager list-timers "$timer.timer"
 done
+if [ "$main" = yes ]; then
+    install -d -o neko -g neko -m 750 /var/lib/neko/rollout
+    systemctl enable --quiet --now neko-rollout.path
+fi
 if [ "$main" = yes ]; then
     command -v rclone >/dev/null || echo "note: the backup needs rclone: sudo apt install rclone"
     [ -e /var/lib/neko/rclone.conf ] || echo "note: the backup needs /var/lib/neko/rclone.conf (hub/README.md)"

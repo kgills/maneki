@@ -1,0 +1,11 @@
+[Unit]
+Description=Neko: start a firmware rollout when neko-api asks for one
+Documentation=https://github.com/kgills/maneki/blob/develop/hub/README.md
+
+[Path]
+# neko-api (unprivileged) writes this; neko-update removes it on start.
+PathExists=/var/lib/neko/rollout/request.json
+Unit=neko-rollout.service
+
+[Install]
+WantedBy=multi-user.target

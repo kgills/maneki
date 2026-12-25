@@ -30,6 +30,7 @@ import json
 import logging
 import re
 import sys
+import time
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -212,7 +213,117 @@ def fetch_image(release: Release, variant: dict, get=http_get) -> bytes:
     return data
 
 
+TAG = re.compile(r"^fw-v[0-9A-Za-z.-]{1,40}$")
+REQUEST_KEYS = {"tag", "requested_by", "requested"}
+
+
+def read_request(path: Path) -> tuple[str, str | None]:
+    """The tag and requester in a rollout request file, which is then removed.
+
+    The file comes from neko-api, which runs unprivileged, so everything in
+    it is checked; it is removed first so that the path unit that started
+    this run does not start another.
+    """
+    try:
+        text = path.read_text()
+    finally:
+        path.unlink(missing_ok=True)
+    try:
+        request = json.loads(text)
+    except ValueError:
+        raise UpdateError("rollout request: not JSON") from None
+    if not isinstance(request, dict) or set(request) - REQUEST_KEYS:
+        raise UpdateError("rollout request: unexpected contents")
+    tag = request.get("tag")
+    if not isinstance(tag, str) or not TAG.match(tag):
+        raise UpdateError("rollout request: not a firmware tag")
+    by = request.get("requested_by")
+    if by is not None and (not isinstance(by, str) or len(by) > 200):
+        raise UpdateError("rollout request: bad requested_by")
+    return tag, by
+
+
+def now_iso() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+class Progress:
+    """The rollout's state, written to a JSON file for neko-api to show."""
+
+    def __init__(self, path: Path | None, requested_by: str | None = None):
+        self.path = path
+        self.status = {
+            "tag": None,
+            "prerelease": None,
+            "requested_by": requested_by,
+            "state": "running",
+            "started": now_iso(),
+            "finished": None,
+            "error": None,
+            "nodes": [],
+        }
+        self.write()
+
+    def planned(self, release: Release, steps: list[Step]) -> None:
+        self.status["tag"] = release.tag
+        self.status["prerelease"] = release.prerelease
+        self.status["nodes"] = [
+            {
+                "address": step.node.address,
+                "name": step.node.name or None,
+                "variant": step.node.variant,
+                "test": step.node.test,
+                "state": "waiting" if step.variant else "skipped",
+                "detail": step.reason or None,
+            }
+            for step in steps
+        ]
+        self.write()
+
+    def node(self, address: str, state: str, detail: str | None = None) -> None:
+        for node in self.status["nodes"]:
+            if node["address"] == address:
+                node["state"] = state
+                node["detail"] = detail
+        self.write()
+
+    def finish(self, error: str | None = None) -> None:
+        self.status["state"] = "failed" if error else "done"
+        self.status["error"] = error
+        self.status["finished"] = now_iso()
+        self.write()
+
+    def write(self) -> None:
+        if self.path is None:
+            return
+        temporary = self.path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(self.status, indent=2) + "\n")
+        temporary.chmod(0o644)
+        temporary.replace(self.path)
+
+
 def command_rollout(args, watcher_for, get=None, send=None) -> int:
+    """neko-update rollout: see the module's description."""
+    status_file = getattr(args, "status_file", None)
+    request = getattr(args, "request", None)
+    progress = None
+    try:
+        requested_by = None
+        if request is not None:
+            args.tag, requested_by = read_request(Path(request))
+        progress = Progress(None if args.dry_run else status_file, requested_by)
+        code, error = run_rollout(args, watcher_for, progress, get, send)
+    except (UpdateError, OSError, ValueError) as e:
+        if progress is None:
+            progress = Progress(status_file)
+        progress.finish(str(e))
+        raise
+    progress.finish(error)
+    return code
+
+
+def run_rollout(args, watcher_for, progress, get=None, send=None):
+    """The rollout itself: (exit code, error or None)."""
     get = get or http_get
     send = send or send_image
     # Keep printed lines in order with the log, also when piped.
@@ -224,11 +335,12 @@ def command_rollout(args, watcher_for, get=None, send=None) -> int:
     print(f"{release.tag} ({kind})")
     manifest = json.loads(fetch_asset(release, "manifest.json", get))
     steps = plan(nodes, release, manifest)
+    progress.planned(release, steps)
     for step in steps:
         print(describe(step))
     todo = [step for step in steps if step.variant is not None]
     if args.dry_run or not todo:
-        return 0
+        return 0, None
     images = {}
     for step in todo:
         name = step.variant["bin"]
@@ -237,6 +349,7 @@ def command_rollout(args, watcher_for, get=None, send=None) -> int:
     done = []
     for step in todo:
         slots = Slots(step.variant["slot_every"], args.listener, args.tries)
+        progress.node(step.node.address, "working")
         try:
             with watcher_for(step.node.address) as watcher:
                 result = send(
@@ -247,13 +360,15 @@ def command_rollout(args, watcher_for, get=None, send=None) -> int:
                     allow_downgrade=args.allow_downgrade,
                 )
         except UpdateError as e:
+            progress.node(step.node.address, "failed", str(e))
             left = [s.node.label for s in todo[len(done) + 1 :]]
             print(f"{step.node.label}: FAILED: {e}", file=sys.stderr)
             if left:
                 print(f"stopped; not tried: {', '.join(left)}", file=sys.stderr)
-            return 1
+            return 1, f"{step.node.label}: {e}"
         word = "already runs it" if result == ALREADY else "updated"
+        progress.node(step.node.address, "already" if result == ALREADY else "updated")
         print(f"{step.node.label}: {word}")
         done.append(step)
     print(f"{release.tag}: {len(done)} node(s) running it")
-    return 0
+    return 0, None
