@@ -27,9 +27,10 @@ not built yet; check what exists before assuming a feature is there.
 | `firmware/west.yml` | West manifest pinning the nRF Connect SDK |
 | `hardware/` | KiCad projects (`carrier/`, `probe/`), `lib/` KiCad library, and `enclosure/` (build123d Python model) |
 | `hub/` | Neko: Python package `neko` (`pyproject.toml`, `src/neko/`, `tests/`) |
+| `app/` | iPhone app, SwiftUI (`project.yml` for XcodeGen; `app/README.md`) |
 | `docs/` | `architecture.md`, `protocol.md`, `downlink.md` (proposal, not built), `pinout.md`, `power.md`, `releasing.md`, `light/` (lamp variant: plan, board reference and test results) |
 | `scripts/` | Release and check scripts, and `pair-whisker.sh` (pair a Whisker with Neko) |
-| `.github/workflows/` | CI: firmware build and release, hardware checks, hub tests, style, CodeQL |
+| `.github/workflows/` | CI: firmware build and release, hardware checks, hub and app tests, style, CodeQL |
 
 ## Workspace
 
@@ -83,6 +84,17 @@ cd hub && ruff check . && ruff format --check . && pytest
 The listener's scanner needs Linux and root; it cannot be tested on a Mac.
 Say whether it was run on a Pi.
 
+After any change under `app/`, build it and run its tests in the simulator
+(needs Xcode and XcodeGen, `app/README.md`):
+
+```
+cd app && xcodegen && xcodebuild test -project Maneki.xcodeproj \
+  -scheme Maneki -destination 'platform=iOS Simulator,name=iPhone 14'
+```
+
+When the app reads a new or changed API field, change `hub/README.md`
+and the app in the same pull request.
+
 After any change under `hardware/`, also run the KiCad checks (commit the
 KiCad files first; the script refuses a dirty tree):
 
@@ -122,7 +134,7 @@ Conventional Commits, checked by CI: `type(scope): summary`, at most 72
 characters.
 
 - Types: `feat`, `fix`, `docs`, `ci`, `build`, `refactor`, `test`, `chore`.
-- Scopes (optional): `fw`, `hw`, `hub`.
+- Scopes (optional): `fw`, `hw`, `hub`, `app`.
 - Breaking change: `!` after the scope, e.g. `feat(fw)!: ...`.
 - The pull request title becomes the commit subject on `develop`, so it
   must follow the same format.
@@ -153,7 +165,7 @@ Full rules, versioning and the release procedure are in
 - **Versions**: do not bump `firmware/app/VERSION` or a hardware revision
   unless the task is a release.
 - **Changelogs**: add user-visible changes under "Unreleased" in the
-  matching `firmware/`, `hardware/` or `hub/` `CHANGELOG.md`.
+  matching `firmware/`, `hardware/`, `hub/` or `app/` `CHANGELOG.md`.
 - **Power**: Whisker runs for years on a battery. Treat anything that
   keeps the chip awake, a peripheral powered, or the radio on as a design
   decision to call out, and record measurements in `docs/power.md`.

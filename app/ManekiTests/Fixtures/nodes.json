@@ -1,0 +1,9 @@
+[
+  {"address": "C0:11:22:33:44:55", "name": "Attic lamp", "variant": "lamp", "test": false, "listed": true,
+   "last_heard": null, "age_s": null, "quiet": true, "firmware": null, "packet_id": null, "values": {}, "receptions": []},
+  {"address": "E6:F2:F5:CF:46:18", "name": "desk", "variant": "slot", "test": true, "listed": true,
+   "last_heard": "2026-12-24T22:18:01Z", "age_s": 53, "quiet": false, "firmware": "0.1.0", "packet_id": 88,
+   "values": {"temperature_c": 21.5, "voltage_v": 4.375, "battery_low": 0},
+   "receptions": [{"listener": "neko-0", "rssi": -72, "listener_online": true},
+                  {"listener": "neko-1", "rssi": null, "listener_online": false}]}
+]

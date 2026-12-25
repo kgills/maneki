@@ -41,7 +41,7 @@ Both use the Conventional Commits format: `type(scope): summary`.
 | `test` | Tests only |
 | `chore` | Anything else that does not affect a released part |
 
-Scopes name the part: `fw`, `hw`, `hub`. Omit the scope for changes that
+Scopes name the part: `fw`, `hw`, `hub`, `app` (the iPhone app). Omit the scope for changes that
 are not specific to one part, such as `docs:` or `ci:`.
 
 A breaking change adds `!` after the scope, for example
