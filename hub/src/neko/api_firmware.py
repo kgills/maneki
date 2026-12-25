@@ -27,6 +27,7 @@ from .rollout import (
     http_get,
     plan,
 )
+from .update import version_key
 
 ROLLOUT_DIR = Path("/var/lib/neko/rollout")
 ROLLOUT_UNIT = "neko-rollout.service"
@@ -89,6 +90,26 @@ def release_summary(release: dict) -> dict:
     }
 
 
+def node_action(step, running: str | None, version: str | None):
+    """What a rollout would do to the node: send, current or skip, and why.
+
+    The rollout itself compares the image in the node's slot, and sends
+    nothing to a node that already has it; this guesses the same from the
+    version the node reports, so the app does not offer to send it.
+    """
+    if not step.variant:
+        return "skip", step.reason or None
+    if running and version:
+        try:
+            if version_key(running) == version_key(version):
+                return "current", f"already runs {running}"
+            if version_key(running) > version_key(version):
+                return "skip", f"runs a newer version, {running}"
+        except UpdateError:
+            pass  # an odd version string: let the rollout decide
+    return "send", None
+
+
 class Firmware:
     """What the firmware endpoints answer."""
 
@@ -135,23 +156,24 @@ class Firmware:
 
     def plan_for(self, release) -> dict:
         running = self.running()
-        steps = plan(self.nodes(), release, self.releases.manifest(release))
-        return {
-            "tag": release.tag,
-            "prerelease": release.prerelease,
-            "nodes": [
+        manifest = self.releases.manifest(release)
+        steps = plan(self.nodes(), release, manifest)
+        nodes = []
+        for step in steps:
+            reports = running.get(step.node.address)
+            action, reason = node_action(step, reports, manifest.get("version"))
+            nodes.append(
                 {
                     "address": step.node.address,
                     "name": step.node.name or None,
                     "variant": step.node.variant,
                     "test": step.node.test,
-                    "action": "send" if step.variant else "skip",
-                    "reason": step.reason or None,
-                    "running": running.get(step.node.address),
+                    "action": action,
+                    "reason": reason,
+                    "running": reports,
                 }
-                for step in steps
-            ],
-        }
+            )
+        return {"tag": release.tag, "prerelease": release.prerelease, "nodes": nodes}
 
     def rollout(self) -> dict | None:
         """The current or last rollout, as its status file says."""

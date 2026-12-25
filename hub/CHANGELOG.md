@@ -4,6 +4,10 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `GET /api/v1/firmware`: a node that already reports the newest
+  release's version is `current`, not `send`, and one that reports a
+  newer version is `skip`, so the app no longer offers to send them.
+
 - `neko-api` firmware endpoints: `GET /api/v1/firmware` (releases, and
   what the newest would do to each node), `GET /api/v1/rollout` (progress)
   and `POST /api/v1/rollout` (start one). The request goes to a root
