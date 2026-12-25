@@ -30,7 +30,7 @@ not built yet; check what exists before assuming a feature is there.
 | `app/` | iPhone app, SwiftUI (`project.yml` for XcodeGen; `app/README.md`) |
 | `docs/` | `architecture.md`, `protocol.md`, `downlink.md` (proposal, not built), `pinout.md`, `power.md`, `releasing.md`, `light/` (lamp variant: plan, board reference and test results) |
 | `scripts/` | Release and check scripts, and `pair-whisker.sh` (pair a Whisker with Neko) |
-| `.github/workflows/` | CI: firmware build and release, hardware checks, hub and app tests, style, CodeQL |
+| `.github/workflows/` | CI: firmware build and release, hardware checks, hub and app tests, TestFlight upload, style, CodeQL |
 
 ## Workspace
 

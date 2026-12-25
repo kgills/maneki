@@ -48,10 +48,42 @@ xcodebuild test -project Maneki.xcodeproj -scheme Maneki \
 CI does the same on every pull request that touches `app/`
 (`.github/workflows/app.yml`).
 
-To run it on a phone, set your team under Signing & Capabilities in
-Xcode. Xcode installs only to phones whose iOS it knows, so Xcode 14.2
-cannot install to iOS 17 or later; builds for those phones will come from
-CI through TestFlight.
+To run it on a phone from Xcode, set your team under Signing &
+Capabilities. Xcode installs only to phones whose iOS it knows, so an old
+Xcode cannot install to a current iPhone; use TestFlight, below.
+
+## TestFlight
+
+`.github/workflows/testflight.yml` builds the app with the runner's newest
+Xcode, signs it and uploads it to TestFlight. Run it from GitHub: Actions →
+TestFlight → Run workflow. The build number is the run number, so each
+upload is higher than the last; the version is `MARKETING_VERSION` in
+`project.yml`. Apple takes 10 to 30 minutes to process a build, then it
+appears in the TestFlight app on testers' phones.
+
+Set up once, with an Apple Developer Program membership:
+
+1. Register the bundle ID `com.kgills.maneki` (developer.apple.com →
+   Certificates, Identifiers & Profiles → Identifiers), then create the
+   app in App Store Connect with it.
+2. Create an App Store Connect API key (Users and Access → Integrations →
+   Team Keys) with the Admin role, so Xcode may create the distribution
+   certificate and profile. Download the `.p8`; Apple offers it once.
+3. Store it in GitHub, from the repository folder:
+
+   ```
+   gh secret set ASC_KEY_ID
+   gh secret set ASC_ISSUER_ID
+   gh secret set ASC_KEY_P8 < AuthKey_XXXXXXXXXX.p8
+   gh variable set APPLE_TEAM_ID --body <Team ID from Membership details>
+   ```
+
+4. In App Store Connect → TestFlight, add testers. Members of your team
+   (Internal Testing) get builds as soon as they are processed; others
+   (External Testing) need Apple's beta review of the first build. A
+   build expires after 90 days.
+
+The app icon is drawn by `dev/make_icon.swift`.
 
 ## Trying it in the simulator without Tailscale
 
@@ -81,3 +113,4 @@ to local addresses (`NSAllowsLocalNetworking` in `project.yml`).
 | `Maneki/Views/` | The screens |
 | `ManekiTests/` | Unit tests, with sample answers in `Fixtures/` |
 | `dev/proxy.py` | Development proxy, above |
+| `dev/make_icon.swift` | Draws the app icon |

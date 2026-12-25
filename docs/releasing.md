@@ -61,6 +61,7 @@ Release pull requests from `develop` to `main` are titled
 | Whisker firmware | `fw-vX.Y.Z` | `firmware/app/VERSION` | GitHub Release |
 | Hardware (per KiCad project) | `hw-<project>-vX.Y` | PCB silkscreen and KiCad title block revision | GitHub Release |
 | Neko hub | `hub-vX.Y.Z` | hub package metadata | GitHub Release |
+| iPhone app | none | `MARKETING_VERSION` in `app/project.yml` | TestFlight build |
 
 Tags are created on `main` by the release step, never by hand on `develop`.
 Built artifacts are attached to GitHub Releases and are not committed.
@@ -244,6 +245,13 @@ pre-release. Clear the flag once it is running on the main Neko.
 
 A hub release that drops support for an older firmware protocol version
 must say so in its changelog.
+
+## App release
+
+There is no tag. Bump `MARKETING_VERSION` in `app/project.yml` and move
+the notes in `app/CHANGELOG.md` under it, merge to `develop`, then run the
+TestFlight workflow on `develop` (`app/README.md`). Builds of the same
+version get rising build numbers on their own.
 
 ## Fixes to a release
 
