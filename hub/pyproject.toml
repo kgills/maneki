@@ -23,6 +23,7 @@ neko-store = "neko.store:main"
 neko-backup = "neko.backup:main"
 neko-update = "neko.update:main"
 neko-api = "neko.api:main"
+neko-watchdog = "neko.watchdog:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
