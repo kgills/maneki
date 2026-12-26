@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install or upgrade Neko's systemd services on a Pi.
 #
-#   sudo hub/deploy/install.sh           # satellite: the listener only
+#   sudo hub/deploy/install.sh           # satellite: the listener and watchdog
 #   sudo hub/deploy/install.sh --main    # main Neko: also the store and backup
 #
 # Installs the package into a venv in /opt/neko, the service files, and
@@ -13,7 +13,7 @@
 # repeating --main.
 set -euo pipefail
 
-services=(neko-listener)
+services=(neko-listener neko-watchdog)
 timers=()
 case "${1:-}" in
     --main) main=yes ;;

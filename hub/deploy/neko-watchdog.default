@@ -1,0 +1,11 @@
+# Options for the neko-watchdog service (see: neko-watchdog --help).
+# Installed once as /etc/default/neko-watchdog; later installs keep your edits.
+# After changing it: sudo systemctl restart neko-watchdog
+
+# Defaults: ping the router every minute; after 3 failed checks in a row turn
+# Wi-Fi off and on (again every 3 more), after 10 reboot. No reboot in the
+# first 15 minutes after boot, and at most one an hour.
+NEKO_WATCHDOG_ARGS=""
+
+# Only turn Wi-Fi off and on, never reboot:
+# NEKO_WATCHDOG_ARGS="--no-reboot"

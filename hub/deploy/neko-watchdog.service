@@ -1,0 +1,21 @@
+[Unit]
+Description=Neko watchdog: Wi-Fi off and on, then reboot, when the router stops answering
+Documentation=https://github.com/kgills/maneki/blob/develop/hub/README.md
+After=NetworkManager.service
+
+[Service]
+EnvironmentFile=/etc/default/neko-watchdog
+ExecStart=/opt/neko/venv/bin/neko-watchdog $NEKO_WATCHDOG_ARGS
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=5
+
+# Root: it turns Wi-Fi off and on through NetworkManager and reboots the Pi.
+# It writes only the time of its last reboot, in /var/lib/neko-watchdog.
+StateDirectory=neko-watchdog
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

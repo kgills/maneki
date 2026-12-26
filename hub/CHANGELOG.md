@@ -4,6 +4,12 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `neko-watchdog`, on every Neko: pings the router every minute; after 3
+  failed checks turns Wi-Fi off and on, after 10 reboots the Pi (not in
+  the first 15 minutes after boot, at most once an hour, not while
+  `neko-update` runs). `install.sh` installs and starts it. The README
+  also shows how to keep the system log across reboots and turn off
+  Wi-Fi power saving.
 - `GET /api/v1/firmware`: a node that already reports the newest
   release's version is `current`, not `send`, and one that reports a
   newer version is `skip`, so the app no longer offers to send them.

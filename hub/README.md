@@ -6,7 +6,8 @@ Built so far: the **listener**, which scans for Whisker advertisements and
 reports each one once: printed as a JSON line, and published to MQTT; and
 the **store**, which keeps the published reports in a database on the main
 Neko; and the **API**, which the iPhone app reads, reached through
-Tailscale. Rules are not built yet.
+Tailscale; and the **watchdog**, which brings the Pi's Wi-Fi back when it
+stops working. Rules are not built yet.
 
 ## Run on the Pi
 
@@ -19,7 +20,8 @@ sudo apt install mosquitto mosquitto-clients
 sudo deploy/install.sh --main
 ```
 
-A satellite needs only the listener: `sudo deploy/install.sh`.
+A satellite needs only the listener: `sudo deploy/install.sh`. Every Neko
+also gets the watchdog (below).
 
 `deploy/install.sh` installs the package into a venv in `/opt/neko`, the
 systemd services, and their settings in `/etc/default/neko-listener` and
@@ -190,6 +192,47 @@ sudo systemctl start neko-store
 Remove the old `-wal` and `-shm` files as shown: left in place, they
 would be applied to the restored database and damage it. On a new card,
 set up the backup again from step 2; the Google client stays the same.
+
+### Network watchdog
+
+A Pi Zero 2 W shares one radio chip between Wi-Fi and Bluetooth, and its
+Wi-Fi has stopped passing traffic while everything else ran on: the
+listener and store kept working, but there was no app and no SSH until
+the Pi was power cycled. `neko-watchdog` fixes that without anyone at
+home. `install.sh` installs it on every Neko.
+
+Every minute it pings the router (the default route's gateway, or
+`--target`). After 3 failed checks in a row it turns Wi-Fi off and on with
+`nmcli`, and again after every 3 more. After 10 it reboots the Pi, but
+never in the first 15 minutes after boot, at most once an hour, and not
+while `neko-update` runs, so an update is not cut short. A router that is
+off for hours therefore costs at most one reboot an hour. The time of its
+last reboot is in `/var/lib/neko-watchdog`. Change the limits, or turn
+reboots off with `--no-reboot`, in `/etc/default/neko-watchdog`.
+
+```
+journalctl -u neko-watchdog          # failed checks and what it did
+```
+
+Raspberry Pi OS keeps the system log in memory only, so a reboot or power
+cycle loses the record of what went wrong. To keep it on the SD card,
+limited to 50 MB:
+
+```
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nStorage=persistent\nSystemMaxUse=50M\n' |
+  sudo tee /etc/systemd/journald.conf.d/90-persistent.conf
+sudo systemctl restart systemd-journald
+journalctl --list-boots              # earlier boots are kept from now on
+```
+
+Wi-Fi power saving on this chip also drops packets; turn it off for the
+Wi-Fi connection (it stays off across reboots):
+
+```
+nmcli -t -f NAME,DEVICE connection show --active   # the wlan0 connection
+sudo nmcli connection modify <name> 802-11-wireless.powersave 2
+```
 
 ### API and Tailscale
 
