@@ -1,0 +1,11 @@
+# Options for the neko-alert service (see: neko-alert --help, hub/README.md).
+# Installed once as /etc/default/neko-alert; later installs keep your edits.
+# After changing it: sudo systemctl restart neko-alert
+
+# Until the APNs key's Key ID and your Team ID are given (and the key is in
+# /etc/neko/apns.p8), notifications are only written to the log.
+NEKO_ALERT_ARGS="--mqtt-host localhost"
+# NEKO_ALERT_ARGS="--mqtt-host localhost --apns-key-id ABC123DEFG --apns-team-id 1234567890"
+
+# Temperature limits are per node, in /etc/neko/nodes.toml. Other options:
+# --quiet-after MINUTES (15), --margin DEGREES (1.0).

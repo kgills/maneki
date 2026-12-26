@@ -18,6 +18,8 @@ The node list, /etc/neko/nodes.toml by default:
     name = "desk"          # optional, for messages
     variant = "slot"       # as in the release: slot or lamp
     test = true            # gets pre-releases
+    temperature_min = 15   # optional: neko-alert notifies below 15 C
+    temperature_max = 27   # and above 27 C
 
 Nodes with the plain variant have no slot; list them only to see them
 skipped.
@@ -57,7 +59,7 @@ NODES_FILE = Path("/etc/neko/nodes.toml")
 API = "https://api.github.com"
 TAG_PREFIX = "fw-v"
 VARIANT = re.compile(r"^[a-z][a-z0-9-]*$")
-NODE_KEYS = {"address", "name", "variant", "test"}
+NODE_KEYS = {"address", "name", "variant", "test", "temperature_min", "temperature_max"}
 TIMEOUT_S = 30
 
 
@@ -67,6 +69,8 @@ class Node:
     variant: str
     name: str = ""
     test: bool = False
+    temperature_min: float | None = None  # neko-alert notifies below this
+    temperature_max: float | None = None  # and above this
 
     @property
     def label(self) -> str:
@@ -99,7 +103,20 @@ def load_nodes(text: str) -> list[Node]:
         name = entry.get("name", "")
         if not isinstance(test, bool) or not isinstance(name, str):
             raise UpdateError(f"{where}: test is true or false, name is text")
-        nodes.append(Node(check_address(entry["address"]), variant, name, test))
+        limits = []
+        for key in ("temperature_min", "temperature_max"):
+            limit = entry.get(key)
+            if limit is not None and (
+                isinstance(limit, bool) or not isinstance(limit, int | float)
+            ):
+                raise UpdateError(f"{where}: {key} is a number of degrees C")
+            limits.append(None if limit is None else float(limit))
+        low, high = limits
+        if low is not None and high is not None and low >= high:
+            raise UpdateError(f"{where}: temperature_min must be below temperature_max")
+        nodes.append(
+            Node(check_address(entry["address"]), variant, name, test, low, high)
+        )
     addresses = [node.address for node in nodes]
     for address in addresses:
         if addresses.count(address) > 1:

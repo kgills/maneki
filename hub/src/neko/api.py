@@ -8,7 +8,7 @@ their own. A request is answered only if that login was given with
 --allow-user. Anything else that can reach 127.0.0.1 on the Pi could send
 the header too, so the Pi must run nothing untrusted.
 
-Endpoints, all GET, all JSON (docs in hub/README.md):
+Endpoints, all JSON (docs in hub/README.md):
 
     GET  /api/v1/me        the caller's Tailscale login
     GET  /api/v1/status    Neko, its listeners and the last backup
@@ -16,6 +16,9 @@ Endpoints, all GET, all JSON (docs in hub/README.md):
     GET  /api/v1/firmware  releases, the newest one's plan, the rollout
     GET  /api/v1/rollout   the current or last rollout's progress
     POST /api/v1/rollout   start one: {"tag": "fw-vX.Y.Z"} (neko.api_firmware)
+    POST /api/v1/devices   register the phone for notifications (neko.alert):
+                           {"token": hex, "environment": "production" or
+                           "sandbox", "name": the phone's name}
 
 A POST must carry the X-Neko-Client header. Tailscale vouches for the
 device, not the program, so without it any web page open on the phone
@@ -47,6 +50,7 @@ from pathlib import Path
 import paho.mqtt.client as paho
 
 from . import __version__
+from .devices import DEVICES_FILE, Device, DeviceError, Devices, check
 from .mqtt import (
     DEFAULT_PORT,
     DEFAULT_PREFIX,
@@ -333,12 +337,14 @@ class Api:
         nodes_file: Path | None,
         backup: Callable[[], dict | None] = backup_state,
         firmware=None,
+        devices: Devices | None = None,
     ):
         self.state = state
         self.allowed = {login.lower() for login in allowed}
         self.nodes_file = nodes_file
         self.backup = backup
         self.firmware = firmware  # api_firmware.Firmware, or None for none
+        self.devices = devices  # where phones register for notifications
 
     def listed_nodes(self) -> list:
         """The node list, as rollout.Node."""
@@ -379,6 +385,8 @@ class Api:
         if not headers.get(CLIENT_HEADER):
             return HTTPStatus.FORBIDDEN, {"error": f"{CLIENT_HEADER} header missing"}
         path = path.split("?", 1)[0].rstrip("/")
+        if path == "/api/v1/devices" and self.devices is not None:
+            return self.register(headers.get(LOGIN_HEADER), body)
         if path == "/api/v1/rollout" and self.firmware is not None:
             login = headers.get(LOGIN_HEADER)
             status, answer = self.firmware.request(body, login)
@@ -386,6 +394,25 @@ class Api:
                 log.info("rollout of %s requested by %s", answer["tag"], login)
             return status, answer
         return HTTPStatus.NOT_FOUND, {"error": f"no such endpoint: {path}"}
+
+    def register(self, login: str, body: bytes) -> tuple[int, dict]:
+        try:
+            data = json.loads(body or b"{}")
+            if not isinstance(data, dict):
+                raise DeviceError("send a JSON object")
+            token, environment, name = check(
+                data.get("token"), data.get("environment"), data.get("name")
+            )
+        except (ValueError, RecursionError) as e:  # DeviceError is a ValueError
+            return HTTPStatus.BAD_REQUEST, {"error": str(e)}
+        device = Device(token, environment, login, name, iso(self.state.now_ms()))
+        try:
+            self.devices.register(device)
+        except OSError as e:
+            log.error("device not saved: %s", e)
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "not saved on Neko"}
+        log.info("%s registered %s for notifications", login, name or "a phone")
+        return HTTPStatus.OK, {"registered": True}
 
     def handle(self, path: str, headers) -> tuple[int, dict | list | None]:
         refused = self.refused(path, headers)
@@ -481,6 +508,12 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("/var/lib/neko/rollout"),
         help="where rollout requests and progress go (neko-rollout.path)",
     )
+    parser.add_argument(
+        "--devices",
+        type=Path,
+        default=DEVICES_FILE,
+        help="where phones register for notifications (neko-alert)",
+    )
     parser.add_argument("--bind", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=DEFAULT_HTTP_PORT)
     parser.add_argument("--mqtt-host", default="localhost")
@@ -504,7 +537,7 @@ def main(argv: list[str] | None = None) -> int:
     feed.start()
     from .api_firmware import Firmware, Releases
 
-    api = Api(state, set(args.allow_user), args.nodes)
+    api = Api(state, set(args.allow_user), args.nodes, devices=Devices(args.devices))
     api.firmware = Firmware(
         Releases(args.repo), api.listed_nodes, api.running, args.rollout_dir
     )

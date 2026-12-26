@@ -412,3 +412,28 @@ def test_main_rollout_needs_root(monkeypatch, capsys):
     monkeypatch.setattr(update.os, "geteuid", lambda: 1000)
     assert update.main(["rollout"]) == 1
     assert "sudo" in capsys.readouterr().err
+
+
+def test_load_nodes_temperature_limits():
+    (node,) = load_nodes(
+        '[[node]]\naddress = "E6:F2:F5:CF:46:18"\nvariant = "slot"\n'
+        "temperature_min = 15\ntemperature_max = 27.5\n"
+    )
+    assert (node.temperature_min, node.temperature_max) == (15.0, 27.5)
+    (plain,) = load_nodes('[[node]]\naddress = "E6:F2:F5:CF:46:18"\nvariant = "slot"\n')
+    assert (plain.temperature_min, plain.temperature_max) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "limits",
+    [
+        'temperature_min = "cold"',
+        "temperature_max = true",
+        "temperature_min = 20\ntemperature_max = 20",
+    ],
+)
+def test_load_nodes_bad_temperature_limits(limits):
+    with pytest.raises(UpdateError, match="temperature"):
+        load_nodes(
+            f'[[node]]\naddress = "E6:F2:F5:CF:46:18"\nvariant = "slot"\n{limits}\n'
+        )
