@@ -18,6 +18,12 @@ final class AppModel: ObservableObject {
     @Published var firmwareError: String?
     @Published var lastUpdated: Date?
 
+    @Published var notifications: NotificationState = .unknown
+    /// The tab shown, and the node open on the Nodes tab, so a tapped
+    /// notification can open its node.
+    @Published var selectedTab = 0
+    @Published var nodePath: [String] = []
+
     private var polling: Task<Void, Never>?
 
     var address: String {
@@ -33,7 +39,10 @@ final class AppModel: ObservableObject {
         firmware = nil
         rollout = nil
         me = nil
-        Task { await refreshAll() }
+        Task {
+            await refreshAll()
+            await refreshNotifications()  // tell the new address too
+        }
     }
 
     func refreshAll() async {

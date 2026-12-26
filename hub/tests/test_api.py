@@ -165,7 +165,13 @@ def test_nodes_answer():
     }
     listeners = {"neko-0": ListenerState(True, T0)}
     listed = {
-        DESK: {"name": "desk", "variant": "slot", "test": True},
+        DESK: {
+            "name": "desk",
+            "variant": "slot",
+            "test": True,
+            "temperature_min": 15.0,
+            "temperature_max": 27.0,
+        },
         LAMP: {"name": "Attic lamp", "variant": "lamp", "test": False},
     }
     answer = nodes_answer(nodes, listeners, listed, T0 + 30_000)
@@ -176,6 +182,8 @@ def test_nodes_answer():
         "name": "desk",
         "variant": "slot",
         "test": True,
+        "temperature_min": 15.0,
+        "temperature_max": 27.0,
         "listed": True,
         "last_heard": iso(T0),
         "age_s": 30,
@@ -247,10 +255,13 @@ def test_handle_auth(tmp_path):
 
 def test_handle_endpoints(tmp_path):
     a = make_api(
-        tmp_path, f'[[node]]\naddress = "{DESK}"\nname = "desk"\nvariant = "slot"\n'
+        tmp_path,
+        f'[[node]]\naddress = "{DESK}"\nname = "desk"\nvariant = "slot"\n'
+        "temperature_max = 27\n",
     )
     status, nodes = a.handle("/api/v1/nodes/?x=1", ME)
     assert status == 200 and nodes[0]["name"] == "desk"
+    assert (nodes[0]["temperature_min"], nodes[0]["temperature_max"]) == (None, 27.0)
     status, body = a.handle("/api/v1/status", ME)
     assert status == 200
     assert body["listeners"] == [{"id": "neko-0", "online": True, "since": iso(T0)}]

@@ -27,6 +27,23 @@ final class DecodingTests: XCTestCase {
         XCTAssertEqual(desk.receptions[0], Reception(listener: "neko-0", rssi: -72, listenerOnline: true))
         XCTAssertEqual(desk.bestRSSI, -72)
         XCTAssertNotNil(APIDate.parse(desk.lastHeard))
+        // Limits: the lamp's are left out (an older Neko), the desk's given.
+        XCTAssertNil(lamp.temperatureMax)
+        XCTAssertFalse(lamp.outsideLimits)
+        XCTAssertEqual(desk.temperatureMin, 15)
+        XCTAssertEqual(desk.temperatureMax, 21)
+        XCTAssertTrue(desk.outsideLimits)  // 21.5 °C
+    }
+
+    func testLimitsText() {
+        XCTAssertEqual(Format.limits(min: 15, max: 27), "15–27 °C")
+        XCTAssertEqual(Format.limits(min: nil, max: 27.5), "above 27.5 °C")
+        XCTAssertEqual(Format.limits(min: -5, max: nil), "below -5 °C")
+        XCTAssertNil(Format.limits(min: nil, max: nil))
+    }
+
+    func testTokenHex() {
+        XCTAssertEqual(Data([0x00, 0xab, 0x10]).hexString, "00ab10")
     }
 
     func testStatus() throws {
@@ -155,6 +172,33 @@ final class ClientTests: XCTestCase {
         XCTAssertEqual(request.httpMethod, "POST")
         XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
         XCTAssertNotNil(request.value(forHTTPHeaderField: "X-Neko-Client"))
+    }
+
+    func testRegisterDevicePostsTheToken() async throws {
+        StubProtocol.answers["/api/v1/devices"] = (200, Data(#"{"registered": true}"#.utf8))
+        try await client.registerDevice(token: "ab12", environment: "sandbox", name: "Phone")
+        let request = try XCTUnwrap(StubProtocol.requests.first)
+        XCTAssertEqual(request.url?.path, "/api/v1/devices")
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertNotNil(request.value(forHTTPHeaderField: "X-Neko-Client"))
+        let body = try XCTUnwrap(request.httpBody ?? request.httpBodyStream.map(readAll))
+        XCTAssertEqual(
+            try JSONDecoder().decode([String: String].self, from: body),
+            ["token": "ab12", "environment": "sandbox", "name": "Phone"]
+        )
+    }
+
+    private func readAll(_ stream: InputStream) -> Data {
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 1024)
+        while stream.hasBytesAvailable {
+            let n = stream.read(&buffer, maxLength: buffer.count)
+            if n <= 0 { break }
+            data.append(buffer, count: n)
+        }
+        return data
     }
 
     func testErrors() async {

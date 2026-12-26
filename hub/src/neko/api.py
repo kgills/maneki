@@ -229,13 +229,28 @@ class Feed:
 
 
 def node_list(text: str) -> dict[str, dict]:
-    """address -> name, variant and test, from the node list's text."""
+    """address -> name, variant, test and limits, from the node list's text."""
     from .rollout import load_nodes
 
     return {
-        n.address: {"name": n.name or None, "variant": n.variant, "test": n.test}
+        n.address: {
+            "name": n.name or None,
+            "variant": n.variant,
+            "test": n.test,
+            "temperature_min": n.temperature_min,
+            "temperature_max": n.temperature_max,
+        }
         for n in load_nodes(text)
     }
+
+
+UNLISTED = {
+    "name": None,
+    "variant": None,
+    "test": False,
+    "temperature_min": None,
+    "temperature_max": None,
+}
 
 
 def nodes_answer(
@@ -247,7 +262,7 @@ def nodes_answer(
     answer = []
     for address in sorted(set(nodes) | set(listed)):
         node = nodes.get(address)
-        info = listed.get(address, {"name": None, "variant": None, "test": False})
+        info = listed.get(address, UNLISTED)
         if node is None:
             age_s = None
         else:

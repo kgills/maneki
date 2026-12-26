@@ -5,15 +5,18 @@ import SwiftUI
 @main
 struct ManekiApp: App {
     @StateObject private var model = AppModel()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(model)
+                .onAppear { delegate.model = model }
                 .onChange(of: scenePhase) { phase in
                     if phase == .active {
                         model.startPolling()
+                        Task { await model.refreshNotifications() }
                     } else {
                         model.stopPolling()
                     }
@@ -24,10 +27,9 @@ struct ManekiApp: App {
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var tab = 0
 
     var body: some View {
-        TabView(selection: $tab) {
+        TabView(selection: $model.selectedTab) {
             NodesView()
                 .tabItem { Label("Nodes", systemImage: "sensor") }
                 .tag(0)
@@ -40,8 +42,8 @@ struct RootView: View {
         }
         .onAppear {
             // `-initialTab N` on the command line, for screenshots.
-            tab = UserDefaults.standard.integer(forKey: "initialTab")
-            if model.client == nil { tab = 2 }
+            model.selectedTab = UserDefaults.standard.integer(forKey: "initialTab")
+            if model.client == nil { model.selectedTab = 2 }
         }
     }
 }

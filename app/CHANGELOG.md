@@ -4,6 +4,12 @@ Newest first. The version is `MARKETING_VERSION` in `project.yml`.
 
 ## Unreleased
 
+- Notifications from Neko: turn them on under Neko → Notifications; the
+  app registers the phone with Neko and opens a tapped notification's
+  node. Needs Push Notifications on the app ID and Neko's `neko-alert`
+  with its APNs key.
+- Nodes: each node's temperature limits, and its temperature in orange
+  when outside them.
 - An app icon, and builds through TestFlight (`app/README.md`). The bundle
   ID is now `com.kgills.maneki`.
 - Firmware: a node already on the newest release shows a green tick

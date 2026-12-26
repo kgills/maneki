@@ -33,6 +33,10 @@ struct Node: Decodable, Equatable, Identifiable {
     let name: String?
     let variant: String?
     let test: Bool
+    /// Neko notifies outside these (°C); nil for no limit. Older Neko
+    /// versions leave them out.
+    let temperatureMin: Double?
+    let temperatureMax: Double?
     let listed: Bool
     let lastHeard: String?
     let ageS: Int?
@@ -44,6 +48,19 @@ struct Node: Decodable, Equatable, Identifiable {
 
     var id: String { address }
     var title: String { name ?? address }
+
+    var temperature: Double? {
+        if case .number(let t) = values["temperature_c"] { return t }
+        return nil
+    }
+
+    /// The last temperature is outside the node's limits.
+    var outsideLimits: Bool {
+        guard let t = temperature else { return false }
+        if let max = temperatureMax, t > max { return true }
+        if let min = temperatureMin, t < min { return true }
+        return false
+    }
 
     /// The strongest signal any listener heard the last report at.
     var bestRSSI: Int? { receptions.compactMap(\.rssi).max() }

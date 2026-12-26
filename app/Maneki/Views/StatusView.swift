@@ -52,6 +52,9 @@ struct StatusView: View {
                         }
                     }
                 }
+                if model.client != nil {
+                    NotificationsSection()
+                }
                 Section {
                     NavigationLink("Settings") { SettingsView() }
                 } footer: {
@@ -112,6 +115,43 @@ struct SettingsView: View {
             result = "Connected as \(me.login)."
         } catch {
             result = error.localizedDescription
+        }
+    }
+}
+
+struct NotificationsSection: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        Section {
+            switch model.notifications {
+            case .unknown:
+                Text("Checking…").foregroundStyle(.secondary)
+            case .off:
+                Button("Turn on notifications") {
+                    Task { await model.enableNotifications() }
+                }
+            case .denied:
+                Text("Turned off for Maneki in iOS Settings.")
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            case .registering:
+                Text("Registering with Neko…").foregroundStyle(.secondary)
+            case .registered:
+                Label("On", systemImage: "bell.fill")
+            case .failed(let message):
+                ErrorBanner(message: message)
+                Button("Try again") {
+                    Task { await model.refreshNotifications() }
+                }
+            }
+        } header: {
+            Text("Notifications")
+        } footer: {
+            Text("Neko sends them when a node is outside its temperature limits, goes quiet or has a low battery, and when Neko restarts.")
         }
     }
 }
