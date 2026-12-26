@@ -297,3 +297,60 @@ def test_server_survives_an_error(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+# --- Registering phones for notifications ---------------------------------------
+
+TOKEN = "ab" * 32
+CLIENT = {**ME, "X-Neko-Client": "maneki-ios/test"}
+
+
+def test_register_device(tmp_path):
+    from neko.devices import Devices
+
+    a = make_api(tmp_path)
+    a.devices = Devices(tmp_path / "devices.json")
+    body = json.dumps(
+        {"token": TOKEN.upper(), "environment": "sandbox", "name": "Phone"}
+    )
+    status, answer = a.handle_post("/api/v1/devices", CLIENT, body.encode())
+    assert (status, answer) == (200, {"registered": True})
+    (device,) = a.devices.all()
+    assert device.token == TOKEN  # kept in lower case
+    assert (device.environment, device.login, device.name) == (
+        "sandbox",
+        "Me@Example.com",
+        "Phone",
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"",
+        b"[]",
+        b"not json",
+        json.dumps({"token": "xyz", "environment": "sandbox"}).encode(),
+        json.dumps({"token": TOKEN, "environment": "staging"}).encode(),
+        json.dumps({"token": TOKEN, "environment": "sandbox", "name": 5}).encode(),
+    ],
+)
+def test_register_device_refuses_bad_bodies(tmp_path, body):
+    from neko.devices import Devices
+
+    a = make_api(tmp_path)
+    a.devices = Devices(tmp_path / "devices.json")
+    status, answer = a.handle_post("/api/v1/devices", CLIENT, body)
+    assert status == 400 and answer["error"]
+    assert a.devices.all() == []
+
+
+def test_register_device_needs_login_and_client_header(tmp_path):
+    from neko.devices import Devices
+
+    a = make_api(tmp_path)
+    a.devices = Devices(tmp_path / "devices.json")
+    body = json.dumps({"token": TOKEN, "environment": "sandbox"}).encode()
+    assert a.handle_post("/api/v1/devices", {}, body)[0] == 401
+    assert a.handle_post("/api/v1/devices", ME, body)[0] == 403
+    assert a.devices.all() == []

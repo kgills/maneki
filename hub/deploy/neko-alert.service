@@ -1,0 +1,37 @@
+[Unit]
+Description=Neko alerts: notifications to the iPhone app
+Documentation=https://github.com/kgills/maneki/blob/develop/hub/README.md
+After=mosquitto.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+EnvironmentFile=/etc/default/neko-alert
+ExecStart=/opt/neko/venv/bin/neko-alert run $NEKO_ALERT_ARGS
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+# Reads the phones neko-api registered, and keeps what it has notified, in
+# /var/lib/neko, so it runs as the store's user. The APNs key
+# (/etc/neko/apns.p8) must be readable by the group neko.
+User=neko
+StateDirectory=neko
+StateDirectoryMode=0750
+UMask=0027
+
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

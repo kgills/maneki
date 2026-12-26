@@ -2,7 +2,8 @@
 # Install or upgrade Neko's systemd services on a Pi.
 #
 #   sudo hub/deploy/install.sh           # satellite: the listener and watchdog
-#   sudo hub/deploy/install.sh --main    # main Neko: also the store and backup
+#   sudo hub/deploy/install.sh --main    # main Neko: also the store, API,
+#                                        # alerts and backup
 #
 # Installs the package into a venv in /opt/neko, the service files, and
 # their settings in /etc/default (only if they do not exist yet), then
@@ -21,7 +22,7 @@ case "${1:-}" in
     *) echo "usage: $0 [--main]" >&2; exit 2 ;;
 esac
 if [ "$main" = yes ]; then
-    services+=(neko-store neko-api)
+    services+=(neko-store neko-api neko-alert)
     timers+=(neko-backup)
 fi
 
@@ -96,6 +97,8 @@ fi
 if [ "$main" = yes ]; then
     command -v rclone >/dev/null || echo "note: the backup needs rclone: sudo apt install rclone"
     [ -e /var/lib/neko/rclone.conf ] || echo "note: the backup needs /var/lib/neko/rclone.conf (hub/README.md)"
+    grep -q -- '^NEKO_ALERT_ARGS=.*--apns-key-id' /etc/default/neko-alert ||
+        echo "note: notifications are only logged until /etc/default/neko-alert has the APNs key (hub/README.md)"
     grep -q -- '^NEKO_API_ARGS=.*--allow-user' /etc/default/neko-api ||
         echo "note: the API refuses every request until /etc/default/neko-api has --allow-user (hub/README.md)"
 fi

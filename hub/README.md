@@ -6,8 +6,8 @@ Built so far: the **listener**, which scans for Whisker advertisements and
 reports each one once: printed as a JSON line, and published to MQTT; and
 the **store**, which keeps the published reports in a database on the main
 Neko; and the **API**, which the iPhone app reads, reached through
-Tailscale; and the **watchdog**, which brings the Pi's Wi-Fi back when it
-stops working. Rules are not built yet.
+Tailscale; the **alerts**, notifications to the app; and the **watchdog**,
+which brings the Pi's Wi-Fi back when it stops working. Rules are not built yet.
 
 ## Run on the Pi
 
@@ -288,6 +288,7 @@ Endpoints, all JSON. Times are UTC, as `2026-12-24T22:18:01Z`.
 | `GET /api/v1/firmware` | `releases` (the last 10 firmware releases: `tag`, `prerelease`, `published`, `url`, `notes`), `newest` (what `neko-update rollout` would do with the newest: `tag`, `prerelease`, and per listed node `action` (`send`; `current` if it already reports the release's version; `skip`), `reason`, `running`, the firmware it reports), `rollout` (as below), `error` (if GitHub could not be read) |
 | `GET /api/v1/rollout` | The current or last rollout, or `null`: `tag`, `prerelease`, `requested_by`, `state` (`requested`, `running`, `done`, `failed`, or `interrupted` if it stopped without saying how it ended), `started`, `finished`, `error`, and per node `state` (`waiting`, `working`, `updated`, `already`, `skipped`, `failed`) and `detail` |
 | `POST /api/v1/rollout` | Start a rollout: body `{"tag": "fw-vX.Y.Z"}`, header `X-Neko-Client` (any value). 202 when asked for, 409 if one is under way, 404 for no such release |
+| `POST /api/v1/devices` | Register the phone for notifications (Alerts, below): body `{"token": "<APNs device token, hex>", "environment": "production"` (TestFlight, App Store) `or "sandbox"` (built from Xcode)`, "name": "<the phone's name>"}`, header `X-Neko-Client`. 200 `{"registered": true}`; 400 for a bad body. Registering the same token again refreshes it |
 
 Reports and listener status come live from MQTT. At start, each node's
 last report comes from the database, which can be up to five minutes
@@ -307,6 +308,71 @@ A `POST` must carry the `X-Neko-Client` header. Tailscale vouches for the
 device, not the program on it, so without that rule a web page open on
 the phone could post to the API. A browser sends a custom header to
 another site only if the site allows it, which this API never does.
+
+### Alerts
+
+`neko-alert` sends notifications to the Maneki app on the phones that
+registered with `neko-api`, through Apple's push service. For each node in
+`/etc/neko/nodes.toml` it notifies when:
+
+- the temperature goes above `temperature_max` or below `temperature_min`
+  (per node, in °C, both optional; example under Rolling out a release),
+  and once when it is back inside by 1 °C (`--margin`), so a reading that
+  hovers at a limit notifies only once;
+- the node has sent no report for 15 minutes (`--quiet-after`), and when it
+  is heard again;
+- the node first reports `battery_low`;
+
+and once per boot when Neko itself has just started, saying if the
+watchdog rebooted it. Nodes not in the list are ignored. Edits to the list
+take effect within a minute, with no restart. What has been notified is
+kept in `/var/lib/neko/alert-state.json`, so a restart does not repeat it.
+A report queued by a listener that lost the broker, more than 10 minutes
+old when it arrives, shows the node is alive but notifies nothing else.
+
+`install.sh --main` installs it. Until the APNs key is set up it only
+writes the notifications to its log:
+
+```
+journalctl -u neko-alert -f
+```
+
+Set up the key once:
+
+1. In the Apple developer account, Certificates, IDs & Profiles: under
+   Identifiers, open the app's ID (`com.kgills.maneki`) and tick Push
+   Notifications. Under Keys, add a key with Apple Push Notifications
+   service (APNs) ticked, download its `.p8` (only once) and note its
+   Key ID. Your Team ID is under Membership details.
+2. Copy the key to the Pi, readable by `neko-alert` and no one else, from
+   the computer it was downloaded to:
+
+   ```
+   scp AuthKey_ABC123DEFG.p8 neko-0.local:
+   ssh neko-0.local 'sudo install -o root -g neko -m 640 AuthKey_ABC123DEFG.p8 /etc/neko/apns.p8 && rm AuthKey_ABC123DEFG.p8'
+   ```
+
+3. Add `--apns-key-id` and `--apns-team-id` to `NEKO_ALERT_ARGS` in
+   `/etc/default/neko-alert`, then `sudo systemctl restart neko-alert`.
+4. Open the app on each phone and allow notifications; it registers itself
+   with Neko (`/var/lib/neko/devices.json`). Then send a test:
+
+   ```
+   sudo -u neko /opt/neko/venv/bin/neko-alert test $(sed -n 's/^NEKO_ALERT_ARGS="\(.*\)"/\1/p' /etc/default/neko-alert)
+   ```
+
+   It prints, for each phone, `sent` or Apple's reason for refusing.
+
+Apple's service needs HTTP/2 and a signed token; Python's standard library
+has neither, so `neko-alert` uses `curl` (with HTTP/2) and `openssl`, both
+part of Raspberry Pi OS, instead of adding packages to the Pi Zero's
+memory. The key and the token are never logged, and the token goes to
+`curl` on its standard input, not its command line. A phone whose token
+Apple refuses as no longer valid is forgotten; it registers again the next
+time the app opens. TestFlight builds expire after 90 days, and an expired
+app gets no notifications until a new build is installed.
+
+If the main Neko itself is down, no alerts are sent.
 
 ### Pairing and firmware updates
 
@@ -352,6 +418,8 @@ address = "E6:F2:F5:CF:46:18"
 name = "desk"           # optional
 variant = "slot"        # slot or lamp, as in the release
 test = true             # gets pre-releases; keep its USB port in reach
+temperature_min = 15    # optional: notify below 15 °C (Alerts, above)
+temperature_max = 27    # and above 27 °C
 
 [[node]]
 address = "C0:11:22:33:44:55"

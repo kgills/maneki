@@ -197,7 +197,12 @@ when it reconnects; they are lost if the listener itself restarts.
   is one address and one sign-in (`app/README.md`).
 
 ### Alerts and remote access
-- **Notifications**: Pushover or ntfy (both have iOS apps).
+- **Notifications**: `neko-alert` sends them through Apple's push service
+  straight from the main Neko to the Maneki app, with an APNs key from the
+  developer account: no third party and no second app. Chosen over
+  Pushover and ntfy on 2026-12-26. The app registers each phone's token
+  with `neko-api`. First alerts: per-node temperature limits, a node gone
+  quiet, low battery, and Neko's own start (`hub/README.md`, Alerts).
 - **Away from home**: Tailscale on the main Neko and the phones; nothing is
   exposed to the internet. Satellites do not need it. The free Personal
   plan allows 6 users and unlimited personal devices
@@ -213,7 +218,10 @@ when it reconnects; they are lost if the listener itself restarts.
   - Write the database in batches every few minutes, not once per report.
     Each write costs far more than the bytes in it, because the card
     rewrites whole flash blocks; batching keeps wear negligible.
-  - Keep the system log in memory, as Raspberry Pi OS Lite does by default.
+  - Keep the system log on the card, limited to 50 MB, so an outage
+    leaves a record after the power cycle that ends it (decided
+    2026-12-26, after a Wi-Fi outage whose log was lost). It adds a few
+    MB a day, written every few minutes: far below what wears a card.
   - Back up the database off the Pi, so a failed card costs a re-flash
     and a restore, not the history. `neko-backup` uploads a copy every
     night with rclone, to Google Drive by default (`hub/README.md`).
@@ -233,9 +241,7 @@ when it reconnects; they are lost if the listener itself restarts.
 - Whether Wi-Fi is reliable enough for the main Neko, which every
   satellite depends on as the broker.
 - Pull-up value for reliable detection through the sensing rope.
-- Pushover versus ntfy.
 - How the iOS app is distributed to the second phone (TestFlight builds
-  expire after 90 days) and how alerts reach it: Apple's push service
-  directly from Neko, or Pushover / ntfy to begin with.
-- How Neko reports its own faults with no display, for example a status
-  LED or a notification when it starts.
+  expire after 90 days, and an expired build gets no notifications).
+- How Neko reports its own faults with no display, beyond the
+  notification when it starts, for example a status LED.

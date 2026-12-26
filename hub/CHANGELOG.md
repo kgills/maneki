@@ -4,6 +4,16 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `neko-alert`, on the main Neko: notifications to the iPhone app through
+  Apple's push service, for a node above `temperature_max` or below
+  `temperature_min` (new, optional, per node in `/etc/neko/nodes.toml`)
+  and back inside, a node quiet for 15 minutes and heard again,
+  `battery_low`, and Neko's own start (saying if the watchdog rebooted
+  it). `neko-alert test` sends a test. Uses `curl` and `openssl`, no new
+  Python packages. Only logs until the APNs key is set up (README,
+  Alerts). `install.sh --main` installs it.
+- `neko-api`: `POST /api/v1/devices`, where the app registers its push
+  token.
 - `neko-watchdog`, on every Neko: pings the router every minute; after 3
   failed checks turns Wi-Fi off and on, after 10 reboots the Pi (not in
   the first 15 minutes after boot, at most once an hour, not while
