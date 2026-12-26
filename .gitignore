@@ -49,3 +49,4 @@ app/*.xcodeproj/
 app/DerivedData/
 xcuserdata/
 app/Maneki/Info.plist
+app/Maneki/Maneki.entitlements

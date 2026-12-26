@@ -4,7 +4,7 @@ struct NodesView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $model.nodePath) {
             List {
                 if let error = model.nodesError {
                     Section { ErrorBanner(message: error) }
@@ -54,7 +54,9 @@ struct NodeRow: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 if let temperature = node.values["temperature_c"] {
-                    Text(Format.value("temperature_c", temperature)).font(.title3.monospacedDigit())
+                    Text(Format.value("temperature_c", temperature))
+                        .font(.title3.monospacedDigit())
+                        .foregroundStyle(node.outsideLimits ? .orange : .primary)
                 }
                 HStack(spacing: 4) {
                     if let voltage = node.values["voltage_v"] {
@@ -97,6 +99,20 @@ struct NodeDetailView: View {
                         }
                     }
                 }
+            }
+            Section {
+                LabeledContent(
+                    "Temperature",
+                    value: Format.limits(min: node.temperatureMin, max: node.temperatureMax) ?? "No limits"
+                )
+                if node.outsideLimits {
+                    Label("Outside its limits now", systemImage: "thermometer.medium")
+                        .foregroundStyle(.orange)
+                }
+            } header: {
+                Text("Alerts")
+            } footer: {
+                Text("Neko notifies outside these limits, when the node goes quiet for 15 minutes, and when its battery is low. Limits are set in /etc/neko/nodes.toml on the Pi.")
             }
             Section("Node") {
                 LabeledContent("Address", value: node.address)

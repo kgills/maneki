@@ -4,6 +4,8 @@ Newest first. One section per release tag.
 
 ## Unreleased
 
+- `GET /api/v1/nodes`: `temperature_min` and `temperature_max`, each
+  node's limits for alerts, `null` if none.
 - `neko-alert`, on the main Neko: notifications to the iPhone app through
   Apple's push service, for a node above `temperature_max` or below
   `temperature_min` (new, optional, per node in `/etc/neko/nodes.toml`)

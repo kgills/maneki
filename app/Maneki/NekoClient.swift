@@ -71,6 +71,17 @@ struct NekoClient {
         _ = try await send(request)
     }
 
+    /// Register this phone for Neko's notifications (hub/README.md, Alerts).
+    func registerDevice(token: String, environment: String, name: String) async throws {
+        var request = makeRequest("devices")
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(
+            ["token": token, "environment": environment, "name": name]
+        )
+        _ = try await send(request)
+    }
+
     func get<T: Decodable>(_ path: String) async throws -> T {
         let data = try await send(makeRequest(path))
         do {

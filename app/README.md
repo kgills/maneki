@@ -3,13 +3,32 @@
 The phone app for Neko, in SwiftUI for iOS 16 and later. It shows:
 
 - **Nodes**: every Whisker Neko hears or lists, with its last report,
-  signal and firmware, and a warning when one goes quiet.
+  signal and firmware, its temperature limits, and a warning when one goes
+  quiet.
 - **Firmware**: the releases on GitHub, what the newest would do to each
   node, a button to roll it out, and the rollout's progress.
-- **Neko**: the listeners, the last backup, and Settings.
+- **Neko**: the listeners, the last backup, notifications, and Settings.
+- **Notifications** from Neko (`hub/README.md`, "Alerts"): a node outside
+  its temperature limits, quiet, or with a low battery, and Neko's own
+  restarts. Tapping one opens its node.
 
 It is a client of Neko's API (`hub/README.md`, "API and Tailscale") and
 keeps no data of its own beyond Neko's address.
+
+## Notifications
+
+Turn them on under **Neko → Notifications**. The app then asks iOS for
+permission and gives Neko this phone's push token
+(`POST /api/v1/devices`). It does that again each time it opens, since the
+token can change, and after Neko's address changes. Builds from Xcode get
+tokens for Apple's sandbox, TestFlight builds production ones; the app
+tells Neko which.
+
+Needs, once: Push Notifications ticked on the app ID `com.kgills.maneki`
+in the developer account, before the next TestFlight build (the
+entitlement is in `project.yml`), and the APNs key on Neko
+(`hub/README.md`, "Alerts"). The simulator on macOS 12 cannot get a push
+token; the section then shows the error.
 
 ## Connecting to Neko
 
@@ -110,6 +129,7 @@ to local addresses (`NSAllowsLocalNetworking` in `project.yml`).
 | `Maneki/NekoClient.swift` | Requests to Neko, and their errors in words |
 | `Maneki/AppModel.swift` | What the screens show, refreshed every 30 s, and every 5 s during a rollout |
 | `Maneki/Formatting.swift` | Values, ages and states as text |
+| `Maneki/Notifications.swift` | Permission, the push token for Neko, opening a tapped notification's node |
 | `Maneki/Views/` | The screens |
 | `ManekiTests/` | Unit tests, with sample answers in `Fixtures/` |
 | `dev/proxy.py` | Development proxy, above |

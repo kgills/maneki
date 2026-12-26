@@ -45,6 +45,19 @@ enum Format {
         }
     }
 
+    /// "15–27 °C", "above 27 °C", "below 15 °C", or nil for no limits.
+    static func limits(min: Double?, max: Double?) -> String? {
+        func deg(_ d: Double) -> String {
+            d == d.rounded() ? String(format: "%.0f", d) : String(format: "%.1f", d)
+        }
+        switch (min, max) {
+        case let (min?, max?): return "\(deg(min))–\(deg(max)) °C"
+        case let (nil, max?): return "above \(deg(max)) °C"
+        case let (min?, nil): return "below \(deg(min)) °C"
+        default: return nil
+        }
+    }
+
     static func value(_ key: String, _ value: ReportValue) -> String {
         switch value {
         case .text(let text): return text
