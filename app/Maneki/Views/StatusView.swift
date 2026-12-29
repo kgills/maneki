@@ -39,8 +39,17 @@ struct StatusView: View {
                     }
                     Section("Backup") {
                         if let backup = status.backup {
-                            LabeledContent("Last", value: Format.age(since: backup.finished) ?? backup.finished)
-                            LabeledContent("Result", value: backup.result ?? "–")
+                            let result = Format.backupResult(backup.result)
+                            LabeledContent("Last run", value: Format.age(since: backup.finished) ?? backup.finished)
+                            LabeledContent("Result") {
+                                Text(result.text)
+                                    .foregroundStyle(result.ok == false ? .red : result.ok == true ? .green : .secondary)
+                            }
+                            if result.ok == false {
+                                Text("Its messages: journalctl -u neko-backup on the Pi.")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
                         } else {
                             Text("No backup has run").foregroundStyle(.secondary)
                         }

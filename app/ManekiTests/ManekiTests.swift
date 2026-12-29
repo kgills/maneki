@@ -110,6 +110,15 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(sorted.map(\.0), ["temperature_c", "voltage_v", "zeta"])
     }
 
+    func testBackupResult() {
+        XCTAssertEqual(Format.backupResult("success").text, "Succeeded")
+        XCTAssertEqual(Format.backupResult("success").ok, true)
+        XCTAssertEqual(Format.backupResult("exit-code").text, "Failed")
+        XCTAssertEqual(Format.backupResult("exit-code").ok, false)
+        XCTAssertEqual(Format.backupResult("start-limit-hit").text, "Failed (start-limit-hit)")
+        XCTAssertNil(Format.backupResult(nil).ok)
+    }
+
     func testSignalLevel() {
         XCTAssertEqual(Format.signalLevel(-60), 1)
         XCTAssertEqual(Format.signalLevel(-85), 0.33)
