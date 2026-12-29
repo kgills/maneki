@@ -4,6 +4,12 @@ Newest first. The version is `MARKETING_VERSION` in `project.yml`.
 
 ## Unreleased
 
+- Firmware: when no node needs the newest release, or a rollout is under
+  way, a grey line says so instead of a roll-out button that did nothing
+  (iOS 26 and later do not dim disabled list buttons). The button now
+  says how many nodes it will update.
+- Neko: the backup's result reads Succeeded or Failed, in colour, instead
+  of systemd's word (`exit-code`); "Last" is now "Last run".
 - Notifications from Neko: turn them on under Neko → Notifications; the
   app registers the phone with Neko and opens a tapped notification's
   node. Needs Push Notifications on the app ID and Neko's `neko-alert`

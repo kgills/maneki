@@ -57,12 +57,22 @@ struct FirmwareView: View {
             ForEach(plan.nodes) { node in
                 PlanRow(node: node)
             }
-            Button {
-                confirming = plan
-            } label: {
-                Label("Roll out \(plan.tag)", systemImage: "arrow.down.circle.fill")
+            // Only a real button when there is something to send: iOS 26
+            // and later do not dim a disabled list button, so it would look
+            // tappable and do nothing.
+            if model.rollout?.underWay == true {
+                Label("A rollout is under way", systemImage: "hourglass")
+                    .foregroundStyle(.secondary)
+            } else if plan.sendCount == 0 {
+                Label("No node needs \(plan.tag)", systemImage: "checkmark.circle")
+                    .foregroundStyle(.secondary)
+            } else {
+                Button {
+                    confirming = plan
+                } label: {
+                    Label("Roll out \(plan.tag) to \(plan.sendCount) node\(plan.sendCount == 1 ? "" : "s")", systemImage: "arrow.down.circle.fill")
+                }
             }
-            .disabled(plan.sendCount == 0 || model.rollout?.underWay == true)
         } header: {
             HStack {
                 Text("Newest: \(plan.tag)")
@@ -72,8 +82,6 @@ struct FirmwareView: View {
         } footer: {
             if plan.prerelease {
                 Text("A pre-release goes only to test nodes. Clear its pre-release flag on GitHub once tested to send it to every node.")
-            } else if plan.sendCount == 0 {
-                Text("No node needs this release.")
             }
         }
     }

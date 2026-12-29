@@ -45,6 +45,20 @@ enum Format {
         }
     }
 
+    /// A backup's result from systemd ("success", "exit-code", ...) in words,
+    /// and whether it succeeded.
+    static func backupResult(_ result: String?) -> (text: String, ok: Bool?) {
+        switch result {
+        case nil: return ("–", nil)
+        case "success": return ("Succeeded", true)
+        case "exit-code": return ("Failed", false)
+        case "timeout": return ("Timed out", false)
+        case "signal", "core-dump": return ("Crashed", false)
+        case "oom-kill": return ("Out of memory", false)
+        case let other?: return ("Failed (\(other))", false)
+        }
+    }
+
     /// "15–27 °C", "above 27 °C", "below 15 °C", or nil for no limits.
     static func limits(min: Double?, max: Double?) -> String? {
         func deg(_ d: Double) -> String {
