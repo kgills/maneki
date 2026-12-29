@@ -99,7 +99,13 @@ struct SettingsView: View {
             } header: {
                 Text("Neko's address")
             } footer: {
-                Text("Neko's Tailscale address, as `tailscale serve status` shows it on the Pi. The phone needs Tailscale on and signed in to the same account.")
+                VStack(alignment: .leading, spacing: 6) {
+                    if let problem = NekoClient.addressProblem(address) {
+                        Label(problem, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                    Text("Neko's Tailscale address, as `tailscale serve status` shows it on the Pi. The phone needs Tailscale on and signed in to the same account.")
+                }
             }
             Section {
                 Button(testing ? "Testing…" : "Test connection") {
