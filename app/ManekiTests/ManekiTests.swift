@@ -129,6 +129,7 @@ final class FormatTests: XCTestCase {
 /// Answers requests from a table instead of the network.
 final class StubProtocol: URLProtocol {
     static var answers: [String: (Int, Data)] = [:]
+    static var failures: [String: URLError.Code] = [:]
     static var requests: [URLRequest] = []
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -137,6 +138,10 @@ final class StubProtocol: URLProtocol {
     override func startLoading() {
         Self.requests.append(request)
         let path = request.url?.path ?? ""
+        if let failure = Self.failures[path] {
+            client?.urlProtocol(self, didFailWithError: URLError(failure))
+            return
+        }
         let (code, data) = Self.answers[path] ?? (404, Data(#"{"error": "no such endpoint"}"#.utf8))
         let response = HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -153,6 +158,7 @@ final class ClientTests: XCTestCase {
     override func setUp() {
         StubProtocol.answers = [:]
         StubProtocol.requests = []
+        StubProtocol.failures = [:]
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubProtocol.self]
         client = NekoClient(address: "neko-0.example.ts.net", session: URLSession(configuration: configuration))
@@ -181,6 +187,34 @@ final class ClientTests: XCTestCase {
         XCTAssertEqual(request.httpMethod, "POST")
         XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
         XCTAssertNotNil(request.value(forHTTPHeaderField: "X-Neko-Client"))
+    }
+
+    func testAddressProblems() {
+        for address in ["100.79.30.45", "https://100.79.30.45", "[fd7a:115c:a1e0::1]", "neko-0", "https://neko-0/"] {
+            XCTAssertNotNil(NekoClient.addressProblem(address), address)
+        }
+        for address in ["neko-0.example.ts.net", "https://neko-0.example.ts.net", "http://localhost:8081",
+                        "http://127.0.0.1:8081", "localhost", ""] {
+            XCTAssertNil(NekoClient.addressProblem(address), address)
+        }
+        XCTAssertTrue(NekoClient.addressProblem("100.79.30.45")!.hasPrefix("That is an IP address."))
+        XCTAssertTrue(NekoClient.addressProblem("neko-0")!.hasPrefix("That is a short name."))
+    }
+
+    func testSecureConnectionFailureSaysUseTheName() async {
+        StubProtocol.failures["/api/v1/me"] = .secureConnectionFailed
+        StubProtocol.failures["/api/v1/nodes"] = .serverCertificateUntrusted
+        StubProtocol.failures["/api/v1/status"] = .timedOut
+        await assertThrows(NekoError.secureConnection) { _ = try await self.client.me() }
+        await assertThrows(NekoError.secureConnection) { _ = try await self.client.nodes() }
+        do {
+            _ = try await client.status()
+            XCTFail("no error")
+        } catch NekoError.network {
+        } catch {
+            XCTFail("\(error)")
+        }
+        XCTAssertTrue(NekoError.secureConnection.localizedDescription.contains("ts.net"))
     }
 
     func testRegisterDevicePostsTheToken() async throws {

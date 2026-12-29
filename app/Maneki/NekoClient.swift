@@ -1,6 +1,7 @@
 // Talks to Neko's API over HTTPS, through Tailscale (hub/README.md).
 // Tailscale itself says who is asking, so the app sends no password.
 
+import Darwin
 import Foundation
 
 enum NekoError: LocalizedError, Equatable {
@@ -9,6 +10,7 @@ enum NekoError: LocalizedError, Equatable {
     case notAllowed(String)
     case server(Int, String)
     case network(String)
+    case secureConnection
     case unreadable
 
     var errorDescription: String? {
@@ -23,6 +25,8 @@ enum NekoError: LocalizedError, Equatable {
             return "Neko answered \(code): \(message)"
         case .network(let message):
             return "Could not reach Neko: \(message). Is Tailscale connected?"
+        case .secureConnection:
+            return "The secure connection to Neko failed. \(NekoClient.useTheName)"
         case .unreadable:
             return "Neko's answer was not understood. Is the app older than Neko?"
         }
@@ -49,6 +53,38 @@ struct NekoClient {
         baseURL = url
         self.session = session
     }
+
+    static let useTheName = "Set the address to Neko's full Tailscale name, such as neko-0.example.ts.net, as the Tailscale app shows it."
+
+    /// Why an address cannot work, or nil. `tailscale serve` answers HTTPS
+    /// only for the machine's full name: for an IP address iOS sends no
+    /// server name (SNI) and the Pi drops the connection, and a short name
+    /// does not match the certificate.
+    static func addressProblem(_ address: String) -> String? {
+        guard let client = NekoClient(address: address), client.baseURL.scheme == "https",
+              let host = client.baseURL.host else { return nil }
+        if isIPAddress(host) {
+            return "That is an IP address. \(useTheName)"
+        }
+        if !host.contains("."), host != "localhost" {
+            return "That is a short name. \(useTheName)"
+        }
+        return nil
+    }
+
+    static func isIPAddress(_ host: String) -> Bool {
+        let bare = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        var v4 = in_addr()
+        var v6 = in6_addr()
+        return inet_pton(AF_INET, bare, &v4) == 1 || inet_pton(AF_INET6, bare, &v6) == 1
+    }
+
+    /// URL errors that mean the TLS handshake or certificate failed.
+    static let secureConnectionErrors: Set<URLError.Code> = [
+        .secureConnectionFailed, .serverCertificateHasBadDate, .serverCertificateUntrusted,
+        .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid,
+        .clientCertificateRejected, .clientCertificateRequired,
+    ]
 
     static let decoder: JSONDecoder = {
         let d = JSONDecoder()
@@ -104,6 +140,8 @@ struct NekoClient {
         let response: URLResponse
         do {
             (data, response) = try await session.data(for: request)
+        } catch let error as URLError where Self.secureConnectionErrors.contains(error.code) {
+            throw NekoError.secureConnection
         } catch {
             throw NekoError.network(error.localizedDescription)
         }
